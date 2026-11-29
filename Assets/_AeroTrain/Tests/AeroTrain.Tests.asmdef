@@ -1,0 +1,6 @@
+{
+  "name": "AeroTrain.Tests",
+  "references": ["AeroTrain.Runtime", "UnityEngine.UI"],
+  "optionalUnityReferences": ["TestAssemblies"],
+  "autoReferenced": false
+}

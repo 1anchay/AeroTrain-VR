@@ -1,0 +1,5 @@
+{
+  "name": "AeroTrain.Runtime",
+  "rootNamespace": "AeroTrain",
+  "references": ["Unity.InputSystem", "UnityEngine.UI", "Unity.XR.Management"]
+}
