@@ -18,3 +18,13 @@
 [Лицензия набора Gazebo](https://github.com/osrf/gazebo_models/blob/master/LICENSE) и [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) допускают распространение с указанием автора, источника, лицензии и изменений. Уведомление сохранено в `Gazebo/LICENSE.txt`. Изменения включают адаптацию путей к текстурам, настройку ориентации и масштаба в Unity и назначение материалов URP.
 
 GLB Innerscene доступен по кнопке **Download GLB** на странице автора. В проекте используется преобразование в OBJ с сохранением масштаба и палитры материалов. Карты ARM Poly Haven перепакованы для URP. В результирующем PNG красный канал содержит metallic, зелёный — ambient occlusion, альфа — инверсию roughness.
+
+## Операторская станция Phase 02
+
+| Модель | Автор | Лицензия | Формат и размер в проекте | Путь относительно Art |
+|---|---|---|---|---|
+| [Metal Office Desk](https://polyhaven.com/a/metal_office_desk) | Ulan Cabanilla | CC0 1.0 | OBJ, MTL, JPG/PNG 1K, 3 259 754 Б | `Workstation/metal_office_desk` |
+| [Classic Laptop](https://polyhaven.com/a/classic_laptop) | Arrangemonk | CC0 1.0 | OBJ, MTL, JPG/PNG 1K, 4 447 815 Б | `Workstation/classic_laptop` |
+| [Mid Century Lounge Chair](https://polyhaven.com/a/mid_century_lounge_chair) | Kuutti Siitonen | CC0 1.0 | OBJ, MTL, JPG/PNG 1K, 3 697 837 Б | `Workstation/mid_century_lounge_chair` |
+
+Сетку glTF авторов конвертировали в OBJ с сохранением UV и масштаба. Карты ARM перепакованы под URP. Три экземпляра ноутбука используют общую геометрию и текстуры. CC0 допускает распространение файлов в публичном репозитории. [Условия Poly Haven](https://polyhaven.com/license)
