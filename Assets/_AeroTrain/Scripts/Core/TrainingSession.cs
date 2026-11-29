@@ -21,16 +21,24 @@ namespace AeroTrain
         int lastSecond;
         bool warned, acknowledged, inspected;
 
-        public TrainingSession(ScenarioDefinition scenario)
+        public TrainingSession(ScenarioDefinition scenario, OperatorMode mode = OperatorMode.Desktop, float? qaCharge = null)
         {
             this.scenario = scenario;
+            Mode = mode;
+            IsQa = qaCharge.HasValue;
+            InitialCharge = qaCharge ?? scenario.initialCharge;
             Record("briefing");
         }
 
+        public OperatorMode Mode { get; }
+        public bool IsQa { get; }
+        public float InitialCharge { get; }
+        public string InputMode => Mode == OperatorMode.Vr ? "vr" : "desktop";
+        public string SessionType => IsQa ? "qa" : "training";
         public ScenarioDefinition Scenario => scenario;
         public string Id { get; } = Guid.NewGuid().ToString("N");
         public SessionPhase Phase { get; private set; }
-        public BatteryReading Reading => DemoBattery.Sample(elapsed, scenario.initialCharge, scenario.ambientCelsius,
+        public BatteryReading Reading => DemoBattery.Sample(elapsed, InitialCharge, scenario.ambientCelsius,
             Phase == SessionPhase.Running);
         public bool LowCharge => Reading.chargePercent <= scenario.lowChargeThreshold;
         public bool Acknowledged => acknowledged;
@@ -66,7 +74,7 @@ namespace AeroTrain
         public void Tick(double delta)
         {
             if (Phase != SessionPhase.Running || !(delta > 0) || double.IsInfinity(delta)) return;
-            double end = Math.Min(elapsed + delta, scenario.initialCharge / 0.45);
+            double end = Math.Min(elapsed + delta, InitialCharge / 0.45);
             while (lastSecond + 1 <= end)
             {
                 elapsed = ++lastSecond;
@@ -75,7 +83,7 @@ namespace AeroTrain
             }
             elapsed = end;
             ObserveWarning();
-            if (elapsed >= scenario.initialCharge / 0.45) Finish();
+            if (elapsed >= InitialCharge / 0.45) Finish();
         }
 
         public void Pause()
@@ -119,7 +127,7 @@ namespace AeroTrain
             warned = true;
             events.Add(new SessionEvent
             {
-                seconds = Math.Max(0, (scenario.initialCharge - scenario.lowChargeThreshold) / 0.45),
+                seconds = Math.Max(0, (InitialCharge - scenario.lowChargeThreshold) / 0.45),
                 action = "low_charge"
             });
         }

@@ -82,7 +82,7 @@ namespace AeroTrain.Tests
                 Assert.That(json, Does.Contain(session.Id).And.Contain(scenario.scenarioId)
                     .And.Contain("test-build").And.Contain(DemoBattery.Version).And.Contain("finished"));
                 string[] csv = File.ReadAllLines(Path.Combine(path, "telemetry.csv"));
-                Assert.That(csv[0], Is.EqualTo("experiment_id,seconds,charge_percent,volts,amps,celsius"));
+                Assert.That(csv[0], Is.EqualTo("experiment_id,seconds,charge_percent,volts,amps,celsius,input_mode,session_type,schema_version"));
                 Assert.That(csv.Length, Is.EqualTo(session.Samples.Count + 1));
                 Assert.That(Directory.GetDirectories(root).Length, Is.EqualTo(1));
             }

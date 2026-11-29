@@ -10,7 +10,7 @@ using UnityEngine.UI;
 
 namespace AeroTrain
 {
-    public sealed class TrainingInterface : MonoBehaviour
+    public sealed partial class TrainingInterface : MonoBehaviour
     {
         public ScenarioDefinition scenario;
         public Font font;
@@ -29,28 +29,38 @@ namespace AeroTrain
         bool viewingCamera;
         string exportStatus;
         Canvas canvas;
+        OperatorStation workstation;
+        float nextTelemetry;
+        static double requestedAt;
         public TrainingSession Session => session;
 
         void Start()
         {
+            bool restore = InputModeManager.Restore();
+            OperatorPreferences.Apply();
+            workstation = FindAnyObjectByType<OperatorStation>();
             CreateCanvas();
             if (onboard == null)
             {
-                ShowMenu(false);
+                if (restore) ShowMenu(false); else ShowModeChooser(false);
                 return;
             }
 
             feed = new RenderTexture(480, 270, 16);
             onboard.targetTexture = feed;
             onboard.enabled = false;
-            session = new TrainingSession(scenario);
+            session = new TrainingSession(scenario, InputModeManager.Active);
             if (LaunchBriefing) session.Prepare();
             LaunchBriefing = false;
             ShowStation();
+            if (diagnostics != null)
+                diagnostics.LoadMilliseconds = requestedAt > 0 ? (Time.realtimeSinceStartupAsDouble - requestedAt) * 1000 : 0;
+            requestedAt = 0;
         }
 
         void OnDestroy()
         {
+            desktopInput?.Dispose();
             if (onboard != null) onboard.targetTexture = null;
             if (feed != null) Destroy(feed);
         }
@@ -58,9 +68,16 @@ namespace AeroTrain
         void Update()
         {
             if (session == null) return;
+            TickOperator();
             session.Tick(Time.unscaledDeltaTime);
             if (session.Phase == SessionPhase.Finished) Complete();
+            if (acknowledge != null) acknowledge.interactable = session.LowCharge && !session.Acknowledged;
+            if (Time.unscaledTime < nextTelemetry) return;
+            nextTelemetry = Time.unscaledTime + .1f;
             RefreshReadings();
+            workstation?.Display(viewingCamera ? feed : null, session.Reading,
+                session.Phase == SessionPhase.Running ? "НАБЛЮДЕНИЕ" : "УЧЕБНЫЙ ПОЛИГОН");
+            if (diagnosticsText != null) diagnosticsText.text = diagnostics.Describe(session);
         }
 
         void CreateCanvas()
@@ -71,12 +88,11 @@ namespace AeroTrain
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             var scaler = root.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1440, 900);
+            scaler.referenceResolution = new Vector2(1440, 900) / OperatorPreferences.InterfaceScale;
             scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
-            var input = new GameObject("Ввод", typeof(EventSystem), typeof(InputSystemUIInputModule));
+            var input = new GameObject("Ввод", typeof(EventSystem));
             input.transform.SetParent(transform, false);
-            input.GetComponent<InputSystemUIInputModule>().AssignDefaultActions();
-            if (observer != null) root.AddComponent<XrConsole>().Bind(canvas, observer);
+            SetupOperator(input.GetComponent<EventSystem>());
         }
 
         void NewPage()
@@ -89,7 +105,9 @@ namespace AeroTrain
             page = Rect(canvas.transform, "Страница", 0, 0, 1440, 900);
             page.anchorMin = page.anchorMax = new Vector2(.5f, .5f);
             page.anchoredPosition = new Vector2(-720, 450);
-            telemetry = status = null;
+            telemetry = status = nearHint = diagnosticsText = null;
+            modal = false;
+            EventSystem.current?.SetSelectedGameObject(null);
             acknowledge = null;
         }
 
@@ -124,23 +142,31 @@ namespace AeroTrain
             Action("Свободная симуляция   ·   позже", 864, 297, 460, null);
             Action("Исследовательский режим   ·   позже", 864, 372, 460, null);
             Action("Результаты подготовки   ·   позже", 864, 447, 460, null);
-            Action("Настройки   ·   позже", 864, 522, 460, null);
+            Action("Настройки", 864, 522, 460, ShowSettings);
+            if (InputModeManager.Notice != null)
+                Label(InputModeManager.Notice, 864, 577, 458, 73, 20, Accent);
             Action("Выход", 864, 665, 460, Application.Quit);
         }
 
         public void OpenGround()
         {
             LaunchBriefing = true;
+            requestedAt = Time.realtimeSinceStartupAsDouble;
             SceneManager.LoadScene("TrainingGround");
         }
 
-        public void ReturnToMenu() => SceneManager.LoadScene(Menu);
+        public void ReturnToMenu()
+        {
+            if (session?.Phase is SessionPhase.Running or SessionPhase.Paused || keepReport) return;
+            SceneManager.LoadScene(Menu);
+        }
 
         public void ResetSession()
         {
-            session = new TrainingSession(scenario);
+            if (session.Phase is SessionPhase.Running or SessionPhase.Paused || keepReport) return;
+            session = new TrainingSession(scenario, InputModeManager.Active);
             session.Prepare();
-            if (inspection != null) inspection.enabled = false;
+            SetInspectionView(false);
             viewingCamera = false;
             onboard.enabled = false;
             exportStatus = null;
@@ -150,8 +176,15 @@ namespace AeroTrain
         void Inspect()
         {
             session.Inspect();
-            if (!XrConsole.IsTracking && inspection != null) inspection.enabled = !inspection.enabled;
+            if (desktop != null && inspection != null) SetInspectionView(!inspection.enabled);
             ShowStation();
+        }
+
+        void SetInspectionView(bool inspect)
+        {
+            if (desktop == null || inspection == null) return;
+            inspection.enabled = inspect;
+            observer.enabled = !inspect;
         }
 
         void ToggleFeed()
@@ -165,6 +198,7 @@ namespace AeroTrain
         void ShowStation()
         {
             NewPage();
+            desktop?.Capture(false);
             bool briefing = session.Phase == SessionPhase.Briefing;
             bool ready = session.Phase == SessionPhase.Preparation;
             bool active = session.Phase == SessionPhase.Running;
@@ -173,7 +207,11 @@ namespace AeroTrain
 
             Plate(32, 28, 436, 104, Ink);
             Label("AeroTrain VR", 55, 39, 385, 44, 33, Color.white, true);
-            Label("ПОЛИГОН  /  РАБОЧЕЕ МЕСТО", 55, 88, 385, 29, 17, Accent);
+            Label(session.IsQa ? "ПОЛИГОН  /  QA" : "ПОЛИГОН  /  РАБОЧЕЕ МЕСТО", 55, 88, 385, 29, 17, Accent);
+            Plate(32, 150, 436, 148, Ink);
+            Label("ТЕКУЩЕЕ ЗАДАНИЕ", 55, 163, 385, 31, 17, Accent);
+            Label(scenario.title, 55, 197, 385, 81, 21, Color.white);
+            Action("Журнал событий", 55, 319, 221, ShowJournal);
             Plate(1002, 28, 406, report ? 650 : 560, Ink);
             Label(report ? "Итоговый отчёт" : "Состояние БПЛА", 1026, 47, 354, 53, 32, Color.white, true);
             Label("Синтетические данные\nФизическая верификация не проводилась", 1026, 105, 354, 60, 17, Muted);
@@ -224,8 +262,10 @@ namespace AeroTrain
             }
             if (ready || active || paused)
                 Action(viewingCamera ? "Скрыть камеру" : "Бортовая камера", 575, 795, 244, ToggleFeed);
-            if (report) Action("Новая сессия", 55, 795, 244, ResetSession, true);
-            Action("В меню", 1140, 795, 244, active || paused ? null : ReturnToMenu);
+            if (report) Action("Новая сессия", 55, 795, 244, keepReport ? null : ResetSession, true);
+            if (desktop != null && !active && !paused && !report)
+                Action("Осмотреть полигон", 844, 795, 268, LeaveStation);
+            Action("В меню", 1140, 795, 244, active || paused || keepReport ? null : ReturnToMenu);
             RefreshReadings();
         }
 
@@ -244,13 +284,15 @@ namespace AeroTrain
         {
             try
             {
-                SessionExport.Save(session, Path.Combine(Application.persistentDataPath, "Research"), Application.version);
-                exportStatus = "JSON и CSV сохранены · Research";
+                SessionExport.Save(session, Path.Combine(Application.persistentDataPath, session.IsQa ? "QA" : "Research"), Application.version);
+                exportStatus = "JSON и CSV сохранены · " + (session.IsQa ? "QA" : "Research");
+                keepReport = false;
             }
             catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
             {
                 Debug.LogWarning(error.Message);
                 exportStatus = "Сохранение не удалось. Повторите попытку.";
+                keepReport = true;
             }
         }
 
@@ -320,7 +362,12 @@ namespace AeroTrain
             colors.pressedColor = new Color(.62f, .77f, .88f);
             button.colors = colors;
             button.interactable = action != null;
-            if (action != null) button.onClick.AddListener(() => action());
+            if (action != null)
+            {
+                button.onClick.AddListener(() => action());
+                if (EventSystem.current != null && EventSystem.current.currentSelectedGameObject == null)
+                    EventSystem.current.SetSelectedGameObject(root.gameObject);
+            }
             var label = Label(title, 0, 0, width, 50, 19, primary ? Ink : action != null ? Color.white : Muted, primary);
             label.rectTransform.SetParent(root, false);
             label.rectTransform.anchoredPosition = new Vector2(16, 0);

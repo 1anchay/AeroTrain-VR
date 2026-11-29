@@ -10,13 +10,13 @@ using UnityEngine.SceneManagement;
 
 namespace AeroTrain.Editor
 {
-    public static class TrainingGroundBuilder
+    public static partial class TrainingGroundBuilder
     {
         const string Root = "Assets/_AeroTrain/";
         const string Art = Root + "Art/";
         static readonly Vector3 Start = new(-5.1f, 1.8f, -8.6f);
 
-        [MenuItem("AeroTrain/Собрать сцены Phase 01")]
+        [MenuItem("AeroTrain/Собрать сцены AeroTrain")]
         public static void Build()
         {
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
@@ -39,6 +39,7 @@ namespace AeroTrain.Editor
             meshLibrary = null;
             BuildLandscape();
             BuildStructures();
+            BuildStation();
             var drone = PlaceDrone();
             SetLighting();
             var observer = CameraAt("Обзор оператора", Start, new Vector3(2.8f, 1.0f, 9), true);

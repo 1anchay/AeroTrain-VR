@@ -14,6 +14,7 @@ namespace AeroTrain.Tests
         [UnityTest]
         public IEnumerator MenuGroundSessionAndReport()
         {
+            InputModeManager.Select(OperatorMode.Desktop, false);
             yield return SceneManager.LoadSceneAsync("MainMenu");
             yield return null;
             yield return Capture("MainMenu");
