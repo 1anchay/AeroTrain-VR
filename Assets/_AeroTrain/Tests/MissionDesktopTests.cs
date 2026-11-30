@@ -18,6 +18,14 @@ namespace AeroTrain.Tests
         Mouse pointer;
         TrainingInterface ui;
 
+        [TearDown]
+        public void RemoveGeneratedReports()
+        {
+            foreach (var dir in reports)
+                if (Directory.Exists(dir)) Directory.Delete(dir, true);
+            reports.Clear();
+        }
+
         [UnityTest]
         public IEnumerator AllMissionsRespondToDesktopPointerEvents()
         {
@@ -71,8 +79,6 @@ namespace AeroTrain.Tests
 #if UNITY_EDITOR
                 InputSystem.settings.editorInputBehaviorInPlayMode = routing;
 #endif
-                foreach (var dir in reports)
-                    if (Directory.Exists(dir)) Directory.Delete(dir, true);
             }
         }
 

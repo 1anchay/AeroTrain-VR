@@ -58,3 +58,7 @@ GLB Innerscene доступен по кнопке **Download GLB** на стра
 | [Interface Sounds](https://opengameart.org/content/interface-sounds) | Kenney, CC0 1.0 | Confirmation 002 и Error 004 | 20 562 Б |
 
 Модели и карты расположены в Art/World, звуки в Settings/Resources/WorldAudio. CC0 допускает публикацию импортированных файлов и производных в открытом репозитории. [Сведения Grab3D](https://grab3d.com/about/) · [Лицензия Poly Haven](https://polyhaven.com/license) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)
+
+## Phase 06
+
+Интерактивные упражнения используют ранее атрибутированные модели ангара, автомобиля, дорожного знака, ограждений и звуковые записи. Два экземпляра ограждений сохраняют исходную геометрию и материалы, а их размещение управляется вариантом упражнения.
