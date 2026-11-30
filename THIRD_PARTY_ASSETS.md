@@ -28,3 +28,7 @@ GLB Innerscene доступен по кнопке **Download GLB** на стра
 | [Mid Century Lounge Chair](https://polyhaven.com/a/mid_century_lounge_chair) | Kuutti Siitonen | CC0 1.0 | OBJ, MTL, JPG/PNG 1K, 3 697 837 Б | `Workstation/mid_century_lounge_chair` |
 
 Сетку glTF авторов конвертировали в OBJ с сохранением UV и масштаба. Карты ARM перепакованы под URP. Три экземпляра ноутбука используют общую геометрию и текстуры. CC0 допускает распространение файлов в публичном репозитории. [Условия Poly Haven](https://polyhaven.com/license)
+
+## Анимация Phase 03
+
+Корпус и четыре группы винтов в `Innerscene/Resources/FlightMeshes` выделены из OBJ модели Innerscene, указанной выше. Переиспользована геометрия CC0. Центры вращения получены из ступиц.
