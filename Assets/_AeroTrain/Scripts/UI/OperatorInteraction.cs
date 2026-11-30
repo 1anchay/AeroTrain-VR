@@ -258,6 +258,8 @@ namespace AeroTrain
             Action("Поза VR  ·  " + (OperatorPreferences.Seated ? "сидя" : "стоя"), 730, 425, 540,
                 () => { OperatorPreferences.Save("Seated", OperatorPreferences.Seated ? 0 : 1); xr?.Recenter(); ApplySettings(); });
             if (xr != null) Action("Центрировать VR", 730, 495, 540, xr.Recenter);
+            Action(OperatorPreferences.Muted ? "Включить звук" : "Отключить звук", 730, 565, 540,
+                () => { OperatorPreferences.Save("Mute", OperatorPreferences.Muted ? 0 : 1); ApplySettings(); });
             Action("Назад", 125, 718, 540, () => ShowMenu(false));
         }
 

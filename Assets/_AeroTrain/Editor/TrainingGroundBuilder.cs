@@ -39,12 +39,15 @@ namespace AeroTrain.Editor
             meshLibrary = null;
             BuildLandscape();
             BuildStructures();
+            BuildWorldDetails();
             BuildStation();
             var drone = PlaceDrone();
             SetLighting();
             var observer = CameraAt("Обзор оператора", Start, new Vector3(2.8f, 1.0f, 9), true);
             var inspect = CameraAt("Осмотр квадрокоптера", new Vector3(-3.8f, .96f, -4.9f),
                 drone.position + Vector3.up * .16f, false);
+            AddColorGrading(observer);
+            inspect.GetUniversalAdditionalCameraData().renderPostProcessing = true;
             inspect.depth = 1;
             inspect.enabled = false;
             var feed = CameraAt("Бортовая камера", Vector3.zero, Vector3.forward, false);
@@ -58,10 +61,15 @@ namespace AeroTrain.Editor
             ui.inspection = inspect;
             string groundPath = Root + "Scenes/TrainingGround.unity";
             EditorSceneManager.SaveScene(ground, groundPath);
+            StaticOcclusionCulling.smallestOccluder = 4;
+            StaticOcclusionCulling.smallestHole = .35f;
+            StaticOcclusionCulling.Compute();
+            EditorSceneManager.SaveScene(ground, groundPath);
 
             var phaseScenes = new[] { menuPath, groundPath }.Select(p => new EditorBuildSettingsScene(p, true));
             EditorBuildSettings.scenes = phaseScenes.Concat(EditorBuildSettings.scenes.Where(s =>
                 s.path != menuPath && s.path != groundPath).Select(s => new EditorBuildSettingsScene(s.path, false))).ToArray();
+            ConfigureLocation();
             AssetDatabase.SaveAssets();
             EditorSceneManager.OpenScene(menuPath);
         }
@@ -96,22 +104,31 @@ namespace AeroTrain.Editor
         static float Elevation(float x, float z)
         {
             float margin = Mathf.Max(Mathf.Abs(x) - 15, Mathf.Abs(z - 3) - 19);
-            float blend = Mathf.SmoothStep(0, 1, margin / 16);
-            return blend * ((Mathf.PerlinNoise(x * .067f + 56, z * .062f + 56) - .42f) * 3.8f);
+            float apron = Mathf.SmoothStep(0, 1, margin / 15);
+            float road = Mathf.SmoothStep(0, 1, (Mathf.Abs(z - 7.5f) - 4) / 8);
+            float hills = (Mathf.PerlinNoise(x * .043f + 56, z * .038f + 56) - .35f) * 8.4f;
+            float serviceLot = Mathf.SmoothStep(0, 1,
+                Mathf.Max(Mathf.Abs(x + 10.4f) - 11, Mathf.Abs(z - 27) - 11) / 7);
+            return apron * road * serviceLot * hills;
         }
 
         static void BuildLandscape()
         {
-            var grass = GroundMaterial("Meadow", "aerial_grass_rock", 9, new Color(.64f, .82f, .51f));
+            var grass = GroundMaterial("Meadow", "aerial_grass_rock", 12, new Color(.74f, .83f, .65f));
             var asphalt = GroundMaterial("Asphalt", "asphalt_track", 5, new Color(.94f, .93f, .9f));
-            Surface("Луг", -75, -70, 75, 80, 100, 0, grass, true);
-            Surface("Подъездная дорога", -50, 5, 51, 10, 1, .018f, asphalt);
+            Surface("Луг", -75, -70, 75, 80, 100, 0, grass, true, true);
+            var shoulder = GroundMaterial("RoadShoulder", "asphalt_track", 5, new Color(.67f, .64f, .57f));
+            Surface("Дорожная обочина", -50, 4.68f, 51, 10.38f, 24, .011f, shoulder, true);
+            Surface("Подъездная дорога", -50, 5, 51, 10, 24, .022f, asphalt);
             Surface("Учебный перрон", -10.5f, -8.5f, 13.5f, 5.02f, 1, .025f, asphalt);
             var paint = Material("PavementPaint", new Color(.81f, .75f, .49f), null, .23f);
-            Surface("Кромка перрона", -10.4f, -7, 13.4f, -6.92f, 1, .041f, paint);
+            Surface("Кромка перрона у станции", -10.4f, -7, -8.17f, -6.92f, 1, .041f, paint);
+            Surface("Кромка перрона", -4f, -7, 13.4f, -6.92f, 1, .041f, paint);
             for (int i = -6; i < 7; i++)
                 Surface("Разметка дороги " + i, i * 6, 7.46f, i * 6 + 2.5f, 7.54f, 1, .037f, paint);
 
+            Surface("Осевая ограждения", -47, 9.75f, 48, 9.79f, 1, .039f, paint);
+            Surface("Краевая полоса", -47, 5.15f, 48, 5.19f, 1, .039f, paint);
             var pad = Material("LandingPaint", new Color(.82f, .88f, .88f), null, .24f);
             float x = -3.45f, z = -3.35f;
             Surface("Периметр площадки A", x - 1, z - 1, x - .93f, z + 1, 1, .043f, pad);
@@ -124,7 +141,7 @@ namespace AeroTrain.Editor
         }
 
         static void Surface(string name, float x0, float z0, float x1, float z1, int cells, float offset,
-            Material material, bool relief = false)
+            Material material, bool relief = false, bool collider = false)
         {
             int row = cells + 1;
             var mesh = new Mesh { name = name };
@@ -154,7 +171,7 @@ namespace AeroTrain.Editor
             AssetDatabase.AddObjectToAsset(mesh, surfaceLibrary);
             surface.GetComponent<MeshFilter>().sharedMesh = mesh;
             surface.GetComponent<MeshRenderer>().sharedMaterial = material;
-            if (relief) surface.AddComponent<MeshCollider>().sharedMesh = mesh;
+            if (collider) surface.AddComponent<MeshCollider>().sharedMesh = mesh;
         }
 
         static Mesh meshLibrary;
@@ -194,6 +211,8 @@ namespace AeroTrain.Editor
             Place("Техническое здание", "house_1/house_1.dae", new Vector3(8, 0, 17), 180, 11, house, collision: true);
             Place("Служебный автомобиль", "suv/suv.obj", new Vector3(1.2f, .029f, 4.2f), -60, 4.55f,
                 vehicle, tires, "wheel", true, -90);
+            Place("Автомобиль обслуживания ангара", "suv/suv.obj", new Vector3(-16.7f, .028f, 13.9f), 180, 4.55f,
+                vehicle, tires, "wheel", true, -90);
             Place("Ограждение 1", "construction_barrel/construction_barrel.dae", new Vector3(2.9f, .03f, 2.1f), -10, .52f, barrel);
             Place("Ограждение 2", "construction_barrel/construction_barrel.dae", new Vector3(3.8f, .03f, 2.4f), 24, .52f, barrel);
 
@@ -202,11 +221,15 @@ namespace AeroTrain.Editor
             {
                 float x = i < 7 ? -17 - i * .7f : -35 + (i - 7) * 4.1f;
                 float z = i < 7 ? -2 + i * 4.5f : 22 + (float)random.NextDouble() * 11;
+                if (x > -21 && x < 0 && z is > 16 and < 38) z += 18;
                 float width = 4.9f + (float)random.NextDouble() * 3.5f;
                 var position = new Vector3(x, Elevation(x, z), z);
                 var tree = Place("Дуб " + (i + 1), "oak_tree/oak_tree.dae", position,
                     random.Next(0, 360), width, bark, leaf, "branch");
-                tree.AddComponent<LODGroup>().SetLODs(new[] { new LOD(.025f, tree.GetComponentsInChildren<Renderer>()) });
+                var treeRenderers = tree.GetComponentsInChildren<Renderer>();
+                foreach (var renderer in treeRenderers)
+                    GameObjectUtility.SetStaticEditorFlags(renderer.gameObject, StaticEditorFlags.OccludeeStatic);
+                tree.AddComponent<LODGroup>().SetLODs(new[] { new LOD(.022f, treeRenderers) });
             }
         }
 
@@ -334,20 +357,22 @@ namespace AeroTrain.Editor
             var sky = Material("RuralSky", Color.white, null, 0, shader: "Skybox/Panoramic");
             sky.SetTexture("_MainTex", AssetDatabase.LoadAssetAtPath<Texture2D>(Art + "PolyHaven/kloofendal_48d_partly_cloudy_puresky_2k.hdr"));
             sky.SetFloat("_Rotation", 82);
-            sky.SetFloat("_Exposure", .85f);
+            sky.SetFloat("_Exposure", .92f);
             RenderSettings.skybox = sky;
+            RenderSettings.defaultReflectionMode = DefaultReflectionMode.Skybox;
+            RenderSettings.reflectionIntensity = .68f;
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(.60f, .68f, .82f);
+            RenderSettings.ambientSkyColor = new Color(.66f, .73f, .84f);
             RenderSettings.ambientEquatorColor = new Color(.40f, .45f, .49f);
             RenderSettings.ambientGroundColor = new Color(.27f, .30f, .25f);
             RenderSettings.fog = true;
             RenderSettings.fogColor = new Color(.63f, .70f, .74f);
             RenderSettings.fogMode = FogMode.ExponentialSquared;
-            RenderSettings.fogDensity = .012f;
+            RenderSettings.fogDensity = .010f;
             var sun = new GameObject("Дневное солнце").AddComponent<Light>();
             sun.type = LightType.Directional;
-            sun.intensity = 1.12f;
-            sun.color = new Color(1f, .91f, .78f);
+            sun.intensity = 1.22f;
+            sun.color = new Color(1f, .95f, .87f);
             sun.shadows = LightShadows.Soft;
             sun.transform.rotation = Quaternion.Euler(40, -43, 0);
             RenderSettings.sun = sun;

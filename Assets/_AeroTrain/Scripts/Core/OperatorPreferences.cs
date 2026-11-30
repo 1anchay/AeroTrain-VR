@@ -8,6 +8,7 @@ namespace AeroTrain
         public static float FieldOfView => PlayerPrefs.GetFloat("AeroTrain.Fov", 65);
         public static bool InvertY => PlayerPrefs.GetInt("AeroTrain.Invert", 0) != 0;
         public static float InterfaceScale => PlayerPrefs.GetFloat("AeroTrain.Scale", 1);
+        public static bool Muted => PlayerPrefs.GetInt("AeroTrain.Mute", 0) != 0;
         public static float Volume => PlayerPrefs.GetFloat("AeroTrain.Volume", .85f);
         public static int Graphics => Mathf.Clamp(PlayerPrefs.GetInt("AeroTrain.Graphics", 2), 0, 2);
         public static bool Seated => PlayerPrefs.GetInt("AeroTrain.Seated", 1) != 0;
@@ -25,7 +26,7 @@ namespace AeroTrain
 
         public static void Apply()
         {
-            AudioListener.volume = Volume;
+            AudioListener.volume = Muted ? 0 : Volume;
             QualitySettings.SetQualityLevel(new[] { 1, 2, 5 }[Graphics], true);
         }
     }

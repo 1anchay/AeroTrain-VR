@@ -46,6 +46,7 @@ namespace AeroTrain.Tests
             Click("Бортовая камера");
             yield return null;
             Click("Контрольный список");
+            Assert.That(Object.FindObjectsByType<RectTransform>().Any(r => r.name == "Рамка объекта в бортовом кадре"), Is.True);
             Click("Подтвердить кадр");
             Assert.That(Session.Progress.Met(ObjectiveTrigger.ObserveTarget), Is.True, "car in onboard view");
             Click("Оранжевые дорожные ограждения");

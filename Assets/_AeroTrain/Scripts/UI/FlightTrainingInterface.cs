@@ -108,6 +108,7 @@ namespace AeroTrain
                 var video = Rect(page, "Видеопоток", 120, 565, 260, 146).gameObject.AddComponent<RawImage>();
                 video.texture = feed;
                 video.raycastTarget = false;
+                DrawOnboardCue(120, 565, 260, 146);
             }
 
             Plate(32, 735, 1376, 128, Ink);
@@ -141,6 +142,7 @@ namespace AeroTrain
             if (ready && desktop != null) Action("Осмотреть полигон", 844, 795, 268, LeaveStation);
             if (report) Action("Новая сессия", 55, 795, 244, keepReport ? null : ResetSession, true);
             Action("В меню", 1140, 795, 244, running || paused || keepReport ? null : ReturnToMenu);
+            DrawTargetCue();
             RefreshReadings();
         }
 

@@ -18,11 +18,16 @@ namespace AeroTrain
         IReadOnlyList<SessionExport.Report> history;
         int selectedLevel, historyIndex;
         ScenarioDefinition selection;
+        TrainingLocation catalogLocation;
         bool researchHistory;
         int leftConfig, rightConfig = 1;
 
-        void OpenScenarioCatalog()
+        void OpenScenarioCatalog() => OpenScenarioCatalog(null);
+
+        void OpenScenarioCatalog(TrainingLocation location)
         {
+            catalogLocation = location;
+            selection = null;
             catalog = ScenarioCatalog.Load(scenario);
             history = ScenarioHistory.Load(Application.persistentDataPath);
             ShowCatalog();
@@ -33,10 +38,11 @@ namespace AeroTrain
             NewPage();
             Plate(0, 0, 1440, 900, Ink);
             Label("Каталог учебных заданий", 65, 50, 1310, 82, 56, Color.white, true);
+            var scenarios = catalogLocation == null ? catalog.Scenarios : catalog.Scenarios.Where(d => d.locationId == catalogLocation.locationId).ToArray();
             for (int i = 0; i < ScenarioCatalog.Levels.Length; i++)
             {
                 int level = i;
-                var definitions = catalog.Scenarios.Where(d => d.level == level).ToArray();
+                var definitions = scenarios.Where(d => d.level == level).ToArray();
                 int complete = definitions.Count(d => history.Any(r => r.scenarioId == d.scenarioId && Passed(r)));
                 string progress = definitions.Length == 0 ? "В разработке" : $"{complete}/{definitions.Length}";
                 Action($"Уровень {level}  ·  {progress}", 65, 159 + i * 75, 350, () =>
@@ -49,7 +55,7 @@ namespace AeroTrain
 
             Plate(445, 155, 930, 605, Surface);
             Label(ScenarioCatalog.Levels[selectedLevel], 475, 172, 872, 60, 32, Accent, true);
-            var choices = catalog.Scenarios.Where(d => d.level == selectedLevel).ToArray();
+            var choices = scenarios.Where(d => d.level == selectedLevel).ToArray();
             if (choices.Length == 0)
                 Label("В разработке", 475, 260, 872, 60, 27, Muted);
             for (int i = 0; i < choices.Length; i++)
@@ -60,12 +66,13 @@ namespace AeroTrain
             if (selection != null)
             {
                 var latest = history.FirstOrDefault(r => r.scenarioId == selection.scenarioId);
-                Label(selection.description, 475, 373, 870, 70, 23, Color.white);
-                Label(selection.objective, 475, 450, 870, 63, 23, Accent);
+                LocationImage(LocationFor(selection), 944, 375, 401, 206);
+                Label(selection.description, 475, 373, 450, 82, 21, Color.white);
+                Label(selection.objective, 475, 456, 450, 67, 20, Accent);
                 Label($"Предварительный индекс  {selection.ComplexityIndex:F3}   ·   Конфигурация {selection.configurationVersion}",
-                    475, 519, 870, 33, 20, Muted);
+                    475, 525, 450, 34, 17, Muted);
                 Label(latest == null ? "Предыдущий результат  ·  нет занятий" : "Предыдущий результат  ·  " + HistoryResult(latest),
-                    475, 559, 870, 34, 20, Color.white);
+                    475, 562, 450, 40, 18, Color.white);
                 bool available = ScenarioHistory.IsAvailable(selection, history);
                 string access = available ? "Доступно" : "Требуется выполнить: " +
                     catalog.Scenarios.First(d => d.scenarioId == selection.prerequisite).title;
@@ -103,6 +110,7 @@ namespace AeroTrain
                     var video = Rect(page, "Видеопоток", 310, 363, 288, 162).gameObject.AddComponent<RawImage>();
                     video.texture = feed;
                     video.raycastTarget = false;
+                    DrawOnboardCue(310, 363, 288, 162);
                 }
                 Label("Проверьте, виден ли указанный автомобиль в бортовом кадре.", 622, 362, 500, 110, 23, Accent);
                 Action("Подтвердить кадр", 622, 479, 502, () => SubmitChecklistAnswer(ObjectiveTrigger.ObserveTarget, TargetInFrame()));
@@ -131,6 +139,7 @@ namespace AeroTrain
         void SubmitChecklistAnswer(ObjectiveTrigger trigger, bool value)
         {
             session.SubmitObjective(trigger, value);
+            if (session.Progress.Met(trigger)) worldAudio?.Confirm();
             checklistStatus = session.Progress.Met(trigger) ? "Пункт засчитан." : trigger switch
             {
                 ObjectiveTrigger.ObserveTarget => "Проверьте изображение с бортовой камеры.",
@@ -145,8 +154,7 @@ namespace AeroTrain
         bool TargetInFrame()
         {
             if (!viewingCamera || string.IsNullOrEmpty(scenario.targetObject)) return false;
-            var target = GameObject.Find(scenario.targetObject);
-            var renderer = target != null ? target.GetComponentInChildren<Renderer>() : null;
+            var renderer = targetRenderer;
             if (renderer == null) return false;
             var position = onboard.WorldToViewportPoint(renderer.bounds.center);
             return position.z > onboard.nearClipPlane && position.x is > 0 and < 1 && position.y is > 0 and < 1;

@@ -26,6 +26,7 @@ namespace AeroTrain
         public LoadProfile initialProfile = LoadProfile.Medium;
         [Min(1)] public float maximumSimulationSeconds = 300;
         [Range(0, 5)] public int requiredLoadProfiles;
+        public string locationId = "training-ground";
         public string scenarioId = "training-ground-intro";
         public string title = "Ознакомление с учебным полигоном и техническим состоянием БПЛА";
         [TextArea] public string description = "Осмотрите квадрокоптер и полигон. Запустите демонстрацию и наблюдайте за изменением параметров батареи.";

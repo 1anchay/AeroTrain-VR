@@ -64,6 +64,7 @@ namespace AeroTrain
             pendingScenario = null;
             session = new TrainingSession(scenario, InputModeManager.Active);
             SetupFlightView();
+            SetupWorldFeedback();
             if (LaunchBriefing) session.Prepare();
             LaunchBriefing = false;
             ShowStation();
@@ -93,6 +94,9 @@ namespace AeroTrain
             TickOperator();
             session.Tick(Time.unscaledDeltaTime, ReadFlightInput());
             aircraft?.Display(session, Time.unscaledDeltaTime);
+            worldAudio?.Display(session, Time.unscaledDeltaTime);
+            RefreshTargetCue();
+            RefreshOnboardCue();
             if (session.Phase == SessionPhase.Finished) Complete();
             if (acknowledge != null) acknowledge.interactable = session.LowCharge && !session.Acknowledged;
             if (Time.unscaledTime < nextTelemetry) return;
@@ -129,6 +133,7 @@ namespace AeroTrain
             page.anchorMin = page.anchorMax = new Vector2(.5f, .5f);
             page.anchoredPosition = new Vector2(-720, 450);
             telemetry = status = nearHint = diagnosticsText = profileLabel = null;
+            targetCue = onboardCue = null;
             chargePlot = powerPlot = null;
             modal = false;
             EventSystem.current?.SetSelectedGameObject(null);
@@ -145,18 +150,21 @@ namespace AeroTrain
             Label("AeroTrain VR", 72, 109, 810, 122, 95, Color.white, true);
             Label("Специализированная система\nподготовки операторов БПЛА", 76, 245, 790, 110, 39, Muted);
             Plate(76, 418, 668, 1, Surface);
-            Label(selected.interactiveFlight ? "ПРАКТИЧЕСКИЙ СЦЕНАРИЙ" : "ВВОДНЫЙ СЦЕНАРИЙ", 76, 443, 680, 40, 18, Accent);
-            Label(selected.title, 76, 501, 670, 112, 34, Color.white, true);
-            Label(selected.interactiveFlight ? "Учебная имитация · Синтетический энергетический баланс" : "Начальный уровень · Демонстрационная телеметрия", 76, 633, 672, 52, 20, Muted);
-
+            var location = LocationFor(selected);
+            LocationImage(location, 76, 421, 674, 208);
+            Label(location?.title ?? "Учебный полигон", 76, 641, 680, 34, 20, Accent, true);
+            Label(selected.title, 76, 673, 670, 112, 28, Color.white, true);
 
             Plate(828, 108, 532, 677, Surface);
             if (briefing)
             {
                 Label("Брифинг", 864, 142, 460, 54, 38, Color.white, true);
-                Label(selected.description, 864, 226, 454, 123, 25, Color.white);
-                Label(selected.objective, 864, 366, 454, 89, 24, Accent);
-                Label(selected.completion, 864, 478, 454, 94, 22, Muted);
+                Label("ЗАДАНИЕ", 864, 207, 454, 29, 16, Accent, true);
+                Label(selected.description, 864, 237, 454, 111, 24, Color.white);
+                Label("УЧЕБНАЯ ЦЕЛЬ", 864, 350, 454, 29, 16, Accent, true);
+                Label(selected.objective, 864, 379, 454, 71, 22, Color.white);
+                Label("УСЛОВИЕ ЗАВЕРШЕНИЯ", 864, 459, 454, 28, 16, Accent, true);
+                Label(selected.completion, 864, 491, 454, 102, 21, Muted);
                 Action("Перейти на полигон", 864, 617, 460, OpenGround, true);
                 Action("Назад", 864, 682, 460, () => ShowMenu(false));
                 return;
@@ -164,7 +172,7 @@ namespace AeroTrain
 
             Action("Начать обучение", 864, 147, 460, () => { briefingScenario = scenario; ShowMenu(true); }, true);
             Action("Практические сценарии", 864, 222, 460, OpenScenarioCatalog);
-            Action("Свободная симуляция   ·   позже", 864, 297, 460, null);
+            Action("Учебные локации", 864, 297, 460, ShowLocations);
             Action("Исследовательский режим", 864, 372, 460, ShowResearch);
             Action("Результаты подготовки", 864, 447, 460, OpenHistory);
             Action("Настройки", 864, 522, 460, ShowSettings);
@@ -178,7 +186,7 @@ namespace AeroTrain
             pendingScenario = briefingScenario ?? scenario;
             LaunchBriefing = true;
             requestedAt = Time.realtimeSinceStartupAsDouble;
-            SceneManager.LoadScene("TrainingGround");
+            SceneManager.LoadScene(LocationFor(pendingScenario)?.sceneName ?? TrainingLocation.DefaultScene);
         }
 
         public void ReturnToMenu()
@@ -305,6 +313,7 @@ namespace AeroTrain
             session.Finish();
             session.Analyze();
             if (session.Phase != SessionPhase.Analysis) return;
+            worldAudio?.Confirm();
             onboard.enabled = false;
             viewingCamera = false;
             Save();
