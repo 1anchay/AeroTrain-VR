@@ -41,18 +41,6 @@ namespace AeroTrain
             pulseUntil = Time.unscaledTime + .45f;
         }
 
-        void ShowPracticeBriefing()
-        {
-            briefingScenario = Resources.Load<ScenarioDefinition>("FlightPractice");
-            if (briefingScenario == null)
-            {
-                Overlay("Учебный сценарий", "Конфигурация FlightPractice отсутствует.");
-                Action("В меню", 465, 620, 510, () => ShowMenu(false), true);
-                return;
-            }
-            ShowMenu(true);
-        }
-
         void ShowFlightStation()
         {
             NewPage();
@@ -64,7 +52,12 @@ namespace AeroTrain
             Plate(32, 28, 456, 194, Ink);
             Label(report ? "ОТЧЁТ ПРАКТИКИ" : "ПРАКТИКА  /  AEROTRAIN VR", 54, 42, 410, 38, 23, Accent, true);
             Label(scenario.title, 54, 78, 410, 80, 22, Color.white);
-            Action("Журнал событий", 54, 163, 410, ShowJournal);
+            if (session.Progress != null)
+            {
+                Action("Контрольный список", 54, 163, 270, ShowObjectiveChecklist);
+                Action("Журнал", 329, 163, 135, ShowJournal);
+            }
+            else Action("Журнал событий", 54, 163, 410, ShowJournal);
             Plate(1002, 28, 406, 680, Ink);
             Label("Энергетическое состояние", 1025, 45, 361, 47, 27, Color.white, true);
             Label(session.BatteryVersion + "  ·  синтетическая модель", 1025, 93, 360, 37, 17, Accent);
@@ -99,13 +92,13 @@ namespace AeroTrain
                 Action("Вправо", 158, 408, 101, running ? () => Pulse(0, 1, 0, 0) : null);
                 Action("Курс ↶", 262, 408, 101, running ? () => Pulse(0, 0, 0, -1) : null);
                 Action("Курс ↷", 366, 408, 101, running ? () => Pulse(0, 0, 0, 1) : null);
-                Action("Подсказки", 54, 465, 199, ShowFlightHelp);
+                Action("Подсказки", 54, 465, 199, session.Progress != null ? ShowObjectiveHint : ShowFlightHelp);
                 acknowledge = Action("Подтвердить низкий заряд", 257, 465, 210, session.Acknowledge);
                 acknowledge.GetComponentInChildren<Text>().fontSize = 15;
             }
             else
             {
-                Action("Подсказки", 54, 235, 410, ShowFlightHelp);
+                Action("Подсказки", 54, 235, 410, session.Progress != null ? ShowObjectiveHint : ShowFlightHelp);
             }
 
             if (viewingCamera && !report)
@@ -118,7 +111,7 @@ namespace AeroTrain
             }
 
             Plate(32, 735, 1376, 128, Ink);
-            Label(report ? scenario.assessment : "Меняйте нагрузку и наблюдайте за зарядом. Подтвердите предупреждение при низком заряде.",
+            Label(report ? scenario.assessment : session.Progress != null ? scenario.objective : "Меняйте нагрузку и наблюдайте за зарядом. Подтвердите предупреждение при низком заряде.",
                 55, 742, 1325, 42, 20, Color.white);
             if (session.Phase == SessionPhase.Briefing)
                 Action("К подготовке", 55, 795, 244, () => { session.Prepare(); ShowStation(); }, true);

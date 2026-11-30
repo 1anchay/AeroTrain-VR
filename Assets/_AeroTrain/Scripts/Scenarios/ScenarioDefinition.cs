@@ -5,6 +5,21 @@ namespace AeroTrain
     [CreateAssetMenu(menuName = "AeroTrain/Учебный сценарий")]
     public sealed class ScenarioDefinition : ScriptableObject
     {
+        [Range(0, 6)] public int level;
+        public string configurationVersion = "1.0";
+        public string dataSource = "simulation";
+        public string prerequisite;
+        public DifficultyProfile difficultyVector;
+        public DifficultyProfile difficultyWeights = DifficultyProfile.EqualWeights;
+        public ScenarioObjective[] objectives;
+        public double[] assessmentWeights = { 1, 1, 1, 1, 1, 1 };
+        [Min(.01f)] public float padHalfWidth = 1;
+        public string briefingQuestion, correctAnswer, incorrectAnswer;
+        public string checklistQuestion, checklistCorrect, checklistIncorrect, targetObject;
+        [TextArea] public string hint;
+        public bool HasObjectives => objectives is { Length: > 0 };
+        public double ComplexityIndex => difficultyVector.Index(difficultyWeights);
+
         public BatteryKind battery;
         public bool interactiveFlight;
         public EnergyParameters energy = EnergyParameters.Default;

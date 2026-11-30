@@ -163,10 +163,10 @@ namespace AeroTrain
             }
 
             Action("Начать обучение", 864, 147, 460, () => { briefingScenario = scenario; ShowMenu(true); }, true);
-            Action("Практические сценарии", 864, 222, 460, ShowPracticeBriefing);
+            Action("Практические сценарии", 864, 222, 460, OpenScenarioCatalog);
             Action("Свободная симуляция   ·   позже", 864, 297, 460, null);
             Action("Исследовательский режим", 864, 372, 460, ShowResearch);
-            Action("Результаты подготовки   ·   позже", 864, 447, 460, null);
+            Action("Результаты подготовки", 864, 447, 460, OpenHistory);
             Action("Настройки", 864, 522, 460, ShowSettings);
             if (InputModeManager.Notice != null)
                 Label(InputModeManager.Notice, 864, 577, 458, 73, 20, Accent);
@@ -198,6 +198,7 @@ namespace AeroTrain
             viewingCamera = false;
             onboard.enabled = false;
             exportStatus = null;
+            checklistStatus = null;
             ShowStation();
         }
 
@@ -225,6 +226,7 @@ namespace AeroTrain
 
         void ShowStation()
         {
+            if (session.Result != null) { ShowObjectiveReport(); return; }
             if (session.HasFlight) { ShowFlightStation(); return; }
             NewPage();
             desktop?.Capture(false);
@@ -313,8 +315,9 @@ namespace AeroTrain
         {
             try
             {
-                SessionExport.Save(session, Path.Combine(Application.persistentDataPath, session.IsQa ? "QA" : "Research"), Application.version);
-                exportStatus = "JSON и CSV сохранены · " + (session.IsQa ? "QA" : "Research");
+                string category = session.IsQa ? "QA" : session.Scenario.HasObjectives ? "Training" : "Research";
+                SessionExport.Save(session, Path.Combine(Application.persistentDataPath, category), Application.version);
+                exportStatus = "JSON и CSV сохранены · " + category;
                 keepReport = false;
             }
             catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)

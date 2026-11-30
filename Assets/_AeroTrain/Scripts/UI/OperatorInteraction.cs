@@ -158,7 +158,23 @@ namespace AeroTrain
             "analysis_opened" => "Открыт отчёт", "boundary_contact" => "Контакт с границей",
             "load_idle" => "Нагрузка: покой", "load_low" => "Нагрузка: низкая",
             "load_medium" => "Нагрузка: средняя", "load_high" => "Нагрузка: повышенная",
-            "load_variable" => "Нагрузка: переменная", _ => action
+            "load_variable" => "Нагрузка: переменная",
+            "hint_opened" => "Открыта подсказка",
+            "unsafe_finish_airborne" => "Завершение в воздухе",
+            "unsafe_finish_warning" => "Предупреждение не обработано",
+            "unsafe_finish_off_pad" => "Завершение вне площадки",
+            _ when action.StartsWith("objective_attempt_") => "Не засчитано · " + ObjectiveName(action.Substring(18)),
+            _ when action.StartsWith("objective_") => "Засчитано · " + ObjectiveName(action.Substring(10)),
+            _ => action
+        };
+
+        static string ObjectiveName(string trigger) => trigger switch
+        {
+            "BriefingAnswer" => "вопрос брифинга", "InspectAircraft" => "осмотр БПЛА",
+            "CheckTelemetry" => "проверка телеметрии", "ObserveTarget" => "проверка бортового кадра",
+            "SubmitChecklist" => "контрольный список", "ExplainForecast" => "условие прогноза",
+            "AcknowledgeWarning" => "подтверждение предупреждения", "SafeFinish" => "завершение на площадке",
+            _ => trigger
         };
 
         void Overlay(string title, string body, int size = 23)

@@ -33,11 +33,14 @@ namespace AeroTrain
         bool warned, acknowledged, inspected, contact;
         FlightInput lastInput;
         LoadProfile lastLoad;
+        public ScenarioProgress Progress { get; }
+        public ScenarioResult Result { get; private set; }
         public FlightState PreviousFlight { get; private set; }
 
         public TrainingSession(ScenarioDefinition scenario, OperatorMode mode = OperatorMode.Desktop, float? qaCharge = null)
         {
             Scenario = scenario ?? throw new ArgumentNullException(nameof(scenario));
+            if (scenario.HasObjectives) Progress = new ScenarioProgress(scenario.objectives, scenario.assessmentWeights);
             Mode = mode;
             IsQa = qaCharge.HasValue;
             InitialCharge = qaCharge ?? scenario.initialCharge;
@@ -111,6 +114,7 @@ namespace AeroTrain
             if (Phase != SessionPhase.Preparation || inspected) return;
             inspected = true;
             Record("airframe_inspected");
+            Credit(ObjectiveTrigger.InspectAircraft);
         }
 
         public void StartOrResume()
@@ -150,6 +154,7 @@ namespace AeroTrain
                     if (next.boundaryContact && !contact)
                     {
                         BoundaryContacts++;
+                        Progress?.Error(true);
                         Record("boundary_contact");
                     }
                     contact = next.boundaryContact;
@@ -192,6 +197,7 @@ namespace AeroTrain
             if (!warned || acknowledged || (Phase != SessionPhase.Running && Phase != SessionPhase.Paused)) return;
             acknowledged = true;
             Record("warning_acknowledged");
+            Credit(ObjectiveTrigger.AcknowledgeWarning);
         }
 
         public void RecordCameraView()
@@ -203,6 +209,16 @@ namespace AeroTrain
         public void Finish(string reason = "operator_finished")
         {
             if (Phase != SessionPhase.Running && Phase != SessionPhase.Paused) return;
+            if (Progress != null && reason == "operator_finished")
+            {
+                if (!Flight.Airborne && Math.Abs(Flight.x) <= Scenario.padHalfWidth && Math.Abs(Flight.z) <= Scenario.padHalfWidth && (!warned || acknowledged)) Credit(ObjectiveTrigger.SafeFinish);
+                else
+                {
+                    Progress.Error(true);
+                    Record(Flight.Airborne ? "unsafe_finish_airborne" : warned && !acknowledged ? "unsafe_finish_warning" : "unsafe_finish_off_pad");
+                }
+            }
+            Result = Progress?.Evaluate();
             Phase = SessionPhase.Finished;
             CompletionReason = reason;
             samples.Add(Reading);
@@ -214,6 +230,39 @@ namespace AeroTrain
             if (Phase != SessionPhase.Finished) return;
             Phase = SessionPhase.Analysis;
             Record("analysis_opened");
+        }
+
+        public void SubmitObjective(ObjectiveTrigger trigger, bool evidence)
+        {
+            if (Progress == null || !Progress.Matches(trigger) || Progress.Met(trigger)) return;
+            bool active = Phase == SessionPhase.Running || Phase == SessionPhase.Paused;
+            bool available = trigger switch
+            {
+                ObjectiveTrigger.BriefingAnswer => Phase == SessionPhase.Preparation,
+                ObjectiveTrigger.CheckTelemetry => active && Reading.seconds >= Scenario.minimumObservationSeconds,
+                ObjectiveTrigger.ExplainForecast => Phase == SessionPhase.Running && Reading.watts > 0 && Reading.remainingWh > 0,
+                ObjectiveTrigger.SubmitChecklist => active && (!Progress.Matches(ObjectiveTrigger.ObserveTarget) || Progress.Met(ObjectiveTrigger.ObserveTarget)),
+                ObjectiveTrigger.ObserveTarget => active,
+                _ => false
+            };
+            if (available && evidence) Credit(trigger);
+            else if (Phase == SessionPhase.Preparation || active)
+            {
+                Progress.Error();
+                Record("objective_attempt_" + trigger);
+            }
+        }
+
+        public void RequestHint()
+        {
+            if (Progress == null || Phase is SessionPhase.Finished or SessionPhase.Analysis || string.IsNullOrWhiteSpace(Scenario.hint)) return;
+            Progress.Hint();
+            Record("hint_opened");
+        }
+
+        void Credit(ObjectiveTrigger trigger)
+        {
+            if (Progress?.Credit(trigger) == true) Record("objective_" + trigger);
         }
 
         void ObserveWarning()

@@ -12,6 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1af5ed22b4a842c4aa7dbbcb09e2ec71, type: 3}
   m_Name: FlightPractice
   m_EditorClassIdentifier: AeroTrain.Runtime::AeroTrain.ScenarioDefinition
+  level: 1
+  difficultyVector: {reaction: 0.25, concurrentTasks: 0.3, unpredictability: 0.12, disturbances: 0, errorConsequences: 0.25, supportDemand: 0.2}
   battery: 1
   interactiveFlight: 1
   energy:

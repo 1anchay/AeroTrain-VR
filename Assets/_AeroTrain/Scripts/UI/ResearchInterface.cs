@@ -63,6 +63,8 @@ namespace AeroTrain
                 Label(researchStatus ?? "", 986, 722, 360, 72, 18, Muted);
             }
             Action("В меню", 94, 800, 434, () => ShowMenu(false));
+            Action("Повторные занятия и журналы", 593, 800, 384, OpenResearchHistory);
+            Action("Конфигурации сценариев", 986, 800, 355, ShowResearchConfigurations);
         }
 
         void ResearchSetting(string label, string value, int y, Action<int> change)

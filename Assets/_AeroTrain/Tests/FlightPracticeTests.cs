@@ -23,6 +23,9 @@ namespace AeroTrain.Tests
             yield return Capture("EnergyResearch");
             Click("В меню");
             Click("Практические сценарии");
+            Click("Уровень 1", true);
+            Click(TrainingInterface.PracticeTitle);
+            Click("Открыть брифинг");
             Click("Перейти на полигон");
             yield return null;
             yield return null;
@@ -66,9 +69,9 @@ namespace AeroTrain.Tests
             Assert.That(ui.Session.Reading.energyWh, Is.Zero);
         }
 
-        static void Click(string name)
+        static void Click(string name, bool prefix = false)
         {
-            var button = Object.FindObjectsByType<Button>().Single(b => b.name == name);
+            var button = Object.FindObjectsByType<Button>().Single(b => prefix ? b.name.StartsWith(name) : b.name == name);
             Assert.That(button.interactable, Is.True, name);
             button.onClick.Invoke();
         }

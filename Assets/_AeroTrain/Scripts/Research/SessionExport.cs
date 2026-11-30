@@ -13,10 +13,15 @@ namespace AeroTrain
         const string EnergyColumns = ",power_w,energy_wh,remaining_wh,requested_power_w";
 
         [Serializable]
-        sealed class Report
+        public sealed class Report
         {
             public string experimentId, scenarioId, applicationVersion, modelVersion, environment, phase;
-            public int schema_version;
+            public int schema_version, difficulty_level;
+            public long saved_utc_ticks;
+            public string scenarioTitle, configuration_version;
+            public DifficultyProfile difficulty_vector, difficulty_weights;
+            public double difficulty_index;
+            public ScenarioResult assessment_result;
             public string input_mode, session_type, data_source = "simulation";
             public string operating_system, graphics_device, completion_reason, motion_model;
             public bool synthetic = true;
@@ -40,15 +45,19 @@ namespace AeroTrain
             var report = new Report
             {
                 experimentId = session.Id, scenarioId = scenario.scenarioId, applicationVersion = applicationVersion,
+                scenarioTitle = scenario.title, configuration_version = scenario.configurationVersion,
+                data_source = scenario.dataSource, difficulty_level = scenario.level, difficulty_vector = scenario.difficultyVector,
+                difficulty_weights = scenario.difficultyWeights, difficulty_index = scenario.ComplexityIndex,
+                assessment_result = session.Result, saved_utc_ticks = DateTime.UtcNow.Ticks,
                 modelVersion = session.BatteryVersion, environment = scenario.environment, phase = session.Phase.ToString(),
                 initialChargePercent = session.InitialCharge, ambientCelsius = scenario.ambientCelsius,
                 lowChargeThresholdPercent = scenario.lowChargeThreshold,
                 minimumObservationSeconds = scenario.minimumObservationSeconds,
-                input_mode = session.InputMode, session_type = session.SessionType, statistics_eligible = !session.IsQa,
+                input_mode = session.InputMode, session_type = session.SessionType, statistics_eligible = false,
                 operating_system = SystemInfo.operatingSystemFamily.ToString(), graphics_device = SystemInfo.graphicsDeviceName,
                 score = session.Score, maxScore = session.MaxScore, finalReading = session.Reading,
                 samples = session.Samples.ToArray(), events = session.Events.ToArray(), commands = session.Commands.ToArray(),
-                schema_version = !session.HasFlight && session.BatteryVersion == DemoBattery.Version ? 2 : 3,
+                schema_version = scenario.HasObjectives ? 4 : !session.HasFlight && session.BatteryVersion == DemoBattery.Version ? 2 : 3,
                 completion_reason = session.CompletionReason, warnings = session.Warnings,
                 boundary_contacts = session.BoundaryContacts, motion_model = session.HasFlight ? TrainingFlightModel.Version : "",
                 fixed_step_seconds = TrainingFlightModel.StepSeconds, energy_parameters = session.Parameters,

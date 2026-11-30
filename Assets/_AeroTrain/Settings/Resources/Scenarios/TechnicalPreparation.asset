@@ -1,0 +1,60 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1af5ed22b4a842c4aa7dbbcb09e2ec71, type: 3}
+  m_EditorClassIdentifier: AeroTrain.Runtime::AeroTrain.ScenarioDefinition
+  configurationVersion: 1.0
+  dataSource: synthetic_training
+  difficultyWeights: {reaction: 0.1666666666667, concurrentTasks: 0.1666666666667, unpredictability: 0.1666666666667, disturbances: 0.1666666666667, errorConsequences: 0.1666666666667, supportDemand: 0.1666666666667}
+  assessmentWeights:
+  - 1
+  - 1
+  - 1
+  - 1
+  - 1
+  - 1
+  battery: 1
+  interactiveFlight: 1
+  energy: {capacityWh: 2.4, emptyVolts: 12.8, fullVolts: 16.8, thermalTimeSeconds: 75, thermalGainCelsiusPerWatt: 0.085}
+  initialProfile: 2
+  maximumSimulationSeconds: 150
+  ambientCelsius: 20
+  lowChargeThreshold: 20
+  minimumObservationSeconds: 3
+  environment: "TrainingGround, ясный день, исходная позиция на площадке"
+  completion: "Выполните контрольные пункты. Завершите занятие с аппаратом на площадке."
+  assessment: "Учитываются только подтверждённые действия. Границы и безопасное завершение учитываются отдельно."
+  m_Name: TechnicalPreparation
+  scenarioId: technical-preparation
+  level: 1
+  title: "Техническая подготовка"
+  description: "Сверьте задание, осмотрите аппарат и проверьте исходную телеметрию у станции."
+  objective: "Пройдите три проверки и безопасно завершите занятие."
+  initialCharge: 70
+  prerequisite: ""
+  difficultyVector: {reaction: 0.1, concurrentTasks: 0.15, unpredictability: 0, disturbances: 0, errorConsequences: 0.15, supportDemand: 0.1}
+  briefingQuestion: "С чего начинается техническая подготовка?"
+  correctAnswer: "С осмотра и сверки телеметрии"
+  incorrectAnswer: "С вылета без проверок"
+  hint: "Ответьте на вопрос, осмотрите БПЛА, запустите сессию и подтвердите телеметрию через 3 секунды."
+  objectives:
+  - trigger: 0
+    criterion: 0
+    label: "Понять порядок подготовки"
+  - trigger: 1
+    criterion: 1
+    label: "Осмотреть виртуальный БПЛА"
+  - trigger: 2
+    criterion: 2
+    label: "Сверить исходные показания"
+  - trigger: 7
+    criterion: 5
+    label: "Завершить с аппаратом на площадке"
