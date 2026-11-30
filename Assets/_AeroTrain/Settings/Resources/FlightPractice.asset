@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1af5ed22b4a842c4aa7dbbcb09e2ec71, type: 3}
+  m_Name: FlightPractice
+  m_EditorClassIdentifier: AeroTrain.Runtime::AeroTrain.ScenarioDefinition
+  battery: 1
+  interactiveFlight: 1
+  energy:
+    capacityWh: 2.4
+    emptyVolts: 12.8
+    fullVolts: 16.8
+    thermalTimeSeconds: 75
+    thermalGainCelsiusPerWatt: 0.085
+  initialProfile: 1
+  maximumSimulationSeconds: 180
+  requiredLoadProfiles: 2
+  scenarioId: training-flight-energy
+  title: "Практическое знакомство с имитационной моделью и энергетическим состоянием БПЛА"
+  description: "Осмотрите БПЛА. Поднимите его со старта. Смените профиль нагрузки и сравните показания мощности и заряда."
+  objective: "Свяжите движение и выбранный профиль с расходом энергии. Подтвердите предупреждение о низком заряде."
+  difficulty: "Начальный"
+  environment: "TrainingGround, стартовая площадка, без ветра"
+  initialCharge: 35
+  ambientCelsius: 20
+  lowChargeThreshold: 20
+  minimumObservationSeconds: 10
+  events:
+  - "Осмотр"
+  - "Смена нагрузки"
+  - "Контакт с границей"
+  - "Низкий заряд"
+  completion: "Работа заканчивается по команде, при разряде или через 180 секунд модельного времени."
+  assessment: "По баллу за осмотр, 10 с наблюдения, два профиля нагрузки и подтверждение предупреждения."

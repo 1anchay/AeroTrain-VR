@@ -2,7 +2,9 @@ namespace AeroTrain
 {
     public interface IFlightModel
     {
+        FlightState State { get; }
         FlightState Step(double seconds, FlightInput input);
+        void Reset();
     }
 
     public readonly struct FlightInput
@@ -11,25 +13,19 @@ namespace AeroTrain
 
         public FlightInput(double throttle, double roll, double pitch, double yaw)
         {
-            Throttle = throttle;
-            Roll = roll;
-            Pitch = pitch;
-            Yaw = yaw;
+            Throttle = double.IsFinite(throttle) ? System.Math.Clamp(throttle, -1, 1) : 0;
+            Roll = double.IsFinite(roll) ? System.Math.Clamp(roll, -1, 1) : 0;
+            Pitch = double.IsFinite(pitch) ? System.Math.Clamp(pitch, -1, 1) : 0;
+            Yaw = double.IsFinite(yaw) ? System.Math.Clamp(yaw, -1, 1) : 0;
         }
     }
 
-    public readonly struct FlightState
+    [System.Serializable]
+    public struct FlightState
     {
-        public readonly double X, Y, Z, Roll, Pitch, Yaw;
-
-        public FlightState(double x, double y, double z, double roll, double pitch, double yaw)
-        {
-            X = x;
-            Y = y;
-            Z = z;
-            Roll = roll;
-            Pitch = pitch;
-            Yaw = yaw;
-        }
+        public double x, y, z, roll, pitch, yaw, vx, vy, vz;
+        public bool boundaryContact;
+        public readonly bool Moving => vx * vx + vy * vy + vz * vz > .0025;
+        public readonly bool Airborne => y > .005;
     }
 }

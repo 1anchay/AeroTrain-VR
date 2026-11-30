@@ -11,7 +11,7 @@ namespace AeroTrain
         readonly InputActionMap camera = new("Camera");
         readonly InputActionMap simulation = new("Simulation");
         readonly InputActionMap debug = new("Debug");
-        readonly InputAction move, look, sprint;
+        readonly InputAction move, look, sprint, lift, yaw;
         public readonly InputAction Interact, View, Telemetry, Help, Diagnostics, Escape;
 
         public DesktopInputProvider()
@@ -27,9 +27,14 @@ namespace AeroTrain
             Escape = simulation.AddAction("Pause", InputActionType.Button, "<Keyboard>/escape");
             Help = debug.AddAction("Help", InputActionType.Button, "<Keyboard>/f1");
             Diagnostics = debug.AddAction("Diagnostics", InputActionType.Button, "<Keyboard>/f3");
+            lift = simulation.AddAction("Lift", InputActionType.Value);
+            lift.AddCompositeBinding("1DAxis").With("Positive", "<Keyboard>/r").With("Negative", "<Keyboard>/f");
+            yaw = simulation.AddAction("Turn", InputActionType.Value);
+            yaw.AddCompositeBinding("1DAxis").With("Positive", "<Keyboard>/e").With("Negative", "<Keyboard>/q");
             SetFocused(true);
         }
 
+        public FlightInput Flight => new(lift.ReadValue<float>(), Movement.x, Movement.y, yaw.ReadValue<float>());
         public Vector2 Movement => move.ReadValue<Vector2>();
         public Vector2 Look => look.ReadValue<Vector2>();
         public bool Sprint => sprint.IsPressed();

@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
@@ -34,6 +35,11 @@ namespace AeroTrain
         static double requestedAt;
         public TrainingSession Session => session;
 
+        internal static bool BenchmarkPractice =>
+            Environment.GetCommandLineArgs().Contains("--benchmark-practice") &&
+            Environment.GetCommandLineArgs().Contains("--qa") &&
+            Environment.GetCommandLineArgs().Contains("--desktop");
+
         void Start()
         {
             bool restore = InputModeManager.Restore();
@@ -42,6 +48,11 @@ namespace AeroTrain
             CreateCanvas();
             if (onboard == null)
             {
+                if (BenchmarkPractice)
+                {
+                    briefingScenario = Resources.Load<ScenarioDefinition>("FlightPractice");
+                    if (briefingScenario != null) { OpenGround(); return; }
+                }
                 if (restore) ShowMenu(false); else ShowModeChooser(false);
                 return;
             }
@@ -49,13 +60,24 @@ namespace AeroTrain
             feed = new RenderTexture(480, 270, 16);
             onboard.targetTexture = feed;
             onboard.enabled = false;
+            scenario = pendingScenario ?? scenario;
+            pendingScenario = null;
             session = new TrainingSession(scenario, InputModeManager.Active);
+            SetupFlightView();
             if (LaunchBriefing) session.Prepare();
             LaunchBriefing = false;
             ShowStation();
             if (diagnostics != null)
                 diagnostics.LoadMilliseconds = requestedAt > 0 ? (Time.realtimeSinceStartupAsDouble - requestedAt) * 1000 : 0;
             requestedAt = 0;
+            if (BenchmarkPractice && session.HasFlight)
+            {
+                session.StartOrResume();
+                diagnostics?.BeginFlightMeasurement();
+                pulse = new FlightInput(1, 0, .4, 0);
+                pulseUntil = Time.unscaledTime + 1.5f;
+                ShowStation();
+            }
         }
 
         void OnDestroy()
@@ -69,7 +91,8 @@ namespace AeroTrain
         {
             if (session == null) return;
             TickOperator();
-            session.Tick(Time.unscaledDeltaTime);
+            session.Tick(Time.unscaledDeltaTime, ReadFlightInput());
+            aircraft?.Display(session, Time.unscaledDeltaTime);
             if (session.Phase == SessionPhase.Finished) Complete();
             if (acknowledge != null) acknowledge.interactable = session.LowCharge && !session.Acknowledged;
             if (Time.unscaledTime < nextTelemetry) return;
@@ -105,7 +128,8 @@ namespace AeroTrain
             page = Rect(canvas.transform, "Страница", 0, 0, 1440, 900);
             page.anchorMin = page.anchorMax = new Vector2(.5f, .5f);
             page.anchoredPosition = new Vector2(-720, 450);
-            telemetry = status = nearHint = diagnosticsText = null;
+            telemetry = status = nearHint = diagnosticsText = profileLabel = null;
+            chargePlot = powerPlot = null;
             modal = false;
             EventSystem.current?.SetSelectedGameObject(null);
             acknowledge = null;
@@ -114,33 +138,34 @@ namespace AeroTrain
         void ShowMenu(bool briefing)
         {
             NewPage();
+            var selected = briefing && briefingScenario != null ? briefingScenario : scenario;
             Plate(0, 0, 1440, 900, Ink);
             Plate(72, 68, 42, 4, Accent);
             Label("УЧЕБНЫЙ ТРЕНАЖЁР", 132, 47, 500, 46, 19, Accent);
             Label("AeroTrain VR", 72, 109, 810, 122, 95, Color.white, true);
             Label("Специализированная система\nподготовки операторов БПЛА", 76, 245, 790, 110, 39, Muted);
             Plate(76, 418, 668, 1, Surface);
-            Label("ВВОДНЫЙ СЦЕНАРИЙ", 76, 443, 680, 40, 18, Accent);
-            Label(scenario.title, 76, 501, 670, 112, 34, Color.white, true);
-            Label("Начальный уровень · Демонстрационная телеметрия", 76, 633, 672, 52, 20, Muted);
+            Label(selected.interactiveFlight ? "ПРАКТИЧЕСКИЙ СЦЕНАРИЙ" : "ВВОДНЫЙ СЦЕНАРИЙ", 76, 443, 680, 40, 18, Accent);
+            Label(selected.title, 76, 501, 670, 112, 34, Color.white, true);
+            Label(selected.interactiveFlight ? "Учебная имитация · Синтетический энергетический баланс" : "Начальный уровень · Демонстрационная телеметрия", 76, 633, 672, 52, 20, Muted);
 
 
             Plate(828, 108, 532, 677, Surface);
             if (briefing)
             {
                 Label("Брифинг", 864, 142, 460, 54, 38, Color.white, true);
-                Label(scenario.description, 864, 226, 454, 123, 25, Color.white);
-                Label(scenario.objective, 864, 366, 454, 89, 24, Accent);
-                Label(scenario.completion, 864, 478, 454, 94, 22, Muted);
+                Label(selected.description, 864, 226, 454, 123, 25, Color.white);
+                Label(selected.objective, 864, 366, 454, 89, 24, Accent);
+                Label(selected.completion, 864, 478, 454, 94, 22, Muted);
                 Action("Перейти на полигон", 864, 617, 460, OpenGround, true);
                 Action("Назад", 864, 682, 460, () => ShowMenu(false));
                 return;
             }
 
-            Action("Начать обучение", 864, 147, 460, () => ShowMenu(true), true);
-            Action("Практические сценарии", 864, 222, 460, () => ShowMenu(true));
+            Action("Начать обучение", 864, 147, 460, () => { briefingScenario = scenario; ShowMenu(true); }, true);
+            Action("Практические сценарии", 864, 222, 460, ShowPracticeBriefing);
             Action("Свободная симуляция   ·   позже", 864, 297, 460, null);
-            Action("Исследовательский режим   ·   позже", 864, 372, 460, null);
+            Action("Исследовательский режим", 864, 372, 460, ShowResearch);
             Action("Результаты подготовки   ·   позже", 864, 447, 460, null);
             Action("Настройки", 864, 522, 460, ShowSettings);
             if (InputModeManager.Notice != null)
@@ -150,6 +175,7 @@ namespace AeroTrain
 
         public void OpenGround()
         {
+            pendingScenario = briefingScenario ?? scenario;
             LaunchBriefing = true;
             requestedAt = Time.realtimeSinceStartupAsDouble;
             SceneManager.LoadScene("TrainingGround");
@@ -166,6 +192,8 @@ namespace AeroTrain
             if (session.Phase is SessionPhase.Running or SessionPhase.Paused || keepReport) return;
             session = new TrainingSession(scenario, InputModeManager.Active);
             session.Prepare();
+            pulseUntil = 0;
+            aircraft?.Display(session, 0);
             SetInspectionView(false);
             viewingCamera = false;
             onboard.enabled = false;
@@ -197,6 +225,7 @@ namespace AeroTrain
 
         void ShowStation()
         {
+            if (session.HasFlight) { ShowFlightStation(); return; }
             NewPage();
             desktop?.Capture(false);
             bool briefing = session.Phase == SessionPhase.Briefing;
@@ -301,7 +330,7 @@ namespace AeroTrain
             if (telemetry == null) return;
             var r = session.Reading;
             var culture = CultureInfo.GetCultureInfo("ru-RU");
-            telemetry.text = string.Format(culture,
+            telemetry.text = session.HasFlight ? FlightReadout(r) : string.Format(culture,
                 "Заряд                  {0:F1} %\nНапряжение     {1:F2} В\nТок                        {2:F1} А\nТемпература     {3:F1} °C\nВремя                  {4:F1} с",
                 r.chargePercent, r.volts, r.amps, r.celsius, r.seconds);
             string phase = session.Phase switch
@@ -314,8 +343,11 @@ namespace AeroTrain
             };
             bool warning = session.LowCharge && (session.Phase == SessionPhase.Running || session.Phase == SessionPhase.Paused);
             status.color = warning ? new Color(1, .71f, .32f) : Accent;
-            status.text = phase + (warning ? session.Acknowledged ? "\nНизкий заряд подтверждён" : "\nНизкий заряд аккумулятора" : "\nБПЛА на площадке");
+            status.text = phase + (warning ? session.Acknowledged ? "\nНизкий заряд подтверждён" : "\nНизкий заряд аккумулятора" : session.Flight.Airborne ? session.Flight.Moving ? "\nБПЛА в движении" : "\nБПЛА в воздухе" : "\nБПЛА на площадке");
             if (acknowledge != null) acknowledge.interactable = warning && !session.Acknowledged;
+            if (profileLabel != null) profileLabel.text = "РЕЖИМ НАГРУЗКИ  ·  " + ProfileLabel(session.SelectedLoad);
+            chargePlot?.SetSeries(session.Samples, null, false, 100);
+            powerPlot?.SetSeries(session.Samples, null, true, 125);
         }
 
         static RectTransform Rect(Transform parent, string name, int x, int y, int width, int height)

@@ -12,41 +12,92 @@ namespace AeroTrain
         public string action;
     }
 
+    [Serializable]
+    public struct RecordedCommand
+    {
+        public long tick;
+        public double vertical, lateral, forward, turn;
+        public string load;
+    }
+
     public sealed class TrainingSession
     {
         readonly List<SessionEvent> events = new();
         readonly List<BatteryReading> samples = new();
-        readonly ScenarioDefinition scenario;
-        double elapsed;
-        int lastSecond;
-        bool warned, acknowledged, inspected;
+        readonly List<RecordedCommand> commands = new();
+        readonly IBatteryModel battery;
+        readonly IFlightModel flight;
+        double pending;
+        long tick;
+        int loadsSeen;
+        bool warned, acknowledged, inspected, contact;
+        FlightInput lastInput;
+        LoadProfile lastLoad;
+        public FlightState PreviousFlight { get; private set; }
 
         public TrainingSession(ScenarioDefinition scenario, OperatorMode mode = OperatorMode.Desktop, float? qaCharge = null)
         {
-            this.scenario = scenario;
+            Scenario = scenario ?? throw new ArgumentNullException(nameof(scenario));
             Mode = mode;
             IsQa = qaCharge.HasValue;
             InitialCharge = qaCharge ?? scenario.initialCharge;
+            EnergyParameters.Check(scenario.maximumSimulationSeconds, 1, 3600, nameof(scenario.maximumSimulationSeconds));
+            Parameters = scenario.energy;
+            battery = SyntheticLoad.Create(scenario.battery, Parameters, InitialCharge, scenario.ambientCelsius);
+            if (scenario.interactiveFlight) flight = new TrainingFlightModel();
+            SelectedLoad = scenario.initialProfile;
             Record("briefing");
         }
 
         public OperatorMode Mode { get; }
         public bool IsQa { get; }
         public float InitialCharge { get; }
+        public EnergyParameters Parameters { get; }
         public string InputMode => Mode == OperatorMode.Vr ? "vr" : "desktop";
         public string SessionType => IsQa ? "qa" : "training";
-        public ScenarioDefinition Scenario => scenario;
+        public string BatteryVersion => battery.Version;
+        public ScenarioDefinition Scenario { get; }
         public string Id { get; } = Guid.NewGuid().ToString("N");
         public SessionPhase Phase { get; private set; }
-        public BatteryReading Reading => DemoBattery.Sample(elapsed, InitialCharge, scenario.ambientCelsius,
-            Phase == SessionPhase.Running);
-        public bool LowCharge => Reading.chargePercent <= scenario.lowChargeThreshold;
+        public string CompletionReason { get; private set; }
+        public LoadProfile SelectedLoad { get; private set; }
+        public FlightState Flight => flight?.State ?? default;
+        public bool HasFlight => flight != null;
+        public float RenderFraction => Phase == SessionPhase.Running ? (float)(pending / TrainingFlightModel.StepSeconds) : 1;
+        public BatteryReading Reading
+        {
+            get
+            {
+                var reading = battery.Reading;
+                reading.seconds = tick * TrainingFlightModel.StepSeconds;
+                if (Phase != SessionPhase.Running)
+                {
+                    if (battery.Version == DemoBattery.Version && reading.amps > 0) reading.volts += .32;
+                    reading.watts = reading.amps = 0;
+                }
+                return reading;
+            }
+        }
+
+        public bool LowCharge => battery.Reading.chargePercent <= Scenario.lowChargeThreshold;
         public bool Acknowledged => acknowledged;
         public bool Inspected => inspected;
+        public int Warnings => warned ? 1 : 0;
+        public int BoundaryContacts { get; private set; }
         public IReadOnlyList<SessionEvent> Events => events;
         public IReadOnlyList<BatteryReading> Samples => samples;
-        public int Score => (inspected ? 1 : 0) + (elapsed >= scenario.minimumObservationSeconds ? 1 : 0)
-            + (acknowledged ? 1 : 0);
+        public IReadOnlyList<RecordedCommand> Commands => commands;
+        public int MaxScore => Scenario.requiredLoadProfiles > 1 ? 4 : 3;
+        public int Score => (inspected ? 1 : 0) + (Reading.seconds >= Scenario.minimumObservationSeconds ? 1 : 0)
+            + (acknowledged ? 1 : 0)
+            + (MaxScore == 4 && CountLoads() >= Scenario.requiredLoadProfiles ? 1 : 0);
+
+        int CountLoads()
+        {
+            int bits = loadsSeen, count = 0;
+            while (bits != 0) { count += bits & 1; bits >>= 1; }
+            return count;
+        }
 
         public void Prepare()
         {
@@ -67,23 +118,66 @@ namespace AeroTrain
             if (Phase != SessionPhase.Preparation && Phase != SessionPhase.Paused) return;
             Record(Phase == SessionPhase.Preparation ? "started" : "resumed");
             Phase = SessionPhase.Running;
-            if (samples.Count == 0) samples.Add(Reading);
+            if (samples.Count == 0)
+            {
+                battery.Advance(0, SyntheticLoad.Power(SelectedLoad, 0));
+                samples.Add(Reading);
+            }
             ObserveWarning();
+            if (Reading.chargePercent <= 1e-9) Finish("battery_depleted");
         }
 
-        public void Tick(double delta)
+        public void SetLoad(LoadProfile profile)
         {
-            if (Phase != SessionPhase.Running || !(delta > 0) || double.IsInfinity(delta)) return;
-            double end = Math.Min(elapsed + delta, InitialCharge / 0.45);
-            while (lastSecond + 1 <= end)
+            if (!HasFlight || Phase != SessionPhase.Running || SelectedLoad == profile || !Enum.IsDefined(typeof(LoadProfile), profile)) return;
+            SelectedLoad = profile;
+            Record("load_" + profile.ToString().ToLowerInvariant());
+        }
+
+        public void Tick(double delta, FlightInput input = default)
+        {
+            if (Phase != SessionPhase.Running || !double.IsFinite(delta) || delta <= 0) return;
+            const double step = TrainingFlightModel.StepSeconds;
+            pending += delta;
+            while (pending + 1e-10 >= step && Phase == SessionPhase.Running)
             {
-                elapsed = ++lastSecond;
-                samples.Add(Reading);
+                pending = Math.Max(0, pending - step);
+                if (HasFlight)
+                {
+                    RecordCommand(input);
+                    PreviousFlight = Flight;
+                    FlightState next = flight.Step(step, input);
+                    if (next.boundaryContact && !contact)
+                    {
+                        BoundaryContacts++;
+                        Record("boundary_contact");
+                    }
+                    contact = next.boundaryContact;
+                }
+                double load = SyntheticLoad.Power(SelectedLoad, tick * step);
+                if (HasFlight && Flight.Airborne)
+                    load = Math.Min(125, load + 12 + (Flight.Moving ? 8 : 0) + Math.Max(0, Flight.vy) * 6);
+                battery.Advance(step, load);
+                loadsSeen |= 1 << (int)SelectedLoad;
+                tick++;
                 ObserveWarning();
+                if (tick % 50 == 0) samples.Add(Reading);
+                if (Reading.chargePercent <= 1e-9) Finish("battery_depleted");
+                else if (tick * step >= Scenario.maximumSimulationSeconds) Finish("time_limit");
             }
-            elapsed = end;
-            ObserveWarning();
-            if (elapsed >= InitialCharge / 0.45) Finish();
+        }
+
+        void RecordCommand(FlightInput input)
+        {
+            if (tick != 0 && lastLoad == SelectedLoad && lastInput.Throttle == input.Throttle &&
+                lastInput.Roll == input.Roll && lastInput.Pitch == input.Pitch && lastInput.Yaw == input.Yaw) return;
+            commands.Add(new RecordedCommand
+            {
+                tick = tick, vertical = input.Throttle, lateral = input.Roll, forward = input.Pitch, turn = input.Yaw,
+                load = SelectedLoad.ToString().ToLowerInvariant()
+            });
+            lastInput = input;
+            lastLoad = SelectedLoad;
         }
 
         public void Pause()
@@ -106,10 +200,11 @@ namespace AeroTrain
                 Record("onboard_camera_viewed");
         }
 
-        public void Finish()
+        public void Finish(string reason = "operator_finished")
         {
             if (Phase != SessionPhase.Running && Phase != SessionPhase.Paused) return;
             Phase = SessionPhase.Finished;
+            CompletionReason = reason;
             samples.Add(Reading);
             Record("finished");
         }
@@ -125,13 +220,9 @@ namespace AeroTrain
         {
             if (warned || !LowCharge) return;
             warned = true;
-            events.Add(new SessionEvent
-            {
-                seconds = Math.Max(0, (InitialCharge - scenario.lowChargeThreshold) / 0.45),
-                action = "low_charge"
-            });
+            Record("low_charge");
         }
 
-        void Record(string action) => events.Add(new SessionEvent { seconds = elapsed, action = action });
+        void Record(string action) => events.Add(new SessionEvent { seconds = Reading.seconds, action = action });
     }
 }

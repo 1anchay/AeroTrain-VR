@@ -11,12 +11,13 @@ namespace AeroTrain
     public sealed class DeveloperDiagnostics : MonoBehaviour
     {
         readonly FrameTiming[] timings = new FrameTiming[1];
-        ProfilerRecorder draws;
+        ProfilerRecorder draws, gc;
         float smoothed;
         double cpu, gpu, startedAt;
         bool benchmark;
-        double seconds, totalCpu, totalGpu, totalDraws;
-        int frames, cpuFrames, gpuFrames, drawFrames;
+        string benchmarkFile = "desktop-baseline.json";
+        double seconds, totalCpu, totalGpu, totalDraws, totalGc;
+        int frames, cpuFrames, gpuFrames, drawFrames, gcFrames;
         public double LoadMilliseconds { get; set; }
         public float Fps => smoothed > 0 ? 1 / smoothed : 0;
         public float AllocatedMiB => Profiler.GetTotalAllocatedMemoryLong() / 1048576f;
@@ -24,11 +25,22 @@ namespace AeroTrain
         void OnEnable()
         {
             draws = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Draw Calls Count");
-            benchmark = Environment.GetCommandLineArgs().Contains("--benchmark");
+            gc = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "GC Allocated In Frame");
+            benchmark = Environment.GetCommandLineArgs().Contains("--benchmark") || TrainingInterface.BenchmarkPractice;
             startedAt = Time.realtimeSinceStartupAsDouble;
         }
 
-        void OnDisable() => draws.Dispose();
+        public void BeginFlightMeasurement()
+        {
+            if (!Environment.GetCommandLineArgs().Contains("--benchmark") && !TrainingInterface.BenchmarkPractice) return;
+            benchmark = true;
+            benchmarkFile = "desktop-flight-practice.json";
+            startedAt = Time.realtimeSinceStartupAsDouble;
+            seconds = totalCpu = totalGpu = totalDraws = totalGc = 0;
+            frames = cpuFrames = gpuFrames = drawFrames = gcFrames = 0;
+        }
+
+        void OnDisable() { draws.Dispose(); gc.Dispose(); }
 
         void Update()
         {
@@ -46,6 +58,7 @@ namespace AeroTrain
             if (cpu > 0) { totalCpu += cpu; cpuFrames++; }
             if (gpu > 0) { totalGpu += gpu; gpuFrames++; }
             if (draws.Valid && draws.LastValue > 0) { totalDraws += draws.LastValue; drawFrames++; }
+            if (gc.Valid) { totalGc += gc.LastValue; gcFrames++; }
             if (seconds < 5) return;
             benchmark = false;
             var report = new Benchmark
@@ -54,6 +67,7 @@ namespace AeroTrain
                 cpu_ms = cpuFrames > 0 ? totalCpu / cpuFrames : -1,
                 gpu_ms = gpuFrames > 0 ? totalGpu / gpuFrames : -1,
                 draw_calls = drawFrames > 0 ? totalDraws / drawFrames : -1,
+                gc_bytes_per_frame = gcFrames > 0 ? totalGc / gcFrames : -1,
                 unity_allocated_mib = AllocatedMiB, scene_load_ms = LoadMilliseconds,
                 resolution = Screen.width + "x" + Screen.height,
                 processor = SystemInfo.processorType, memory_mib = SystemInfo.systemMemorySize,
@@ -63,12 +77,13 @@ namespace AeroTrain
             {
                 string root = Path.Combine(Application.persistentDataPath, "QA");
                 Directory.CreateDirectory(root);
-                File.WriteAllText(Path.Combine(root, "desktop-baseline.json"), JsonUtility.ToJson(report, true));
+                File.WriteAllText(Path.Combine(root, benchmarkFile), JsonUtility.ToJson(report, true));
             }
             catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
             {
                 Debug.LogWarning("QA: " + error.Message);
             }
+            if (TrainingInterface.BenchmarkPractice) Application.Quit();
         }
 
         public string Describe(TrainingSession session) =>
@@ -83,7 +98,7 @@ namespace AeroTrain
         [Serializable]
         sealed class Benchmark
         {
-            public double fps, seconds, cpu_ms, gpu_ms, draw_calls, unity_allocated_mib, scene_load_ms;
+            public double fps, seconds, cpu_ms, gpu_ms, draw_calls, unity_allocated_mib, scene_load_ms, gc_bytes_per_frame;
             public int frames, memory_mib;
             public string resolution, processor, graphics, api;
         }

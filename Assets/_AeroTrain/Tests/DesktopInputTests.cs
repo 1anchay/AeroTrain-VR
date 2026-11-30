@@ -18,6 +18,11 @@ namespace AeroTrain.Tests
         public IEnumerator KeyboardAndMouseOperateStationAndExploration()
         {
             InputModeManager.Select(OperatorMode.Desktop, false);
+#if UNITY_EDITOR
+            var oldRouting = InputSystem.settings.editorInputBehaviorInPlayMode;
+            InputSystem.settings.editorInputBehaviorInPlayMode =
+                InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+#endif
             var keyboard = InputSystem.AddDevice<Keyboard>();
             var mouse = InputSystem.AddDevice<Mouse>();
             try
@@ -72,6 +77,9 @@ namespace AeroTrain.Tests
                 InputSystem.RemoveDevice(mouse);
                 InputSystem.RemoveDevice(keyboard);
                 Cursor.lockState = CursorLockMode.None;
+#if UNITY_EDITOR
+                InputSystem.settings.editorInputBehaviorInPlayMode = oldRouting;
+#endif
             }
         }
 

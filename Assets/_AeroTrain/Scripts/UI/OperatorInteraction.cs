@@ -60,7 +60,7 @@ namespace AeroTrain
             }
             if (desktopInput.Help.WasPressedThisFrame())
             {
-                if (modal) CloseOverlay(); else ShowHelp();
+                if (modal) CloseOverlay(); else if (session.HasFlight) ShowFlightHelp(); else ShowHelp();
                 return;
             }
             if (desktopInput.Diagnostics.WasPressedThisFrame() && diagnostics != null)
@@ -134,6 +134,7 @@ namespace AeroTrain
 
         void ShowTelemetryOverlay()
         {
+            if (session.HasFlight && session.Phase == SessionPhase.Running) session.Pause();
             Overlay("Телеметрия", "Синтетические данные");
             telemetry = Label("", 465, 340, 510, 210, 25, Color.white);
             status = Label("", 465, 540, 510, 65, 20, Accent);
@@ -143,6 +144,7 @@ namespace AeroTrain
         void ShowJournal()
         {
             var lines = session.Events.TakeLast(12).Select(e => $"{e.seconds,6:F1} с     {EventLabel(e.action)}");
+            if (session.HasFlight && session.Phase == SessionPhase.Running) session.Pause();
             Overlay("Журнал событий", string.Join("\n", lines), 18);
             Action("Вернуться", 465, 650, 510, CloseOverlay, true);
         }
@@ -153,7 +155,10 @@ namespace AeroTrain
             "started" => "Запуск", "paused" => "Пауза", "resumed" => "Продолжение",
             "low_charge" => "Низкий заряд", "warning_acknowledged" => "Предупреждение подтверждено",
             "onboard_camera_viewed" => "Открыта бортовая камера", "finished" => "Завершение",
-            "analysis_opened" => "Открыт отчёт", _ => action
+            "analysis_opened" => "Открыт отчёт", "boundary_contact" => "Контакт с границей",
+            "load_idle" => "Нагрузка: покой", "load_low" => "Нагрузка: низкая",
+            "load_medium" => "Нагрузка: средняя", "load_high" => "Нагрузка: повышенная",
+            "load_variable" => "Нагрузка: переменная", _ => action
         };
 
         void Overlay(string title, string body, int size = 23)
