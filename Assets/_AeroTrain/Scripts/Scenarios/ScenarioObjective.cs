@@ -3,7 +3,7 @@ using System.Linq;
 
 namespace AeroTrain
 {
-    public enum ObjectiveTrigger { BriefingAnswer, InspectAircraft, CheckTelemetry, ObserveTarget, SubmitChecklist, ExplainForecast, AcknowledgeWarning, SafeFinish }
+    public enum ObjectiveTrigger { BriefingAnswer, InspectAircraft, CheckTelemetry, ObserveTarget, SubmitChecklist, ExplainForecast, AcknowledgeWarning, SafeFinish, InspectionA, InspectionB, InspectionC, ReduceLoad }
     public enum AssessmentCriterion { Understanding, Checklist, Telemetry, Warnings, Independence, Safety }
 
     [Serializable]
@@ -31,6 +31,7 @@ namespace AeroTrain
         public int objectivesMet, objectivesTotal, hints, errors, criticalSafety;
         public double score;
         public CriterionResult[] criteria;
+        public ObjectiveOutcome[] objectives;
     }
 
     public sealed class ScenarioProgress
@@ -75,7 +76,7 @@ namespace AeroTrain
             var result = new ScenarioResult
             {
                 objectivesMet = objectives.Count(o => Met(o.trigger)), objectivesTotal = objectives.Length,
-                hints = Hints, errors = Errors, criticalSafety = CriticalSafety, criteria = new CriterionResult[6]
+                hints = Hints, errors = Errors, criticalSafety = CriticalSafety, criteria = new CriterionResult[6], objectives = objectives.Select(o => new ObjectiveOutcome { id = o.trigger.ToString(), label = o.label, completed = Met(o.trigger) }).ToArray()
             };
             double weightSum = 0;
             for (int i = 0; i < 6; i++)

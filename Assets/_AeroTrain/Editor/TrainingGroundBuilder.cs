@@ -213,8 +213,8 @@ namespace AeroTrain.Editor
                 vehicle, tires, "wheel", true, -90);
             Place("Автомобиль обслуживания ангара", "suv/suv.obj", new Vector3(-16.7f, .028f, 13.9f), 180, 4.55f,
                 vehicle, tires, "wheel", true, -90);
-            Place("Ограждение 1", "construction_barrel/construction_barrel.dae", new Vector3(2.9f, .03f, 2.1f), -10, .52f, barrel);
-            Place("Ограждение 2", "construction_barrel/construction_barrel.dae", new Vector3(3.8f, .03f, 2.4f), 24, .52f, barrel);
+            Place("Ограждение 1", "construction_barrel/construction_barrel.dae", new Vector3(2.9f, .03f, 2.1f), -10, .52f, barrel, staticPlacement: false);
+            Place("Ограждение 2", "construction_barrel/construction_barrel.dae", new Vector3(3.8f, .03f, 2.4f), 24, .52f, barrel, staticPlacement: false);
 
             var random = new System.Random(1304);
             for (int i = 0; i < 25; i++)
@@ -268,9 +268,9 @@ namespace AeroTrain.Editor
         }
 
         static GameObject Place(string label, string path, Vector3 position, float yaw, float width,
-            Material first, Material second = null, string secondToken = "", bool collision = false, float pitch = 0)
+            Material first, Material second = null, string secondToken = "", bool collision = false, float pitch = 0, bool staticPlacement = true)
         {
-            var root = new GameObject(label) { isStatic = true };
+            var root = new GameObject(label) { isStatic = staticPlacement };
             var model = AssetDatabase.LoadAssetAtPath<GameObject>(Art + "Gazebo/" + path);
             var visual = (GameObject)PrefabUtility.InstantiatePrefab(model);
             visual.transform.SetParent(root.transform, false);
@@ -283,7 +283,7 @@ namespace AeroTrain.Editor
                 renderer.sharedMaterials = renderer.sharedMaterials.Select(m => second != null
                     && (m.name.IndexOf(secondToken, StringComparison.OrdinalIgnoreCase) >= 0
                     || renderer.name.IndexOf(secondToken, StringComparison.OrdinalIgnoreCase) >= 0) ? second : first).ToArray();
-                renderer.gameObject.isStatic = true;
+                renderer.gameObject.isStatic = staticPlacement;
             }
             float scale = width / Mathf.Max(bounds.size.x, bounds.size.z);
             visual.transform.localScale *= scale;

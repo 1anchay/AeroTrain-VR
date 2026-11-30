@@ -34,7 +34,7 @@ namespace AeroTrain
         {
             if (!Environment.GetCommandLineArgs().Contains("--benchmark") && !TrainingInterface.BenchmarkPractice) return;
             benchmark = true;
-            benchmarkFile = "desktop-flight-practice.json";
+            benchmarkFile = Environment.GetCommandLineArgs().Contains("--benchmark-mission") ? "desktop-mission.json" : "desktop-flight-practice.json";
             startedAt = Time.realtimeSinceStartupAsDouble;
             seconds = totalCpu = totalGpu = totalDraws = totalGc = 0;
             frames = cpuFrames = gpuFrames = drawFrames = gcFrames = 0;

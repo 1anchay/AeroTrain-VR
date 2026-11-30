@@ -16,7 +16,7 @@ namespace AeroTrain
         public sealed class Report
         {
             public string experimentId, scenarioId, applicationVersion, modelVersion, environment, phase;
-            public int schema_version, difficulty_level;
+            public int schema_version, difficulty_level, layout_variant;
             public long saved_utc_ticks;
             public string scenarioTitle, configuration_version;
             public DifficultyProfile difficulty_vector, difficulty_weights;
@@ -45,7 +45,7 @@ namespace AeroTrain
             var report = new Report
             {
                 experimentId = session.Id, scenarioId = scenario.scenarioId, applicationVersion = applicationVersion,
-                scenarioTitle = scenario.title, configuration_version = scenario.configurationVersion,
+                scenarioTitle = scenario.title, configuration_version = scenario.configurationVersion, layout_variant = session.LayoutVariant,
                 data_source = scenario.dataSource, difficulty_level = scenario.level, difficulty_vector = scenario.difficultyVector,
                 difficulty_weights = scenario.difficultyWeights, difficulty_index = scenario.ComplexityIndex,
                 assessment_result = session.Result, saved_utc_ticks = DateTime.UtcNow.Ticks,

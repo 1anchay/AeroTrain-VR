@@ -1,9 +1,11 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace AeroTrain
 {
     public sealed class WorldAudio : MonoBehaviour
     {
+        readonly List<AudioSource> loops = new();
         AudioSource signal, motor;
         AudioClip alert, confirm;
         int warnings;
@@ -34,13 +36,21 @@ namespace AeroTrain
         }
 
         public void Confirm() => Play(confirm, .21f);
+        public void Reject() => Play(alert, .18f);
+
+        public void StopAudio()
+        {
+            foreach (var source in loops)
+                if (source != null) source.Stop();
+            if (signal != null) signal.Stop();
+        }
 
         void Play(AudioClip clip, float volume)
         {
             if (clip != null && signal != null) signal.PlayOneShot(clip, volume);
         }
 
-        static AudioSource Loop(Transform parent, string name, float volume, bool spatial)
+        AudioSource Loop(Transform parent, string name, float volume, bool spatial)
         {
             var clip = Clip(name);
             if (clip == null || parent == null) return null;
@@ -54,6 +64,7 @@ namespace AeroTrain
             source.minDistance = 1.2f;
             source.maxDistance = 18;
             source.dopplerLevel = 0;
+            loops.Add(source);
             source.Play();
             return source;
         }

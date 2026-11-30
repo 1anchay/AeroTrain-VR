@@ -36,7 +36,7 @@ namespace AeroTrain
         public TrainingSession Session => session;
 
         internal static bool BenchmarkPractice =>
-            Environment.GetCommandLineArgs().Contains("--benchmark-practice") &&
+            Environment.GetCommandLineArgs().Any(a => a is "--benchmark-practice" or "--benchmark-mission") &&
             Environment.GetCommandLineArgs().Contains("--qa") &&
             Environment.GetCommandLineArgs().Contains("--desktop");
 
@@ -50,7 +50,9 @@ namespace AeroTrain
             {
                 if (BenchmarkPractice)
                 {
-                    briefingScenario = Resources.Load<ScenarioDefinition>("FlightPractice");
+                    briefingScenario = Environment.GetCommandLineArgs().Contains("--benchmark-mission")
+                        ? Resources.Load<ScenarioDefinition>("Scenarios/HangarInspection")
+                        : Resources.Load<ScenarioDefinition>("FlightPractice");
                     if (briefingScenario != null) { OpenGround(); return; }
                 }
                 if (restore) ShowMenu(false); else ShowModeChooser(false);
@@ -65,6 +67,7 @@ namespace AeroTrain
             session = new TrainingSession(scenario, InputModeManager.Active);
             SetupFlightView();
             SetupWorldFeedback();
+            BindMission();
             if (LaunchBriefing) session.Prepare();
             LaunchBriefing = false;
             ShowStation();
@@ -75,7 +78,13 @@ namespace AeroTrain
             {
                 session.StartOrResume();
                 diagnostics?.BeginFlightMeasurement();
-                pulse = new FlightInput(1, 0, .4, 0);
+                if (scenario.IsMission)
+                {
+                    viewingCamera = true;
+                    onboard.enabled = true;
+                    session.RecordCameraView();
+                }
+                pulse = scenario.IsMission ? default : new FlightInput(1, 0, .4, 0);
                 pulseUntil = Time.unscaledTime + 1.5f;
                 ShowStation();
             }
@@ -83,20 +92,23 @@ namespace AeroTrain
 
         void OnDestroy()
         {
+            if (session != null) worldAudio?.StopAudio();
             desktopInput?.Dispose();
             if (onboard != null) onboard.targetTexture = null;
-            if (feed != null) Destroy(feed);
+            if (feed != null) { feed.Release(); Destroy(feed); }
         }
 
         void Update()
         {
             if (session == null) return;
+            if (quitting) return;
             TickOperator();
             session.Tick(Time.unscaledDeltaTime, ReadFlightInput());
             aircraft?.Display(session, Time.unscaledDeltaTime);
             worldAudio?.Display(session, Time.unscaledDeltaTime);
             RefreshTargetCue();
             RefreshOnboardCue();
+            RefreshMissionHud();
             if (session.Phase == SessionPhase.Finished) Complete();
             if (acknowledge != null) acknowledge.interactable = session.LowCharge && !session.Acknowledged;
             if (Time.unscaledTime < nextTelemetry) return;
@@ -134,6 +146,8 @@ namespace AeroTrain
             page.anchoredPosition = new Vector2(-720, 450);
             telemetry = status = nearHint = diagnosticsText = profileLabel = null;
             targetCue = onboardCue = null;
+            pointButtons = null;
+            missionGoal = missionReading = missionMessage = missionSignal = null;
             chargePlot = powerPlot = null;
             modal = false;
             EventSystem.current?.SetSelectedGameObject(null);
@@ -207,6 +221,7 @@ namespace AeroTrain
             onboard.enabled = false;
             exportStatus = null;
             checklistStatus = null;
+            ResetMissionView();
             ShowStation();
         }
 
@@ -235,6 +250,7 @@ namespace AeroTrain
         void ShowStation()
         {
             if (session.Result != null) { ShowObjectiveReport(); return; }
+            if (scenario.IsMission) { ShowMission(); return; }
             if (session.HasFlight) { ShowFlightStation(); return; }
             NewPage();
             desktop?.Capture(false);

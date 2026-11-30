@@ -28,6 +28,7 @@ namespace AeroTrain
         {
             if (!session.HasFlight || !atStation || modal || !focused || session.Phase != SessionPhase.Running) return default;
             var keys = desktopInput?.Flight ?? default;
+            if (scenario.IsMission) keys = new FlightInput(0, 0, 0, keys.Yaw);
             if (Time.unscaledTime >= pulseUntil) return keys;
             return new FlightInput(keys.Throttle != 0 ? keys.Throttle : pulse.Throttle,
                 keys.Roll != 0 ? keys.Roll : pulse.Roll, keys.Pitch != 0 ? keys.Pitch : pulse.Pitch,

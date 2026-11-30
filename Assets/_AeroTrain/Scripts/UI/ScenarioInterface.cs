@@ -179,15 +179,25 @@ namespace AeroTrain
             NewPage();
             desktop?.Capture(false);
             Plate(0, 0, 1440, 900, Ink);
-            Label(scenario.title, 64, 39, 1312, 76, 49, Color.white, true);
+            Label(scenario.title, 64, 39, 1312, 76, scenario.IsMission ? 40 : 49, Color.white, true);
             var result = session.Result;
             var reading = session.Reading;
             string state = result.completed ? "Выполнено" : "Требуется повторить";
             Label($"Уровень {scenario.level}   ·   Индекс {scenario.ComplexityIndex:F3}   ·   {state}   ·   {result.score:F0}/100",
                 65, 119, 1310, 49, 25, Accent, true);
             Plate(63, 186, 736, 531, Surface);
-            Label("Критерии оценки", 84, 199, 692, 47, 30, Color.white, true);
-            for (int i = 0; i < result.criteria.Length; i++)
+            if (scenario.IsMission)
+            {
+                Label("Цели задания", 84, 199, 692, 47, 30, Color.white, true);
+                for (int i = 0; i < result.objectives.Length; i++)
+                {
+                    var goal = result.objectives[i];
+                    Label((goal.completed ? "Выполнено   ·   " : "Пропущено   ·   ") + goal.label,
+                        85, 253 + 67 * i, 690, 57, 20, goal.completed ? Color.white : WarningColor);
+                }
+            }
+            else Label("Критерии оценки", 84, 199, 692, 47, 30, Color.white, true);
+            for (int i = 0; !scenario.IsMission && i < result.criteria.Length; i++)
             {
                 var row = result.criteria[i];
                 string value = row.possible == 0 ? "Н/Д" : $"{row.achieved}/{row.possible}   ·   {row.normalized:P0}";
@@ -198,12 +208,12 @@ namespace AeroTrain
             Plate(816, 186, 561, 531, Surface);
             Label($"{reading.seconds:F1} с   ·   Заряд {session.InitialCharge:F1} → {reading.chargePercent:F1} %",
                 837, 202, 520, 45, 25, Color.white);
-            Label($"Подсказки {result.hints}   ·   Ошибки {result.errors}   ·   Критические {result.criticalSafety}",
+            Label($"Подсказки {result.hints}   ·   Ошибки {result.errors}   ·   Сигналы {session.Warnings}",
                 837, 253, 520, 34, 19, Accent);
             CreatePlot("Заряд, %   ·   0—100", 837, 313, 519, 103, false).SetSeries(session.Samples, null, false, 100);
             CreatePlot("Мощность, Вт   ·   0—125", 837, 481, 519, 103, true).SetSeries(session.Samples, null, true, 125);
             Label("Горизонталь — модельное время, с", 837, 632, 519, 29, 17, Muted);
-            Label(ReportAdvice(result) + "   ·   " + CompletionLabel(session.CompletionReason), 65, 725, 1310, 42, 19, Muted);
+            Label((scenario.IsMission ? MissionAdvice(result) : ReportAdvice(result)) + "   ·   " + CompletionLabel(session.CompletionReason), 65, 725, 1310, 42, 19, Muted);
             Label(exportStatus ?? "", 65, 768, 1310, 28, 16, Muted);
             Action("Журнал действий", 65, 810, 287, () => ShowScenarioJournal(session.Events, ShowObjectiveReport));
             Action("Повторить сохранение", 366, 810, 317, () => { Save(); ShowStation(); });

@@ -12,7 +12,7 @@ namespace AeroTrain.Tests
         public void CatalogValidatesIdsAndPreliminaryDifficulty()
         {
             var catalog = ScenarioCatalog.Load(null);
-            Assert.That(catalog.Scenarios.Count, Is.EqualTo(4));
+            Assert.That(catalog.Scenarios.Count, Is.EqualTo(7));
             Assert.That(ScenarioCatalog.Levels.Length, Is.EqualTo(7));
             var definition = catalog.Scenarios.Single(s => s.scenarioId == "technical-preparation");
             Assert.Throws<ArgumentException>(() => new ScenarioCatalog(new[] { definition, definition }));

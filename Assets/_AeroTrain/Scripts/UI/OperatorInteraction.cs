@@ -60,7 +60,7 @@ namespace AeroTrain
             }
             if (desktopInput.Help.WasPressedThisFrame())
             {
-                if (modal) CloseOverlay(); else if (session.HasFlight) ShowFlightHelp(); else ShowHelp();
+                if (modal) CloseOverlay(); else if (scenario.IsMission && atStation) ShowMissionHint(); else if (session.HasFlight) ShowFlightHelp(); else ShowHelp();
                 return;
             }
             if (desktopInput.Diagnostics.WasPressedThisFrame() && diagnostics != null)
@@ -83,7 +83,7 @@ namespace AeroTrain
         {
             focused = hasFocus;
             desktopInput?.SetFocused(hasFocus);
-            if (hasFocus || session == null) return;
+            if (hasFocus || session == null || quitting) return;
             if (session.Phase == SessionPhase.Running) session.Pause();
             if (atStation) ShowStation();
             else ShowFieldPause();
@@ -163,6 +163,8 @@ namespace AeroTrain
             "unsafe_finish_airborne" => "Завершение в воздухе",
             "unsafe_finish_warning" => "Предупреждение не обработано",
             "unsafe_finish_off_pad" => "Завершение вне площадки",
+            "layout_1" => "Выбрана раскладка Б", "layout_0" => "Выбрана раскладка А",
+            _ when action.StartsWith("objective_skipped_") => "Пропущено · " + ObjectiveName(action.Substring(18)),
             _ when action.StartsWith("objective_attempt_") => "Не засчитано · " + ObjectiveName(action.Substring(18)),
             _ when action.StartsWith("objective_") => "Засчитано · " + ObjectiveName(action.Substring(10)),
             _ => action
@@ -174,6 +176,8 @@ namespace AeroTrain
             "CheckTelemetry" => "проверка телеметрии", "ObserveTarget" => "проверка бортового кадра",
             "SubmitChecklist" => "контрольный список", "ExplainForecast" => "условие прогноза",
             "AcknowledgeWarning" => "подтверждение предупреждения", "SafeFinish" => "завершение на площадке",
+            "InspectionA" => "точка 1", "InspectionB" => "точка 2", "InspectionC" => "точка 3",
+            "ReduceLoad" => "снижение нагрузки",
             _ => trigger
         };
 
@@ -260,6 +264,8 @@ namespace AeroTrain
             if (xr != null) Action("Центрировать VR", 730, 495, 540, xr.Recenter);
             Action(OperatorPreferences.Muted ? "Включить звук" : "Отключить звук", 730, 565, 540,
                 () => { OperatorPreferences.Save("Mute", OperatorPreferences.Muted ? 0 : 1); ApplySettings(); });
+            Action(OperatorPreferences.ShowTrainingTips ? "Пояснения инструктора · вкл." : "Пояснения инструктора · выкл.",
+                730, 631, 540, () => { OperatorPreferences.Save("TrainingTips", OperatorPreferences.ShowTrainingTips ? 0 : 1); ApplySettings(); });
             Action("Назад", 125, 718, 540, () => ShowMenu(false));
         }
 

@@ -85,6 +85,49 @@ namespace AeroTrain
         public bool LowCharge => battery.Reading.chargePercent <= Scenario.lowChargeThreshold;
         public bool Acknowledged => acknowledged;
         public bool Inspected => inspected;
+        public int LayoutVariant { get; private set; }
+        public ObjectiveTrigger? CurrentObjective
+        {
+            get
+            {
+                if (!Scenario.IsMission) return null;
+                foreach (var goal in Scenario.objectives)
+                    if (!Progress.Met(goal.trigger)) return goal.trigger;
+                return null;
+            }
+        }
+
+        public bool SetLayoutVariant(int variant)
+        {
+            if (!Scenario.alternateLayout || Phase != SessionPhase.Preparation || variant is < 0 or > 1 || variant == LayoutVariant)
+                return false;
+            LayoutVariant = variant;
+            Record("layout_" + variant);
+            return true;
+        }
+
+        public bool InspectMissionPoint(ObjectiveTrigger trigger, bool clearlyVisible)
+        {
+            if (!Scenario.IsMission || Phase != SessionPhase.Running || !Array.Exists(Scenario.missionPoints, p => p.trigger == trigger) || Progress.Met(trigger)) return false;
+            if (CurrentObjective == trigger && clearlyVisible)
+            {
+                Credit(trigger);
+                return true;
+            }
+            Progress.Error();
+            Record("objective_attempt_" + trigger);
+            return false;
+        }
+
+        public bool ReduceMissionLoad()
+        {
+            if (!Scenario.IsMission || Phase != SessionPhase.Running || CurrentObjective != ObjectiveTrigger.ReduceLoad ||
+                !Acknowledged || SelectedLoad <= LoadProfile.Low) return false;
+            SetLoad(LoadProfile.Low);
+            Credit(ObjectiveTrigger.ReduceLoad);
+            return true;
+        }
+
         public int Warnings => warned ? 1 : 0;
         public int BoundaryContacts { get; private set; }
         public IReadOnlyList<SessionEvent> Events => events;
@@ -195,6 +238,7 @@ namespace AeroTrain
         public void Acknowledge()
         {
             if (!warned || acknowledged || (Phase != SessionPhase.Running && Phase != SessionPhase.Paused)) return;
+            if (Scenario.IsMission && (Phase != SessionPhase.Running || CurrentObjective != ObjectiveTrigger.AcknowledgeWarning)) return;
             acknowledged = true;
             Record("warning_acknowledged");
             Credit(ObjectiveTrigger.AcknowledgeWarning);
@@ -218,6 +262,9 @@ namespace AeroTrain
                     Record(Flight.Airborne ? "unsafe_finish_airborne" : warned && !acknowledged ? "unsafe_finish_warning" : "unsafe_finish_off_pad");
                 }
             }
+            if (Scenario.IsMission)
+                foreach (var goal in Scenario.objectives)
+                    if (!Progress.Met(goal.trigger)) Record("objective_skipped_" + goal.trigger);
             Result = Progress?.Evaluate();
             Phase = SessionPhase.Finished;
             CompletionReason = reason;
@@ -245,6 +292,9 @@ namespace AeroTrain
                 ObjectiveTrigger.ObserveTarget => active,
                 _ => false
             };
+            if (Scenario.IsMission)
+                available &= CurrentObjective == trigger &&
+                    (trigger != ObjectiveTrigger.ExplainForecast || Reading.watts <= SyntheticLoad.Power(LoadProfile.Low, Reading.seconds));
             if (available && evidence) Credit(trigger);
             else if (Phase == SessionPhase.Preparation || active)
             {

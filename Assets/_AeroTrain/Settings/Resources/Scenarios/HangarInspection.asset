@@ -1,0 +1,75 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1af5ed22b4a842c4aa7dbbcb09e2ec71, type: 3}
+  m_Name: HangarInspection
+  m_EditorClassIdentifier: AeroTrain.Runtime::AeroTrain.ScenarioDefinition
+  locationId: training-ground
+  scenarioId: hangar-inspection
+  level: 3
+  title: "Осмотр зоны обслуживания ангара"
+  description: "Осмотрите ангар и обозначенную технику с бортовой камеры."
+  objective: "Зарегистрируйте ангар, служебную машину и ограждение."
+  completion: "Завершите задание на стартовой площадке. Пропущенные цели войдут в отчёт."
+  hint: "Курс ↶ и ↷ перемещают бортовой кадр. Выбирайте текущий объект по номеру цели."
+  configurationVersion: 1.0
+  dataSource: synthetic_training
+  environment: "TrainingGround, ясный день"
+  battery: 1
+  interactiveFlight: 1
+  initialProfile: 2
+  initialCharge: 76
+  ambientCelsius: 20
+  lowChargeThreshold: 20
+  maximumSimulationSeconds: 150
+  minimumObservationSeconds: 1
+  padHalfWidth: 1
+  energy: {capacityWh: 2.4, emptyVolts: 12.8, fullVolts: 16.8, thermalTimeSeconds: 75, thermalGainCelsiusPerWatt: 0.085}
+  difficultyWeights: {reaction: 0.1666666666667, concurrentTasks: 0.1666666666667, unpredictability: 0.1666666666667, disturbances: 0.1666666666667, errorConsequences: 0.1666666666667, supportDemand: 0.1666666666667}
+  difficultyVector: {reaction: 0.08, concurrentTasks: 0.44, unpredictability: 0.08, disturbances: 0, errorConsequences: 0.12, supportDemand: 0.14}
+  assessmentWeights:
+  - 1
+  - 1
+  - 1
+  - 1
+  - 1
+  - 1
+  alternateLayout: 0
+  controlSupport: 0
+  missionPoints:
+  - trigger: 8
+    sceneObject: "Ангар обслуживания"
+    observation: "Ангар: проём и перрон проверены."
+    alternateOffset: {x: 0, y: 0, z: 0}
+  - trigger: 9
+    sceneObject: "Автомобиль обслуживания ангара"
+    observation: "Служебная машина у ангара зарегистрирована."
+    alternateOffset: {x: 0, y: 0, z: 0}
+  - trigger: 10
+    sceneObject: "Ограждение 1"
+    observation: "Оранжевое ограждение у перрона зарегистрировано."
+    alternateOffset: {x: 0, y: 0, z: 0}
+  objectives:
+  - trigger: 1
+    criterion: 0
+    label: "Осмотреть аппарат перед запуском"
+  - trigger: 8
+    criterion: 1
+    label: "Осмотреть ангар"
+  - trigger: 9
+    criterion: 1
+    label: "Осмотреть транспорт у ангара"
+  - trigger: 10
+    criterion: 1
+    label: "Осмотреть ближнее ограждение"
+  - trigger: 7
+    criterion: 5
+    label: "Безопасно завершить на площадке"
