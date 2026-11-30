@@ -36,7 +36,7 @@ namespace AeroTrain
         public TrainingSession Session => session;
 
         internal static bool BenchmarkPractice =>
-            Environment.GetCommandLineArgs().Any(a => a is "--benchmark-practice" or "--benchmark-mission") &&
+            Environment.GetCommandLineArgs().Any(a => a is "--benchmark-practice" or "--benchmark-mission" or "--benchmark-environment") &&
             Environment.GetCommandLineArgs().Contains("--qa") &&
             Environment.GetCommandLineArgs().Contains("--desktop");
 
@@ -50,7 +50,9 @@ namespace AeroTrain
             {
                 if (BenchmarkPractice)
                 {
-                    briefingScenario = Environment.GetCommandLineArgs().Contains("--benchmark-mission")
+                    briefingScenario = Environment.GetCommandLineArgs().Contains("--benchmark-environment")
+                        ? Resources.Load<ScenarioDefinition>("Scenarios/IndustrialVisibility")
+                        : Environment.GetCommandLineArgs().Contains("--benchmark-mission")
                         ? Resources.Load<ScenarioDefinition>("Scenarios/HangarInspection")
                         : Resources.Load<ScenarioDefinition>("FlightPractice");
                     if (briefingScenario != null) { OpenGround(); return; }
@@ -64,7 +66,9 @@ namespace AeroTrain
             onboard.enabled = false;
             scenario = pendingScenario ?? scenario;
             pendingScenario = null;
-            session = new TrainingSession(scenario, InputModeManager.Active);
+            ApplyLocation();
+            session = new TrainingSession(scenario, InputModeManager.Active, controlMode: pendingControl, environment: activeEnvironment);
+            pendingControl = false;
             SetupFlightView();
             SetupWorldFeedback();
             BindMission();
@@ -181,10 +185,18 @@ namespace AeroTrain
                 Label(selected.completion, 864, 491, 454, 102, 21, Muted);
                 Action("Перейти на полигон", 864, 617, 460, OpenGround, true);
                 Action("Назад", 864, 682, 460, () => ShowMenu(false));
+                if (selected.selectableSupport)
+                    Action(briefingControl ? "Режим контроля" : "Стандартный режим", 864, 735, 460, () =>
+                    {
+                        briefingControl = !briefingControl;
+                        ShowMenu(true);
+                    });
+                if (EnvironmentProfile.Find(selected.environmentId) is { } weather)
+                    Label($"{weather.title}  ·  {weather.timeOfDay}", 76, 790, 670, 42, 20, Accent);
                 return;
             }
 
-            Action("Начать обучение", 864, 147, 460, () => { briefingScenario = scenario; ShowMenu(true); }, true);
+            Action("Начать обучение", 864, 147, 460, () => { briefingScenario = scenario; briefingControl = false; ShowMenu(true); }, true);
             Action("Практические сценарии", 864, 222, 460, OpenScenarioCatalog);
             Action("Учебные локации", 864, 297, 460, ShowLocations);
             Action("Исследовательский режим", 864, 372, 460, ShowResearch);
@@ -198,6 +210,9 @@ namespace AeroTrain
         public void OpenGround()
         {
             pendingScenario = briefingScenario ?? scenario;
+            pendingControl = briefingControl;
+            pendingFreeLocation = null;
+            pendingEnvironment = null;
             LaunchBriefing = true;
             requestedAt = Time.realtimeSinceStartupAsDouble;
             SceneManager.LoadScene(LocationFor(pendingScenario)?.sceneName ?? TrainingLocation.DefaultScene);
@@ -212,7 +227,7 @@ namespace AeroTrain
         public void ResetSession()
         {
             if (session.Phase is SessionPhase.Running or SessionPhase.Paused || keepReport) return;
-            session = new TrainingSession(scenario, InputModeManager.Active);
+            session = new TrainingSession(scenario, InputModeManager.Active, controlMode: session.ControlMode, environment: activeEnvironment);
             session.Prepare();
             pulseUntil = 0;
             aircraft?.Display(session, 0);
@@ -249,6 +264,7 @@ namespace AeroTrain
 
         void ShowStation()
         {
+            if (freeLocation != null) { ShowFreeStation(); return; }
             if (session.Result != null) { ShowObjectiveReport(); return; }
             if (scenario.IsMission) { ShowMission(); return; }
             if (session.HasFlight) { ShowFlightStation(); return; }

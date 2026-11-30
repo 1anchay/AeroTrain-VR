@@ -211,7 +211,7 @@ namespace AeroTrain
 
         void StartQa(float charge)
         {
-            session = new TrainingSession(scenario, InputModeManager.Active, charge);
+            session = new TrainingSession(scenario, InputModeManager.Active, charge, session.ControlMode, activeEnvironment);
             session.Prepare();
             OpenStation();
         }
@@ -266,6 +266,7 @@ namespace AeroTrain
                 () => { OperatorPreferences.Save("Mute", OperatorPreferences.Muted ? 0 : 1); ApplySettings(); });
             Action(OperatorPreferences.ShowTrainingTips ? "Пояснения инструктора · вкл." : "Пояснения инструктора · выкл.",
                 730, 631, 540, () => { OperatorPreferences.Save("TrainingTips", OperatorPreferences.ShowTrainingTips ? 0 : 1); ApplySettings(); });
+            Action("Каналы звука", 730, 700, 540, ShowSoundChannels);
             Action("Назад", 125, 718, 540, () => ShowMenu(false));
         }
 

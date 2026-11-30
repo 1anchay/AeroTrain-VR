@@ -68,7 +68,7 @@ namespace AeroTrain
                 {
                     int index = i;
                     pointButtons[i] = Action("Точка " + (i + 1), VideoX, VideoY, 48, () => RecordScenePoint(index),
-                        !scenario.controlSupport && session.CurrentObjective == scenario.missionPoints[i].trigger);
+                        !session.ControlMode && session.CurrentObjective == scenario.missionPoints[i].trigger);
                     pointButtons[i].GetComponentInChildren<Text>().text = (i + 1).ToString();
                 }
                 Action("Курс ↶", VideoX, 542, 144, running ? () => Pulse(0, 0, 0, -1) : null);
@@ -89,18 +89,21 @@ namespace AeroTrain
                     });
             }
 
+            if (running && session.CurrentObjective == ObjectiveTrigger.SubmitChecklist)
+                Action("Контрольный список", 1080, 170, 328, ShowObjectiveChecklist, true);
+
             if (running && session.CurrentObjective == ObjectiveTrigger.AcknowledgeWarning)
                 Action("Подтвердить сигнал", 1091, 169, 317, session.Warnings > 0 ? () =>
                 {
                     session.Acknowledge();
-                    MissionFeedback("Предупреждение зарегистрировано. Снизьте модельную нагрузку.");
+                    MissionFeedback(session.ControlMode ? "Предупреждение зарегистрировано." : "Предупреждение зарегистрировано. Снизьте модельную нагрузку.");
                 } : null, session.Warnings > 0);
 
             if (running && session.CurrentObjective == ObjectiveTrigger.ReduceLoad)
                 Action("Снизить нагрузку", 1091, 169, 317, () =>
                 {
                     session.ReduceMissionLoad();
-                    MissionFeedback("Профиль изменён. Сравните мощность и обновившийся прогноз.");
+                    MissionFeedback(session.ControlMode ? "Профиль изменён." : "Профиль изменён. Сравните мощность и обновившийся прогноз.");
                 }, true);
 
             if (running && session.CurrentObjective == ObjectiveTrigger.ExplainForecast)
@@ -133,6 +136,12 @@ namespace AeroTrain
                 Action("Завершить", 1121, 801, 265, Complete, true);
             }
             Action("Подсказка", 532, 801, 211, ShowMissionHint);
+            if (activeEnvironment != null)
+            {
+                Action("Телеметрия", 758, 801, 234, ShowTelemetryOverlay);
+                Plate(32, 140, 379, 37, Ink);
+                Label($"{activeEnvironment.title}  ·  Видимость {activeEnvironment.visualRange:F0} м", 53, 140, 350, 37, 18, Color.white);
+            }
             RefreshMissionHud();
         }
 
@@ -144,7 +153,7 @@ namespace AeroTrain
             else
             {
                 worldAudio?.Reject();
-                instructorMessage = "Прогноз пересчитывается при смене нагрузки. Сравните показания и повторите.";
+                instructorMessage = session.ControlMode ? "Ответ не засчитан." : "Прогноз пересчитывается при смене нагрузки. Сравните показания и повторите.";
                 RefreshMissionHud();
             }
         }
@@ -152,8 +161,8 @@ namespace AeroTrain
         void ShowMissionHint()
         {
             session.RequestHint();
-            instructorMessage = scenario.controlSupport
-                ? "Контрольный режим: ищите обозначенную точку в кадре. Подсказка учтена."
+            instructorMessage = session.ControlMode
+                ? "Сверьте текущую цель с показаниями. Подсказка учтена."
                 : scenario.hint;
             RefreshMissionHud();
         }
@@ -187,7 +196,7 @@ namespace AeroTrain
             if (renderer == null) return false;
             Vector3 anchor = renderer.bounds.center;
             viewport = onboard.WorldToViewportPoint(anchor);
-            return viewport.z > onboard.nearClipPlane && viewport.x is > .07f and < .93f &&
+            return viewport.z > onboard.nearClipPlane && viewport.z <= (activeEnvironment?.visualRange ?? onboard.farClipPlane) && viewport.x is > .07f and < .93f &&
                 viewport.y is > .1f and < .9f &&
                 (!Physics.Linecast(onboard.transform.position, anchor, out var hit, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) ||
                     hit.transform == target || hit.transform.IsChildOf(target));
@@ -204,7 +213,7 @@ namespace AeroTrain
             missionReading.text = $"МОДЕЛЬ  ·  {reading.seconds:F0} с\nЗаряд {reading.chargePercent:F1} %   ·   {reading.volts:F2} В";
             bool warning = session.LowCharge;
             missionSignal.text = warning ? (session.Acknowledged ? "НИЗКИЙ ЗАРЯД · УЧТЁН" : "НИЗКИЙ ЗАРЯД") : "";
-            missionMessage.text = instructorMessage ?? (OperatorPreferences.ShowTrainingTips && !scenario.controlSupport
+            missionMessage.text = instructorMessage ?? (OperatorPreferences.ShowTrainingTips && !session.ControlMode
                 ? "Инструктор · " + (session.Phase == SessionPhase.Preparation ? "Осмотрите аппарат на стартовой площадке." :
                     "Поверните курс Q/E или экранными кнопками. Выбирайте текущую точку в бортовом кадре.") : "");
             if (status != null)

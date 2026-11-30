@@ -78,7 +78,7 @@ namespace AeroTrain
                     catalog.Scenarios.First(d => d.scenarioId == selection.prerequisite).title;
                 Label(access + (selection.HasObjectives ? "   ·   Подсказки учитываются в отчёте" : ""),
                     475, 620, 870, 34, 20, Muted);
-                Action("Открыть брифинг", 475, 669, 380, available ? () => { briefingScenario = selection; ShowMenu(true); } : null, available);
+                Action("Открыть брифинг", 475, 669, 380, available ? () => { briefingScenario = selection; briefingControl = false; ShowMenu(true); } : null, available);
             }
             Action("В меню", 65, 795, 350, () => ShowMenu(false));
         }
@@ -183,7 +183,7 @@ namespace AeroTrain
             var result = session.Result;
             var reading = session.Reading;
             string state = result.completed ? "Выполнено" : "Требуется повторить";
-            Label($"Уровень {scenario.level}   ·   Индекс {scenario.ComplexityIndex:F3}   ·   {state}   ·   {result.score:F0}/100",
+            Label($"Уровень {scenario.level}   ·   Индекс {session.DifficultyIndex:F3}   ·   {state}   ·   {result.score:F0}/100",
                 65, 119, 1310, 49, 25, Accent, true);
             Plate(63, 186, 736, 531, Surface);
             if (scenario.IsMission)
@@ -192,7 +192,7 @@ namespace AeroTrain
                 for (int i = 0; i < result.objectives.Length; i++)
                 {
                     var goal = result.objectives[i];
-                    Label((goal.completed ? "Выполнено   ·   " : "Пропущено   ·   ") + goal.label,
+                    Label((goal.corrected ? "Исправлено   ·   " : goal.completed ? "Выполнено   ·   " : "Пропущено   ·   ") + goal.label,
                         85, 253 + 67 * i, 690, 57, 20, goal.completed ? Color.white : WarningColor);
                 }
             }
@@ -210,9 +210,14 @@ namespace AeroTrain
                 837, 202, 520, 45, 25, Color.white);
             Label($"Подсказки {result.hints}   ·   Ошибки {result.errors}   ·   Сигналы {session.Warnings}",
                 837, 253, 520, 34, 19, Accent);
+            if (result.methodology == ScenarioResult.DetailedVersion)
+                Label($"Первые ошибки {result.initialErrors}   ·   Исправлено {result.corrections}",
+                    837, 281, 520, 30, 17, Muted);
             CreatePlot("Заряд, %   ·   0—100", 837, 313, 519, 103, false).SetSeries(session.Samples, null, false, 100);
             CreatePlot("Мощность, Вт   ·   0—125", 837, 481, 519, 103, true).SetSeries(session.Samples, null, true, 125);
             Label("Горизонталь — модельное время, с", 837, 632, 519, 29, 17, Muted);
+            if (scenario.IsMission)
+                Label($"Самостоятельность {result.criteria[(int)AssessmentCriterion.Independence].normalized:P0}", 837, 665, 519, 35, 19, Accent);
             Label((scenario.IsMission ? MissionAdvice(result) : ReportAdvice(result)) + "   ·   " + CompletionLabel(session.CompletionReason), 65, 725, 1310, 42, 19, Muted);
             Label(exportStatus ?? "", 65, 768, 1310, 28, 16, Muted);
             Action("Журнал действий", 65, 810, 287, () => ShowScenarioJournal(session.Events, ShowObjectiveReport));
@@ -269,10 +274,16 @@ namespace AeroTrain
             Label(item.scenarioTitle ?? item.scenarioId, 86, 210, 580, 95, 29, Color.white, true);
             Label(HistoryResult(item), 86, 305, 580, 47, 22, Accent);
             string detail = item.schema_version >= 4 ? ConfigurationSummary(item) : "Ранее сохранённая конфигурация";
+            if (!string.IsNullOrEmpty(item.environment_version))
+                detail += $"\nСреда {item.environment_id} · {item.environment_version}" +
+                    (item.control_mode ? " · контроль" : "");
             Label(detail, 86, 365, 580, 128, 20, Muted);
             Label($"Длительность {item.finalReading.seconds:F1} с · Заряд {item.initialChargePercent:F1} → {item.finalReading.chargePercent:F1} %\nСобытий {item.events?.Length ?? 0} · Режим {item.input_mode}\n" +
                 (previous == null ? "" : "Предыдущее занятие · " + HistoryResult(previous) + $" · событий {previous.events?.Length ?? 0}"),
                 86, 517, 580, 129, 19, Color.white);
+            if (item.assessment_result is { methodology: ScenarioResult.DetailedVersion } outcomes)
+                Label($"Цели {outcomes.objectivesMet}/{outcomes.objectivesTotal} · Первые ошибки {outcomes.initialErrors} · Исправлено {outcomes.corrections}",
+                    86, 618, 580, 39, 18, Accent);
             Action("Журнал действий", 86, 674, 275, () => ShowHistoryJournal(item));
             if (previous != null) Action("Предыдущий журнал", 376, 674, 291, () => ShowHistoryJournal(previous));
 

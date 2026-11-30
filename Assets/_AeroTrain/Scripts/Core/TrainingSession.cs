@@ -37,10 +37,17 @@ namespace AeroTrain
         public ScenarioResult Result { get; private set; }
         public FlightState PreviousFlight { get; private set; }
 
-        public TrainingSession(ScenarioDefinition scenario, OperatorMode mode = OperatorMode.Desktop, float? qaCharge = null)
+        public TrainingSession(ScenarioDefinition scenario, OperatorMode mode = OperatorMode.Desktop, float? qaCharge = null, bool controlMode = false, EnvironmentProfile environment = null)
         {
             Scenario = scenario ?? throw new ArgumentNullException(nameof(scenario));
-            if (scenario.HasObjectives) Progress = new ScenarioProgress(scenario.objectives, scenario.assessmentWeights);
+            if (scenario.HasObjectives) Progress = new ScenarioProgress(scenario.objectives, scenario.assessmentWeights, scenario.IsMission);
+            ControlMode = scenario.controlSupport || (scenario.selectableSupport && controlMode);
+            var difficulty = scenario.difficultyVector;
+            if (scenario.selectableSupport && ControlMode) difficulty.supportDemand = scenario.controlSupportDemand;
+            Difficulty = difficulty;
+            DifficultyIndex = difficulty.Index(scenario.difficultyWeights);
+            EnvironmentId = environment != null ? environment.id : scenario.environmentId;
+            EnvironmentVersion = environment != null ? environment.version : "1.0";
             Mode = mode;
             IsQa = qaCharge.HasValue;
             InitialCharge = qaCharge ?? scenario.initialCharge;
@@ -85,6 +92,11 @@ namespace AeroTrain
         public bool LowCharge => battery.Reading.chargePercent <= Scenario.lowChargeThreshold;
         public bool Acknowledged => acknowledged;
         public bool Inspected => inspected;
+        public bool ControlMode { get; }
+        public DifficultyProfile Difficulty { get; }
+        public double DifficultyIndex { get; }
+        public string EnvironmentId { get; }
+        public string EnvironmentVersion { get; }
         public int LayoutVariant { get; private set; }
         public ObjectiveTrigger? CurrentObjective
         {
@@ -114,7 +126,7 @@ namespace AeroTrain
                 Credit(trigger);
                 return true;
             }
-            Progress.Error();
+            Progress.AttemptError(trigger);
             Record("objective_attempt_" + trigger);
             return false;
         }
@@ -298,7 +310,7 @@ namespace AeroTrain
             if (available && evidence) Credit(trigger);
             else if (Phase == SessionPhase.Preparation || active)
             {
-                Progress.Error();
+                Progress.AttemptError(trigger);
                 Record("objective_attempt_" + trigger);
             }
         }

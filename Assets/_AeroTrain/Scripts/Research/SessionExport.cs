@@ -18,13 +18,13 @@ namespace AeroTrain
             public string experimentId, scenarioId, applicationVersion, modelVersion, environment, phase;
             public int schema_version, difficulty_level, layout_variant;
             public long saved_utc_ticks;
-            public string scenarioTitle, configuration_version;
-            public DifficultyProfile difficulty_vector, difficulty_weights;
+            public string scenarioTitle, configuration_version, environment_id, environment_version;
+            public DifficultyProfile difficulty_vector, base_difficulty_vector, difficulty_weights;
             public double difficulty_index;
             public ScenarioResult assessment_result;
             public string input_mode, session_type, data_source = "simulation";
             public string operating_system, graphics_device, completion_reason, motion_model;
-            public bool synthetic = true;
+            public bool synthetic = true, control_mode;
             public bool statistics_eligible;
             public float initialChargePercent, ambientCelsius, lowChargeThresholdPercent, minimumObservationSeconds;
             public int score, maxScore, warnings, boundary_contacts, required_load_profiles;
@@ -46,10 +46,11 @@ namespace AeroTrain
             {
                 experimentId = session.Id, scenarioId = scenario.scenarioId, applicationVersion = applicationVersion,
                 scenarioTitle = scenario.title, configuration_version = scenario.configurationVersion, layout_variant = session.LayoutVariant,
-                data_source = scenario.dataSource, difficulty_level = scenario.level, difficulty_vector = scenario.difficultyVector,
-                difficulty_weights = scenario.difficultyWeights, difficulty_index = scenario.ComplexityIndex,
+                data_source = scenario.dataSource, difficulty_level = scenario.level, difficulty_vector = session.Difficulty, base_difficulty_vector = scenario.difficultyVector,
+                difficulty_weights = scenario.difficultyWeights, difficulty_index = session.DifficultyIndex,
                 assessment_result = session.Result, saved_utc_ticks = DateTime.UtcNow.Ticks,
                 modelVersion = session.BatteryVersion, environment = scenario.environment, phase = session.Phase.ToString(),
+                environment_id = session.EnvironmentId, environment_version = session.EnvironmentVersion, control_mode = session.ControlMode,
                 initialChargePercent = session.InitialCharge, ambientCelsius = scenario.ambientCelsius,
                 lowChargeThresholdPercent = scenario.lowChargeThreshold,
                 minimumObservationSeconds = scenario.minimumObservationSeconds,

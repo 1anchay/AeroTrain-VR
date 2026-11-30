@@ -16,6 +16,6 @@ namespace AeroTrain
     public struct ObjectiveOutcome
     {
         public string id, label;
-        public bool completed;
+        public bool completed, initialError, corrected;
     }
 }

@@ -6,17 +6,20 @@ namespace AeroTrain
     public sealed class WorldAudio : MonoBehaviour
     {
         readonly List<AudioSource> loops = new();
+        readonly List<(AudioSource source, float gain)> ambience = new();
         AudioSource signal, motor;
         AudioClip alert, confirm;
         int warnings;
 
-        public void Setup(Transform aircraft)
+        public void Setup(Transform aircraft, EnvironmentProfile profile)
         {
-            Loop(transform, "Wind", .19f, false);
-            Loop(transform, "Birds", .09f, false);
+            AddAmbience(transform, "Wind", profile?.wind ?? .19f);
+            AddAmbience(transform, "Birds", profile?.birds ?? .09f);
+            var warehouse = GameObject.Find("Склад приёмки");
             var hangar = GameObject.Find("Ангар обслуживания");
-            var equipment = Loop(hangar?.transform, "Motor", .065f, true);
-            if (equipment != null) equipment.pitch = .6f;
+            AddAmbience((warehouse != null ? warehouse : hangar)?.transform, warehouse != null ? "IndustrialYard" : "Motor",
+                warehouse != null ? profile?.industry ?? .15f : .065f, spatial: true, pitch: warehouse != null ? 1 : .60f);
+            AddAmbience(GameObject.Find("Погрузчик у перрона")?.transform, "Equipment", .035f, spatial: true);
             motor = Loop(aircraft, "Motor", 0, true);
             signal = gameObject.AddComponent<AudioSource>();
             signal.playOnAwake = false;
@@ -30,7 +33,10 @@ namespace AeroTrain
             warnings = session.Warnings;
             bool running = session.Phase == SessionPhase.Running && session.HasFlight;
             float gain = running ? session.Flight.Airborne ? .26f : .065f : 0;
+            foreach (var (source, baseGain) in ambience)
+                source.volume = Mathf.MoveTowards(source.volume, baseGain * OperatorPreferences.AmbienceVolume, delta * .35f);
             if (motor == null) return;
+            gain *= OperatorPreferences.AircraftVolume;
             motor.volume = Mathf.MoveTowards(motor.volume, gain, delta * .8f);
             motor.pitch = Mathf.MoveTowards(motor.pitch, session.Flight.Airborne ? 1.35f : .82f, delta * 1.5f);
         }
@@ -47,7 +53,15 @@ namespace AeroTrain
 
         void Play(AudioClip clip, float volume)
         {
-            if (clip != null && signal != null) signal.PlayOneShot(clip, volume);
+            if (clip != null && signal != null) signal.PlayOneShot(clip, volume * OperatorPreferences.InterfaceVolume);
+        }
+
+        void AddAmbience(Transform parent, string clip, float gain, bool spatial = false, float pitch = 1)
+        {
+            var source = Loop(parent, clip, 0, spatial);
+            if (source == null) return;
+            source.pitch = pitch;
+            ambience.Add((source, gain));
         }
 
         AudioSource Loop(Transform parent, string name, float volume, bool spatial)
@@ -61,8 +75,8 @@ namespace AeroTrain
             source.loop = true;
             source.volume = volume;
             source.spatialBlend = spatial ? 1 : 0;
-            source.minDistance = 1.2f;
-            source.maxDistance = 18;
+            source.minDistance = name == "IndustrialYard" ? 17 : 1.2f;
+            source.maxDistance = name == "IndustrialYard" ? 58 : 18;
             source.dopplerLevel = 0;
             loops.Add(source);
             source.Play();

@@ -164,12 +164,19 @@ namespace AeroTrain.Editor
         {
             var color = string.IsNullOrEmpty(albedo) ? null : AssetDatabase.LoadAssetAtPath<Texture2D>(folder + albedo);
             var material = Material(name, tint, color, smoothness, metallic);
-            if (albedo is not ("body.jpg" or "leaf.png")) return material;
+            if (string.IsNullOrEmpty(albedo)) return material;
+            string stem = Path.GetFileNameWithoutExtension(albedo);
             string normalPath = folder + "normal.jpg";
+            string dedicatedNormal = folder + stem + "-normal.jpg";
+            if (File.Exists(dedicatedNormal)) normalPath = dedicatedNormal;
+            if (!File.Exists(normalPath)) return material;
             ConfigureTexture(normalPath, true, false);
             material.SetTexture("_BumpMap", AssetDatabase.LoadAssetAtPath<Texture2D>(normalPath));
             material.EnableKeyword("_NORMALMAP");
             string maskPath = folder + "mask.png";
+            string dedicatedMask = folder + stem + "-mask.png";
+            if (File.Exists(dedicatedMask)) maskPath = dedicatedMask;
+            if (!File.Exists(maskPath)) return material;
             ConfigureTexture(maskPath, false, false);
             var mask = AssetDatabase.LoadAssetAtPath<Texture2D>(maskPath);
             material.SetTexture("_MetallicGlossMap", mask);

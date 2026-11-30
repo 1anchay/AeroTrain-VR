@@ -82,7 +82,78 @@ namespace AeroTrain.Tests
             }
         }
 
-        IEnumerator Open(int level, string title, bool layout = false)
+        [UnityTest]
+        public IEnumerator IndustrialSiteAndMissionsRespondToDesktopInput()
+        {
+            InputModeManager.Select(OperatorMode.Desktop, false);
+#if UNITY_EDITOR
+            var routing = InputSystem.settings.editorInputBehaviorInPlayMode;
+            InputSystem.settings.editorInputBehaviorInPlayMode =
+                InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+#endif
+            pointer = InputSystem.AddDevice<Mouse>();
+            try
+            {
+                yield return SceneManager.LoadSceneAsync("MainMenu");
+                yield return null;
+                yield return Click("Учебные локации");
+                yield return Click("Промышленно-логистический комплекс");
+                yield return Capture("Location-Catalog", "Phase07");
+                yield return Click("Пасмурная погода");
+                yield return Click("Ознакомиться с локацией");
+                yield return null;
+                yield return null;
+                Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo("IndustrialLogistics"));
+                ui = Object.FindAnyObjectByType<TrainingInterface>();
+                Assert.That(ui.Session.EnvironmentId, Is.EqualTo("overcast"));
+                Assert.That(RenderSettings.fogDensity, Is.EqualTo(EnvironmentProfile.Find("overcast").fogDensity));
+                yield return Click("Бортовая камера");
+                Assert.That(ui.onboard.enabled, Is.True);
+                yield return Click("В меню");
+
+                yield return Open(2, "Ориентирование в логистическом комплексе");
+                Assert.That(ui.Session.EnvironmentId, Is.EqualTo(EnvironmentProfile.Clear));
+                yield return InspectPoint(0);
+                yield return InspectPoint(1);
+                yield return InspectPoint(2);
+                yield return Click("Контрольный список");
+                yield return Click("На перроне у склада");
+                yield return Click("К панели станции");
+                yield return Finish(true);
+                yield return Capture("Orientation-Report", "Phase07");
+                yield return Click("В меню");
+
+                yield return Open(5, "Техническое состояние при тумане", start: false);
+                Assert.That(ui.Session.ControlMode, Is.False);
+                Assert.That(ui.Session.EnvironmentId, Is.EqualTo("morning-fog"));
+                yield return Click("В меню");
+                yield return Open(5, "Техническое состояние при тумане", control: true);
+                Assert.That(ui.Session.ControlMode, Is.True);
+                Assert.That(ui.Session.EnvironmentId, Is.EqualTo("morning-fog"));
+                yield return InspectPoint(0);
+                ui.Session.Tick(17);
+                yield return null;
+                yield return Capture("Fog-HUD", "Phase07");
+                yield return Click("Подтвердить сигнал");
+                yield return Click("Снизить нагрузку");
+                ui.Session.Tick(.12);
+                yield return Click("При любой нагрузке");
+                yield return Click("При постоянной мощности");
+                yield return Finish(true);
+                Assert.That(ui.Session.Result.initialErrors, Is.EqualTo(1));
+                Assert.That(ui.Session.Result.corrections, Is.EqualTo(1));
+                yield return Capture("Fog-Report", "Phase07");
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(pointer);
+#if UNITY_EDITOR
+                InputSystem.settings.editorInputBehaviorInPlayMode = routing;
+#endif
+            }
+        }
+
+        IEnumerator Open(int level, string title, bool layout = false, bool control = false, bool start = true)
         {
             yield return SceneManager.LoadSceneAsync("MainMenu");
             yield return null;
@@ -90,11 +161,13 @@ namespace AeroTrain.Tests
             yield return Click("Уровень " + level, true);
             yield return Click(title);
             yield return Click("Открыть брифинг");
+            if (control) yield return Click("Стандартный режим");
             yield return Click("Перейти на полигон");
             yield return null;
             yield return null;
             ui = Object.FindAnyObjectByType<TrainingInterface>();
             Assert.That(ui.Session.InputMode, Is.EqualTo("desktop"));
+            if (!start) yield break;
             if (layout) yield return Click("Раскладка А");
             yield return Click("Осмотреть БПЛА");
             yield return Click("Начать задание");
@@ -146,9 +219,9 @@ namespace AeroTrain.Tests
             yield return null;
         }
 
-        static IEnumerator Capture(string name)
+        static IEnumerator Capture(string name, string phase = "Phase06")
         {
-            const string folder = "Logs/Phase06Screenshots";
+            string folder = $"Logs/{phase}Screenshots";
             if (!Directory.Exists(folder)) yield break;
             yield return new WaitForEndOfFrame();
             ScreenCapture.CaptureScreenshot(Path.GetFullPath(Path.Combine(folder, name + ".png")));

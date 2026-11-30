@@ -1,0 +1,62 @@
+{
+  "materials": [
+    {
+      "name": "semi-truck_body_pbr",
+      "r": 1,
+      "g": 1,
+      "b": 1,
+      "roughness": 0.45,
+      "metallic": 0,
+      "texture": "body.jpg"
+    },
+    {
+      "name": "semi-truck_paint_sky_x",
+      "r": 0.205079,
+      "g": 0.48515,
+      "b": 0.806952,
+      "roughness": 0.42,
+      "metallic": 0.0
+    },
+    {
+      "name": "semi-truck_stripe_coral_x",
+      "r": 0.854993,
+      "g": 0.198069,
+      "b": 0.14996,
+      "roughness": 0.42,
+      "metallic": 0.0
+    },
+    {
+      "name": "semi-truck_tire_x",
+      "r": 0.03434,
+      "g": 0.036889,
+      "b": 0.048172,
+      "roughness": 0.82,
+      "metallic": 0.0
+    },
+    {
+      "name": "semi-truck_trailer_pbr",
+      "r": 1,
+      "g": 1,
+      "b": 1,
+      "roughness": 0.45,
+      "metallic": 0,
+      "texture": "hall.jpg"
+    },
+    {
+      "name": "semi-truck_trim_white_x",
+      "r": 0.964686,
+      "g": 0.938686,
+      "b": 0.896269,
+      "roughness": 0.5,
+      "metallic": 0.0
+    },
+    {
+      "name": "semi-truck_window_glass_x",
+      "r": 0.093059,
+      "g": 0.158961,
+      "b": 0.262251,
+      "roughness": 0.12,
+      "metallic": 0.0
+    }
+  ]
+}

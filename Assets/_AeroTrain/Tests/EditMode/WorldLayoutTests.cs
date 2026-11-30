@@ -8,6 +8,30 @@ namespace AeroTrain.Tests
     public sealed class WorldLayoutTests
     {
         [Test]
+        public void IndustrialProfilesPreserveEnergyAndControlChangesOnlySupportDemand()
+        {
+            var profiles = EnvironmentProfile.Load();
+            Assert.That(profiles.Length, Is.EqualTo(4));
+            var fog = EnvironmentProfile.Find("morning-fog");
+            var day = EnvironmentProfile.Find(EnvironmentProfile.Clear);
+            Assert.That(fog.visualRange, Is.LessThan(day.visualRange));
+            Assert.That(fog.fogDensity, Is.GreaterThan(day.fogDensity));
+            var scenario = Resources.Load<ScenarioDefinition>("Scenarios/IndustrialVisibility");
+            var baseline = new TrainingSession(scenario, environment: day);
+            var control = new TrainingSession(scenario, controlMode: true, environment: fog);
+            foreach (var session in new[] { baseline, control })
+            {
+                session.Prepare();
+                session.StartOrResume();
+                session.Tick(2.5);
+            }
+            Assert.That(control.Difficulty.supportDemand, Is.GreaterThan(baseline.Difficulty.supportDemand));
+            Assert.That(control.Difficulty.disturbances, Is.EqualTo(baseline.Difficulty.disturbances));
+            Assert.That(control.Reading.energyWh, Is.EqualTo(baseline.Reading.energyWh));
+            Assert.That(control.Reading.celsius, Is.EqualTo(baseline.Reading.celsius));
+        }
+
+        [Test]
         public void TrainingGroundHasLocationPreviewAndValidWorldAssets()
         {
             var location = TrainingLocation.Find("training-ground");

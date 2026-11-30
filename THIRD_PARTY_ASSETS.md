@@ -62,3 +62,22 @@ GLB Innerscene доступен по кнопке **Download GLB** на стра
 ## Phase 06
 
 Интерактивные упражнения используют ранее атрибутированные модели ангара, автомобиля, дорожного знака, ограждений и звуковые записи. Два экземпляра ограждений сохраняют исходную геометрию и материалы, а их размещение управляется вариантом упражнения.
+
+## Промышленно-логистический комплекс Phase 07
+
+| Модель | Автор и лицензия | Треугольники, материалы URP Lit | Размер в проекте |
+|---|---|---|---:|
+| [Warehouse](https://grab3d.com/models/buildings/warehouse/) | Grab3D, CC0 1.0 | 32 456, 5 материалов | 5 320 867 Б |
+| [Shipping Container](https://grab3d.com/models/city/shipping-container-proz/) | Grab3D, CC0 1.0 | 4 208, 1 материал | 1 905 763 Б |
+| [Forklift](https://grab3d.com/models/vehicles/forklift/) | Grab3D, CC0 1.0 | 22 104, 6 материалов | 3 006 147 Б |
+| [Semi Truck](https://grab3d.com/models/vehicles/semi-truck/) | Grab3D, CC0 1.0 | 49 550, 7 материалов | 6 570 744 Б |
+
+В Art/World сохранены геометрия, UV и локальные LICENSE.txt из архивов. Совпадающие материалы объединены, карты цвета и нормалей уменьшены до 1K. Для URP гладкость записана в альфа-канал карты metallic. В размер входят OBJ, MTL, карты и файл лицензии.
+
+| Ресурс | Автор и лицензия | Импорт |
+|---|---|---|
+| [Overcast Soil (Pure Sky)](https://polyhaven.com/a/overcast_soil_puresky) | Sergej Majboroda, обработка Jarod Guest, CC0 1.0 | HDRI 1K, 1 195 816 Б |
+| [Industrial Sunset (Pure Sky)](https://polyhaven.com/a/industrial_sunset_puresky) | Sergej Majboroda, обработка Jarod Guest, CC0 1.0 | HDRI 1K, 1 158 432 Б |
+| [100 CC0 SFX #2](https://opengameart.org/content/100-cc0-sfx-2) | rubberduck, CC0 1.0 | Construction Site → IndustrialYard.ogg, 170 609 Б. Machine 02 → Equipment.ogg, 123 685 Б |
+
+CC0 1.0 позволяет включать оригинальные файлы и производные в публичный GitHub. [Текст CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)

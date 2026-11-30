@@ -18,7 +18,9 @@ namespace AeroTrain
         public string checklistQuestion, checklistCorrect, checklistIncorrect, targetObject;
         [TextArea] public string hint;
         public MissionPoint[] missionPoints;
-        public bool alternateLayout, controlSupport;
+        public bool alternateLayout, controlSupport, selectableSupport;
+        [Range(0, 1)] public double controlSupportDemand;
+        public string environmentId = EnvironmentProfile.Clear;
         public bool IsMission => missionPoints is { Length: > 0 };
         public bool HasObjectives => objectives is { Length: > 0 };
         public double ComplexityIndex => difficultyVector.Index(difficultyWeights);

@@ -25,10 +25,10 @@ namespace AeroTrain
     [Serializable]
     public sealed class ScenarioResult
     {
-        public const string Version = "scenario-rubric-1";
+        public const string Version = "scenario-rubric-1", DetailedVersion = "scenario-rubric-2";
         public string methodology = Version;
         public bool completed;
-        public int objectivesMet, objectivesTotal, hints, errors, criticalSafety;
+        public int objectivesMet, objectivesTotal, hints, errors, criticalSafety, initialErrors, corrections;
         public double score;
         public CriterionResult[] criteria;
         public ObjectiveOutcome[] objectives;
@@ -38,14 +38,16 @@ namespace AeroTrain
     {
         readonly ScenarioObjective[] objectives;
         readonly double[] weights;
-        int evidence;
+        int evidence, failedFirst, corrected;
+        readonly bool detailed;
         public int Hints { get; private set; }
         public int Errors { get; private set; }
         public int CriticalSafety { get; private set; }
 
-        public ScenarioProgress(ScenarioObjective[] objectives, double[] weights)
+        public ScenarioProgress(ScenarioObjective[] objectives, double[] weights, bool detailed = false)
         {
             this.objectives = objectives.ToArray();
+            this.detailed = detailed;
             if (weights == null || weights.Length != 6) throw new ArgumentException("Six assessment weights are required.", nameof(weights));
             this.weights = weights.ToArray();
             if (this.weights.Any(w => !double.IsFinite(w) || w < 0) || !double.IsFinite(this.weights.Sum()) || this.weights.Sum() <= 0)
@@ -60,7 +62,9 @@ namespace AeroTrain
         public bool Credit(ObjectiveTrigger value)
         {
             if (Met(value) || !Matches(value)) return false;
-            evidence |= 1 << (int)value;
+            int bit = 1 << (int)value;
+            evidence |= bit;
+            corrected |= failedFirst & bit;
             return true;
         }
 
@@ -71,13 +75,32 @@ namespace AeroTrain
             if (critical) CriticalSafety++;
         }
 
+        public void AttemptError(ObjectiveTrigger trigger)
+        {
+            Error();
+            failedFirst |= 1 << (int)trigger;
+        }
+
         public ScenarioResult Evaluate()
         {
             var result = new ScenarioResult
             {
                 objectivesMet = objectives.Count(o => Met(o.trigger)), objectivesTotal = objectives.Length,
-                hints = Hints, errors = Errors, criticalSafety = CriticalSafety, criteria = new CriterionResult[6], objectives = objectives.Select(o => new ObjectiveOutcome { id = o.trigger.ToString(), label = o.label, completed = Met(o.trigger) }).ToArray()
+                methodology = detailed ? ScenarioResult.DetailedVersion : ScenarioResult.Version,
+                hints = Hints, errors = Errors, criticalSafety = CriticalSafety, criteria = new CriterionResult[6],
+                objectives = objectives.Select(o =>
+                {
+                    int bit = 1 << (int)o.trigger;
+                    return new ObjectiveOutcome
+                    {
+                        id = o.trigger.ToString(), label = o.label, completed = Met(o.trigger),
+                        initialError = detailed && (failedFirst & bit) != 0,
+                        corrected = detailed && (corrected & bit) != 0
+                    };
+                }).ToArray()
             };
+            result.initialErrors = result.objectives.Count(o => o.initialError);
+            result.corrections = result.objectives.Count(o => o.corrected);
             double weightSum = 0;
             for (int i = 0; i < 6; i++)
             {

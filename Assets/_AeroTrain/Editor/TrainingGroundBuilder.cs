@@ -68,7 +68,7 @@ namespace AeroTrain.Editor
 
             var phaseScenes = new[] { menuPath, groundPath }.Select(p => new EditorBuildSettingsScene(p, true));
             EditorBuildSettings.scenes = phaseScenes.Concat(EditorBuildSettings.scenes.Where(s =>
-                s.path != menuPath && s.path != groundPath).Select(s => new EditorBuildSettingsScene(s.path, false))).ToArray();
+                s.path != menuPath && s.path != groundPath).Select(s => new EditorBuildSettingsScene(s.path, s.path == IndustrialScene))).ToArray();
             ConfigureLocation();
             AssetDatabase.SaveAssets();
             EditorSceneManager.OpenScene(menuPath);
@@ -174,13 +174,14 @@ namespace AeroTrain.Editor
             if (collider) surface.AddComponent<MeshCollider>().sharedMesh = mesh;
         }
 
+        static string landscapeAssetName = "LandscapeMeshes";
         static Mesh meshLibrary;
         static Mesh surfaceLibrary
         {
             get
             {
                 if (meshLibrary != null) return meshLibrary;
-                string path = Root + "Settings/LandscapeMeshes.asset";
+                string path = Root + "Settings/" + landscapeAssetName + ".asset";
                 meshLibrary = AssetDatabase.LoadAssetAtPath<Mesh>(path);
                 if (meshLibrary == null)
                 {

@@ -20,7 +20,7 @@ namespace AeroTrain
         public static TrainingLocation[] LoadAvailable() =>
             Resources.LoadAll<TrainingLocation>("Locations")
                 .Where(location => location.IsAvailable)
-                .OrderBy(location => location.locationId, StringComparer.Ordinal)
+                .OrderBy(location => location.sceneName == DefaultScene ? 0 : 1).ThenBy(location => location.locationId, StringComparer.Ordinal)
                 .ToArray();
 
         public static TrainingLocation Find(string id)

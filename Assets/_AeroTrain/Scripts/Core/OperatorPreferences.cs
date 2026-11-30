@@ -11,6 +11,9 @@ namespace AeroTrain
         public static bool Muted => PlayerPrefs.GetInt("AeroTrain.Mute", 0) != 0;
         public static bool ShowTrainingTips => PlayerPrefs.GetInt("AeroTrain.TrainingTips", 1) != 0;
         public static float Volume => PlayerPrefs.GetFloat("AeroTrain.Volume", .85f);
+        public static float AmbienceVolume => PlayerPrefs.GetFloat("AeroTrain.AmbienceVolume", 1);
+        public static float AircraftVolume => PlayerPrefs.GetFloat("AeroTrain.AircraftVolume", 1);
+        public static float InterfaceVolume => PlayerPrefs.GetFloat("AeroTrain.InterfaceVolume", 1);
         public static int Graphics => Mathf.Clamp(PlayerPrefs.GetInt("AeroTrain.Graphics", 2), 0, 2);
         public static bool Seated => PlayerPrefs.GetInt("AeroTrain.Seated", 1) != 0;
         public static void Save(string key, float value)

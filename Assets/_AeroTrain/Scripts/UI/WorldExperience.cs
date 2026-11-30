@@ -1,4 +1,3 @@
-using System.Linq;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -13,42 +12,6 @@ namespace AeroTrain
 
 
         static TrainingLocation LocationFor(ScenarioDefinition definition) => TrainingLocation.Find(definition.locationId);
-
-        void ShowLocations()
-        {
-            NewPage();
-            Plate(0, 0, 1440, 900, Ink);
-            Label("Учебные локации", 65, 51, 1310, 75, 55, Color.white, true);
-            var locations = TrainingLocation.LoadAvailable();
-            ShowLocation(locations.FirstOrDefault());
-
-            void ShowLocation(TrainingLocation selected)
-            {
-                if (selected == null)
-                {
-                    Label("Нет доступных локаций.", 65, 200, 1300, 70, 28, Muted);
-                    Action("В меню", 65, 802, 330, () => ShowMenu(false));
-                    return;
-                }
-                for (int i = 0; i < locations.Length; i++)
-                {
-                    var choice = locations[i];
-                    Action(choice.title, 65, 160 + i * 62, 350, () =>
-                    {
-                        NewPage();
-                        Plate(0, 0, 1440, 900, Ink);
-                        Label("Учебные локации", 65, 51, 1310, 75, 55, Color.white, true);
-                        ShowLocation(choice);
-                    }, choice == selected);
-                }
-                Plate(447, 156, 929, 604, Surface);
-                LocationImage(selected, 468, 180, 887, 409);
-                Label(selected.title, 468, 613, 887, 48, 34, Color.white, true);
-                Label(selected.description, 468, 667, 887, 74, 21, Muted);
-                Action("Выбрать сценарий", 447, 801, 426, () => OpenScenarioCatalog(selected));
-                Action("В меню", 65, 801, 350, () => ShowMenu(false));
-            }
-        }
 
         void LocationImage(TrainingLocation location, int x, int y, int width, int height)
         {
@@ -73,7 +36,7 @@ namespace AeroTrain
         void SetupWorldFeedback()
         {
             worldAudio = gameObject.AddComponent<WorldAudio>();
-            worldAudio.Setup(onboard.transform.parent.parent);
+            worldAudio.Setup(onboard.transform.parent.parent, activeEnvironment);
             if (!string.IsNullOrWhiteSpace(scenario.targetObject))
                 targetRenderer = GameObject.Find(scenario.targetObject)?.GetComponentInChildren<Renderer>();
         }
