@@ -72,18 +72,20 @@ namespace AeroTrain
                 Label($"Предварительный индекс  {selection.ComplexityIndex:F3}   ·   Конфигурация {selection.configurationVersion}",
                     475, 525, 450, 34, 17, Muted);
                 Label(latest == null ? "Предыдущий результат  ·  нет занятий" : "Предыдущий результат  ·  " + HistoryResult(latest),
-                    475, 562, 450, 40, 18, Color.white);
+                    475, 583, 870, 37, 19, Color.white);
                 bool available = ScenarioHistory.IsAvailable(selection, history);
                 string access = available ? "Доступно" : "Требуется выполнить: " +
                     catalog.Scenarios.First(d => d.scenarioId == selection.prerequisite).title;
                 Label(access + (selection.HasObjectives ? "   ·   Подсказки учитываются в отчёте" : ""),
-                    475, 600, 870, 38, 20, Muted);
+                    475, 620, 870, 34, 20, Muted);
                 Action("Открыть брифинг", 475, 669, 380, available ? () => { briefingScenario = selection; ShowMenu(true); } : null, available);
             }
             Action("В меню", 65, 795, 350, () => ShowMenu(false));
         }
 
-        static bool Passed(SessionExport.Report report) => report.assessment_result?.completed ?? report.score == report.maxScore;
+        static bool Passed(SessionExport.Report report) => report.schema_version >= 4
+            ? report.assessment_result?.completed == true
+            : report.score == report.maxScore;
 
         void ShowObjectiveChecklist()
         {
@@ -350,7 +352,7 @@ namespace AeroTrain
             Label(values, x + 25, 387, 593, 225, 22, Color.white);
             Action("Следующая конфигурация", x + 25, 670, 593, next);
         }
-        static string HistoryResult(SessionExport.Report item) => item.assessment_result is { } result ?
+        static string HistoryResult(SessionExport.Report item) => item.schema_version >= 4 && item.assessment_result is { } result ?
             $"{(result.completed ? "Выполнено" : "Не выполнено")} · {result.score:F0}/100 · Подсказки {result.hints}" :
             $"{item.score}/{item.maxScore}";
     }
