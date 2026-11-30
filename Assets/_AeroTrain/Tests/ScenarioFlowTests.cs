@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
@@ -11,6 +12,16 @@ namespace AeroTrain.Tests
 {
     public sealed class ScenarioFlowTests
     {
+        readonly List<string> generatedReports = new();
+
+        [TearDown]
+        public void RemoveGeneratedProgress()
+        {
+            foreach (string folder in generatedReports)
+                if (Directory.Exists(folder)) Directory.Delete(folder, true);
+            generatedReports.Clear();
+        }
+
         [UnityTest]
         public IEnumerator ThreeScenarioExercisesCompleteThroughDesktopMenus()
         {
@@ -52,6 +63,9 @@ namespace AeroTrain.Tests
             yield return Finish("energy-monitoring", 0);
 
             Click("Исследовательский режим");
+            Click("Конфигурации сценариев");
+            Assert.That(Object.FindObjectsByType<Text>().Any(t => t.text == "Сравнение конфигураций"), Is.True);
+            Click("В лабораторию");
             Click("Повторные занятия и журналы");
             Click("Воспроизвести команды");
             Assert.That(Object.FindObjectsByType<Text>().Any(t => t.text == "Воспроизведение совпало с отчётом."), Is.True);
@@ -80,9 +94,10 @@ namespace AeroTrain.Tests
             Click("К панели станции");
         }
 
-        static IEnumerator Finish(string id, int hints, string screenshot = null)
+        IEnumerator Finish(string id, int hints, string screenshot = null)
         {
             var current = Session;
+            generatedReports.Add(Path.Combine(Application.persistentDataPath, "Training", current.Id));
             Click("Завершить");
             Assert.That(current.Phase, Is.EqualTo(SessionPhase.Analysis));
             Assert.That(current.Result.completed, Is.True,
