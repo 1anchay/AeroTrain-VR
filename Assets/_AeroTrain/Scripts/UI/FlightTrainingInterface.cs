@@ -113,8 +113,9 @@ namespace AeroTrain
             }
 
             Plate(32, 735, 1376, 128, Ink);
-            Label(report ? scenario.assessment : session.Progress != null ? scenario.objective : "Меняйте нагрузку и наблюдайте за зарядом. Подтвердите предупреждение при низком заряде.",
+            guidedInstruction = Label(report ? scenario.assessment : session.Progress != null ? scenario.objective : "Меняйте нагрузку и наблюдайте за зарядом. Подтвердите предупреждение при низком заряде.",
                 55, 742, 1325, 42, 20, Color.white);
+            if (!session.GuidedFlight || report) guidedInstruction = null;
             if (session.Phase == SessionPhase.Briefing)
                 Action("К подготовке", 55, 795, 244, () => { session.Prepare(); ShowStation(); }, true);
             if (ready)
@@ -141,10 +142,32 @@ namespace AeroTrain
             if (ready || running || paused)
                 Action(viewingCamera ? "Скрыть камеру" : "Бортовая камера", 575, 795, 244, ToggleFeed);
             if (ready && desktop != null) Action("Осмотреть полигон", 844, 795, 268, LeaveStation);
+            if (paused && session.GuidedFlight) Action("Сбросить практику", 844, 795, 268, ConfirmFlightReset);
             if (report) Action("Новая сессия", 55, 795, 244, keepReport ? null : ResetSession, true);
-            Action("В меню", 1140, 795, 244, running || paused || keepReport ? null : ReturnToMenu);
+            Action(session.Path == TrainingPath.Practice ? "В меню" : "К программе", 1140, 795, 244, running || paused || keepReport ? null : ReturnToMenu);
             DrawTargetCue();
             RefreshReadings();
+        }
+
+        Text guidedInstruction;
+
+        static string GuidedInstruction(int step) => step switch
+        {
+            0 => "1/7 · Осмотрите аппарат и запустите симуляцию.",
+            1 => "2/7 · Поднимите аппарат. R или экранная кнопка «Вверх».",
+            2 => "3/7 · Выполните короткое смещение. WASD или экранные кнопки.",
+            3 => "4/7 · Откройте бортовую камеру в воздухе. Клавиша C или экранная кнопка.",
+            4 => "5/7 · Вернитесь на старт и посадите аппарат. F или «Вниз».",
+            5 => "6/7 · Смените нагрузку и сравните мощность, ток и прогноз.",
+            6 => "7/7 · Следите за зарядом и подтвердите предупреждение после сигнала.",
+            _ => "Все этапы подтверждены. Завершите занятие на площадке."
+        };
+
+        void ConfirmFlightReset()
+        {
+            Overlay("Сбросить практику?", "Текущая попытка начнётся заново. Завершённые занятия сохранятся.");
+            Action("Сбросить", 465, 540, 510, () => { session.Finish("reset"); ResetSession(); });
+            Action("Продолжить просмотр", 465, 610, 510, CloseOverlay, true);
         }
 
         void CycleFlightProfile()

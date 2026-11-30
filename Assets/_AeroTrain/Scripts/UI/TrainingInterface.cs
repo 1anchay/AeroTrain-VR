@@ -57,7 +57,14 @@ namespace AeroTrain
                         : Resources.Load<ScenarioDefinition>("FlightPractice");
                     if (briefingScenario != null) { OpenGround(); return; }
                 }
-                if (restore) ShowMenu(false); else ShowModeChooser(false);
+                if (restore && returnProgram != TrainingPath.Practice)
+                {
+                    var destination = returnProgram;
+                    returnProgram = TrainingPath.Practice;
+                    ShowProgram(destination);
+                }
+                else if (restore) ShowMenu(false);
+                else ShowModeChooser(false);
                 return;
             }
 
@@ -67,7 +74,10 @@ namespace AeroTrain
             scenario = pendingScenario ?? scenario;
             pendingScenario = null;
             ApplyLocation();
-            session = new TrainingSession(scenario, InputModeManager.Active, controlMode: pendingControl, environment: activeEnvironment);
+            session = new TrainingSession(scenario, InputModeManager.Active, controlMode: pendingControl, environment: activeEnvironment,
+                path: pendingPath, profile: pendingProfile, qaRun: InputModeManager.QaRequested);
+            pendingPath = TrainingPath.Practice;
+            pendingProfile = null;
             pendingControl = false;
             SetupFlightView();
             SetupWorldFeedback();
@@ -148,7 +158,7 @@ namespace AeroTrain
             page = Rect(canvas.transform, "Страница", 0, 0, 1440, 900);
             page.anchorMin = page.anchorMax = new Vector2(.5f, .5f);
             page.anchoredPosition = new Vector2(-720, 450);
-            telemetry = status = nearHint = diagnosticsText = profileLabel = null;
+            telemetry = status = nearHint = diagnosticsText = profileLabel = guidedInstruction = null;
             targetCue = onboardCue = null;
             pointButtons = null;
             missionGoal = missionReading = missionMessage = missionSignal = null;
@@ -184,33 +194,41 @@ namespace AeroTrain
                 Label("УСЛОВИЕ ЗАВЕРШЕНИЯ", 864, 459, 454, 28, 16, Accent, true);
                 Label(selected.completion, 864, 491, 454, 102, 21, Muted);
                 Action("Перейти на полигон", 864, 617, 460, OpenGround, true);
-                Action("Назад", 864, 682, 460, () => ShowMenu(false));
-                if (selected.selectableSupport)
+                Action("Назад", 864, 682, 460, briefingPath == TrainingPath.Practice ? () => ShowMenu(false) : () => ShowProgram(briefingPath));
+                if (selected.selectableSupport && briefingPath == TrainingPath.Practice)
                     Action(briefingControl ? "Режим контроля" : "Стандартный режим", 864, 735, 460, () =>
                     {
                         briefingControl = !briefingControl;
                         ShowMenu(true);
                     });
+                if (briefingPath != TrainingPath.Practice)
+                    Label($"{(briefingPath == TrainingPath.Control ? "Контроль" : "Программа")}  ·  Уровень {selected.level}",
+                        864, 735, 455, 42, 19, Accent);
                 if (EnvironmentProfile.Find(selected.environmentId) is { } weather)
                     Label($"{weather.title}  ·  {weather.timeOfDay}", 76, 790, 670, 42, 20, Accent);
                 return;
             }
 
-            Action("Начать обучение", 864, 147, 460, () => { briefingScenario = scenario; briefingControl = false; ShowMenu(true); }, true);
-            Action("Практические сценарии", 864, 222, 460, OpenScenarioCatalog);
-            Action("Учебные локации", 864, 297, 460, ShowLocations);
-            Action("Исследовательский режим", 864, 372, 460, ShowResearch);
-            Action("Результаты подготовки", 864, 447, 460, OpenHistory);
-            Action("Настройки", 864, 522, 460, ShowSettings);
+            Action("Программа подготовки", 864, 138, 460, () => ShowProgram(TrainingPath.Campaign), true);
+            Action("Свободная практика", 864, 207, 460, OpenScenarioCatalog);
+            Action("Контрольное обучение", 864, 276, 460, () => ShowProgram(TrainingPath.Control));
+            Action("Исследовательский режим", 864, 345, 460, ShowResearch);
+            Action("Результаты подготовки", 864, 414, 460, OpenHistory);
+            Action("Настройки", 864, 483, 460, ShowSettings);
             if (InputModeManager.Notice != null)
-                Label(InputModeManager.Notice, 864, 577, 458, 73, 20, Accent);
+                Label(InputModeManager.Notice, 864, 540, 458, 74, 20, Accent);
             Action("Выход", 864, 665, 460, Application.Quit);
+            Action("Начать обучение", 76, 787, 206, () => BeginBriefing(scenario, TrainingPath.Practice));
+            Action("Практические сценарии", 292, 787, 224, OpenScenarioCatalog);
+            Action("Учебные локации", 526, 787, 224, ShowLocations);
         }
 
         public void OpenGround()
         {
             pendingScenario = briefingScenario ?? scenario;
             pendingControl = briefingControl;
+            pendingPath = briefingPath;
+            pendingProfile = briefingPath == TrainingPath.Practice ? null : campaignProfile;
             pendingFreeLocation = null;
             pendingEnvironment = null;
             LaunchBriefing = true;
@@ -221,13 +239,17 @@ namespace AeroTrain
         public void ReturnToMenu()
         {
             if (session?.Phase is SessionPhase.Running or SessionPhase.Paused || keepReport) return;
+            returnProgram = session?.Path ?? TrainingPath.Practice;
             SceneManager.LoadScene(Menu);
         }
 
         public void ResetSession()
         {
             if (session.Phase is SessionPhase.Running or SessionPhase.Paused || keepReport) return;
-            session = new TrainingSession(scenario, InputModeManager.Active, controlMode: session.ControlMode, environment: activeEnvironment);
+            var attemptProfile = session.Path == TrainingPath.Practice ? null :
+                new CampaignProfile { profileId = session.ProfileId, runId = session.CampaignRun };
+            session = new TrainingSession(scenario, InputModeManager.Active, controlMode: session.ControlMode, environment: activeEnvironment,
+                path: session.Path, profile: attemptProfile, qaRun: session.IsQa);
             session.Prepare();
             pulseUntil = 0;
             aircraft?.Display(session, 0);
@@ -336,7 +358,7 @@ namespace AeroTrain
             if (report) Action("Новая сессия", 55, 795, 244, keepReport ? null : ResetSession, true);
             if (desktop != null && !active && !paused && !report)
                 Action("Осмотреть полигон", 844, 795, 268, LeaveStation);
-            Action("В меню", 1140, 795, 244, active || paused || keepReport ? null : ReturnToMenu);
+            Action(session.Path == TrainingPath.Practice ? "В меню" : "К программе", 1140, 795, 244, active || paused || keepReport ? null : ReturnToMenu);
             RefreshReadings();
         }
 
@@ -357,7 +379,7 @@ namespace AeroTrain
             try
             {
                 string category = session.IsQa ? "QA" : session.Scenario.HasObjectives ? "Training" : "Research";
-                SessionExport.Save(session, Path.Combine(Application.persistentDataPath, category), Application.version);
+                SessionExport.Save(session, Path.Combine(session.Path == TrainingPath.Practice ? Application.persistentDataPath : CampaignRoot, category), Application.version);
                 exportStatus = "JSON и CSV сохранены · " + category;
                 keepReport = false;
             }
@@ -387,6 +409,7 @@ namespace AeroTrain
             };
             bool warning = session.LowCharge && (session.Phase == SessionPhase.Running || session.Phase == SessionPhase.Paused);
             status.color = warning ? new Color(1, .71f, .32f) : Accent;
+            if (guidedInstruction != null) guidedInstruction.text = GuidedInstruction(session.GuidedStep);
             status.text = phase + (warning ? session.Acknowledged ? "\nНизкий заряд подтверждён" : "\nНизкий заряд аккумулятора" : session.Flight.Airborne ? session.Flight.Moving ? "\nБПЛА в движении" : "\nБПЛА в воздухе" : "\nБПЛА на площадке");
             if (acknowledge != null) acknowledge.interactable = warning && !session.Acknowledged;
             if (profileLabel != null) profileLabel.text = "РЕЖИМ НАГРУЗКИ  ·  " + ProfileLabel(session.SelectedLoad);

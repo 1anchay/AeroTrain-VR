@@ -18,6 +18,8 @@ namespace AeroTrain
             public string experimentId, scenarioId, applicationVersion, modelVersion, environment, phase;
             public int schema_version, difficulty_level, layout_variant;
             public long saved_utc_ticks;
+            public string location_id, training_path, program_version, profile_id, campaign_run;
+            public int program_level;
             public string scenarioTitle, configuration_version, environment_id, environment_version;
             public DifficultyProfile difficulty_vector, base_difficulty_vector, difficulty_weights;
             public double difficulty_index;
@@ -45,6 +47,9 @@ namespace AeroTrain
             var report = new Report
             {
                 experimentId = session.Id, scenarioId = scenario.scenarioId, applicationVersion = applicationVersion,
+                location_id = scenario.locationId, training_path = TrainingProgram.PathId(session.Path),
+                program_level = TrainingProgram.StageOf(scenario.scenarioId), program_version = TrainingProgram.Version,
+                profile_id = session.ProfileId, campaign_run = session.CampaignRun,
                 scenarioTitle = scenario.title, configuration_version = scenario.configurationVersion, layout_variant = session.LayoutVariant,
                 data_source = scenario.dataSource, difficulty_level = scenario.level, difficulty_vector = session.Difficulty, base_difficulty_vector = scenario.difficultyVector,
                 difficulty_weights = scenario.difficultyWeights, difficulty_index = session.DifficultyIndex,
@@ -71,11 +76,17 @@ namespace AeroTrain
             {
                 File.WriteAllText(Path.Combine(folder, "report.json"), JsonUtility.ToJson(report, true));
                 bool energy = report.schema_version >= 3;
-                var csv = new StringBuilder(CommonColumns).Append(energy ? EnergyColumns : "").Append('\n');
+                bool includeProgram = session.Path != TrainingPath.Practice && !session.IsQa;
+                var csv = new StringBuilder(CommonColumns).Append(energy ? EnergyColumns : "");
+                if (includeProgram) csv.Append(",program_level,training_path,program_version,location_id,environment_id");
+                csv.Append('\n');
                 foreach (var sample in report.samples)
                 {
                     AppendCommon(csv, report.experimentId, report.input_mode, report.session_type, report.schema_version, sample);
                     if (energy) AppendEnergy(csv, sample);
+                    if (includeProgram)
+                        csv.Append(',').Append(report.program_level).Append(',').Append(report.training_path).Append(',')
+                            .Append(report.program_version).Append(',').Append(report.location_id).Append(',').Append(report.environment_id);
                     csv.Append('\n');
                 }
                 File.WriteAllText(Path.Combine(folder, "telemetry.csv"), csv.ToString());

@@ -151,6 +151,9 @@ namespace AeroTrain
 
         static string EventLabel(string action) => action switch
         {
+            "guided_takeoff" => "Выполнен взлёт", "guided_translation" => "Выполнено смещение",
+            "guided_airborne_camera" => "Проверен бортовой кадр в воздухе", "guided_landed" => "Посадка на учебную площадку",
+            "guided_flight_complete" => "Практические этапы выполнены",
             "briefing" => "Брифинг открыт", "prepared" => "Подготовка", "airframe_inspected" => "БПЛА осмотрен",
             "started" => "Запуск", "paused" => "Пауза", "resumed" => "Продолжение",
             "low_charge" => "Низкий заряд", "warning_acknowledged" => "Предупреждение подтверждено",
@@ -172,7 +175,7 @@ namespace AeroTrain
 
         static string ObjectiveName(string trigger) => trigger switch
         {
-            "BriefingAnswer" => "вопрос брифинга", "InspectAircraft" => "осмотр БПЛА",
+            "AssessEnvironment" => "условия среды", "BriefingAnswer" => "вопрос брифинга", "InspectAircraft" => "осмотр БПЛА",
             "CheckTelemetry" => "проверка телеметрии", "ObserveTarget" => "проверка бортового кадра",
             "SubmitChecklist" => "контрольный список", "ExplainForecast" => "условие прогноза",
             "AcknowledgeWarning" => "подтверждение предупреждения", "SafeFinish" => "завершение на площадке",

@@ -4,6 +4,8 @@ using System.Linq;
 using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.Profiling;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.SceneManagement;
 
 namespace AeroTrain
@@ -14,7 +16,9 @@ namespace AeroTrain
         ProfilerRecorder draws, gc;
         float smoothed;
         double cpu, gpu, startedAt;
-        bool benchmark;
+        bool benchmark, probeInput;
+        int keyboardEvents, pointerEvents;
+        float nextInputSample;
         string benchmarkFile = "desktop-baseline.json";
         double seconds, totalCpu, totalGpu, totalDraws, totalGc;
         int frames, cpuFrames, gpuFrames, drawFrames, gcFrames;
@@ -28,6 +32,8 @@ namespace AeroTrain
             gc = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "GC Allocated In Frame");
             benchmark = Environment.GetCommandLineArgs().Contains("--benchmark") || TrainingInterface.BenchmarkPractice;
             startedAt = Time.realtimeSinceStartupAsDouble;
+            probeInput = InputModeManager.QaRequested && Environment.GetCommandLineArgs().Contains("--probe-input");
+            if (probeInput) InputSystem.onEvent += CountInput;
         }
 
         public void BeginFlightMeasurement()
@@ -41,10 +47,27 @@ namespace AeroTrain
             frames = cpuFrames = gpuFrames = drawFrames = gcFrames = 0;
         }
 
-        void OnDisable() { draws.Dispose(); gc.Dispose(); }
+        void OnDisable()
+        {
+            if (probeInput) InputSystem.onEvent -= CountInput;
+            draws.Dispose();
+            gc.Dispose();
+        }
+
+        void CountInput(InputEventPtr input, InputDevice device)
+        {
+            if (!input.IsA<StateEvent>() && !input.IsA<DeltaStateEvent>()) return;
+            if (device is Keyboard) keyboardEvents++;
+            else if (device is Mouse) pointerEvents++;
+        }
 
         void Update()
         {
+            if (probeInput && Time.unscaledTime >= nextInputSample)
+            {
+                nextInputSample = Time.unscaledTime + 3;
+                Debug.Log($"QA INPUT focus={Application.isFocused} cursor={Cursor.lockState} keyboard={keyboardEvents} pointer={pointerEvents}");
+            }
             smoothed = smoothed == 0 ? Time.unscaledDeltaTime : Mathf.Lerp(smoothed, Time.unscaledDeltaTime, .075f);
             FrameTimingManager.CaptureFrameTimings();
             if (FrameTimingManager.GetLatestTimings(1, timings) > 0)

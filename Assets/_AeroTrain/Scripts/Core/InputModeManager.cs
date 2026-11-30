@@ -14,7 +14,8 @@ namespace AeroTrain
         public static OperatorMode Active { get; private set; }
         public static bool Resolved { get; private set; }
         public static string Notice { get; private set; }
-        public static bool IsQa => Application.isEditor || HasArgument("--qa");
+        public static bool IsQa => Application.isEditor || QaRequested;
+        public static bool QaRequested => HasArgument("--qa");
         public static bool IsDisplayRunning => Manager?.activeLoader?.GetLoadedSubsystem<XRDisplaySubsystem>()?.running == true;
         static XRManagerSettings Manager => XRGeneralSettings.Instance?.Manager;
         static bool HasArgument(string value) => Environment.GetCommandLineArgs().Contains(value);

@@ -1,0 +1,109 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1af5ed22b4a842c4aa7dbbcb09e2ec71, type: 3}
+  m_Name: OperatorReadiness
+  m_EditorClassIdentifier: AeroTrain.Runtime::AeroTrain.ScenarioDefinition
+  scenarioId: operator-readiness
+  locationId: industrial-logistics
+  level: 6
+  title: "Комплексная проверка готовности оператора"
+  description: "Проведите учебную инспекцию погрузочного двора в сумерках и обработайте технический сигнал."
+  objective: "Сопоставьте наблюдения с телеметрией, обработайте предупреждение и объясните прогноз."
+  completion: "Завершите только на виртуальной площадке после обработки сигналов. Все цели обязательны."
+  dataSource: synthetic_training
+  configurationVersion: 1.0
+  environmentId: evening-dusk
+  environment: "IndustrialLogistics, вечерние сумерки"
+  controlSupport: 1
+  requiredBriefing: 1
+  environmentQuestion: "Как проверить ориентацию при ухудшенном освещении?"
+  environmentCorrect: "Сверить объект и ориентир в кадре"
+  environmentIncorrect: "Учитывать только номер метки"
+  briefingQuestion: "Что завершает осмотр погрузочного двора?"
+  correctAnswer: "Наблюдения и проверка питания"
+  incorrectAnswer: "Только открытие бортовой камеры"
+  checklistQuestion: "Какое оборудование работает у перрона?"
+  checklistCorrect: "Погрузчик у склада"
+  checklistIncorrect: "Аппарат на стартовой площадке"
+  hint: "Проверьте текущую цель и журнал. Сигналы обрабатываются до завершения занятия."
+  instructor:
+  - action: mission_signal
+    training: "Обработайте сигнал перед сменой нагрузки."
+    control: "Технический сигнал зарегистрирован."
+  - action: mission_load
+    training: "Сравните мощность и прогноз после смены нагрузки."
+    control: "Нагрузка изменена."
+  - action: mission_answer_wrong
+    training: "Сверьте показания с условием и повторите."
+    control: "Ответ не засчитан. Можно повторить."
+  battery: 1
+  interactiveFlight: 1
+  initialProfile: 2
+  initialCharge: 30
+  ambientCelsius: 20
+  lowChargeThreshold: 20
+  maximumSimulationSeconds: 210
+  minimumObservationSeconds: 1
+  padHalfWidth: 1
+  energy: {capacityWh: 2.4, emptyVolts: 12.8, fullVolts: 16.8, thermalTimeSeconds: 75, thermalGainCelsiusPerWatt: 0.085}
+  difficultyWeights: {reaction: 0.1666666666667, concurrentTasks: 0.1666666666667, unpredictability: 0.1666666666667, disturbances: 0.1666666666667, errorConsequences: 0.1666666666667, supportDemand: 0.1666666666667}
+  difficultyVector: {reaction: 0.41, concurrentTasks: 0.76, unpredictability: 0.38, disturbances: 0.48, errorConsequences: 0.55, supportDemand: 0.78}
+  assessmentWeights:
+  - 1
+  - 1
+  - 1
+  - 1
+  - 1
+  - 1
+  missionPoints:
+  - trigger: 8
+    sceneObject: "Учебный контейнер"
+    observation: "Контейнер зарегистрирован."
+    alternateOffset: {x: 0, y: 0, z: 0}
+  - trigger: 9
+    sceneObject: "Погрузчик у перрона"
+    observation: "Погрузчик зарегистрирован."
+    alternateOffset: {x: 0, y: 0, z: 0}
+  objectives:
+  - trigger: 1
+    criterion: 0
+    label: "Осмотреть виртуальный аппарат"
+  - trigger: 12
+    criterion: 0
+    label: "Интерпретировать условия среды"
+  - trigger: 0
+    criterion: 0
+    label: "Подтвердить понимание задания"
+  - trigger: 8
+    criterion: 1
+    label: "Осмотреть контейнер"
+  - trigger: 9
+    criterion: 1
+    label: "Осмотреть погрузчик"
+  - trigger: 4
+    criterion: 1
+    label: "Записать наблюдение по перрону"
+  - trigger: 2
+    criterion: 2
+    label: "Интерпретировать показатель телеметрии"
+  - trigger: 6
+    criterion: 3
+    label: "Обработать предупреждение"
+  - trigger: 11
+    criterion: 2
+    label: "Снизить модельную нагрузку"
+  - trigger: 5
+    criterion: 2
+    label: "Объяснить ограничение прогноза"
+  - trigger: 7
+    criterion: 5
+    label: "Безопасно завершить на площадке"

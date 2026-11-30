@@ -31,17 +31,22 @@ namespace AeroTrain
         long tick;
         int loadsSeen;
         bool warned, acknowledged, inspected, contact;
+        bool airborneObserved, translated, cameraObserved, landed;
         FlightInput lastInput;
         LoadProfile lastLoad;
         public ScenarioProgress Progress { get; }
         public ScenarioResult Result { get; private set; }
         public FlightState PreviousFlight { get; private set; }
 
-        public TrainingSession(ScenarioDefinition scenario, OperatorMode mode = OperatorMode.Desktop, float? qaCharge = null, bool controlMode = false, EnvironmentProfile environment = null)
+        public TrainingSession(ScenarioDefinition scenario, OperatorMode mode = OperatorMode.Desktop, float? qaCharge = null, bool controlMode = false, EnvironmentProfile environment = null,
+            TrainingPath path = TrainingPath.Practice, CampaignProfile profile = null, bool qaRun = false)
         {
             Scenario = scenario ?? throw new ArgumentNullException(nameof(scenario));
             if (scenario.HasObjectives) Progress = new ScenarioProgress(scenario.objectives, scenario.assessmentWeights, scenario.IsMission);
-            ControlMode = scenario.controlSupport || (scenario.selectableSupport && controlMode);
+            Path = path;
+            ProfileId = profile?.profileId;
+            CampaignRun = profile?.runId;
+            ControlMode = scenario.controlSupport || (scenario.selectableSupport && (controlMode || path == TrainingPath.Control));
             var difficulty = scenario.difficultyVector;
             if (scenario.selectableSupport && ControlMode) difficulty.supportDemand = scenario.controlSupportDemand;
             Difficulty = difficulty;
@@ -49,7 +54,7 @@ namespace AeroTrain
             EnvironmentId = environment != null ? environment.id : scenario.environmentId;
             EnvironmentVersion = environment != null ? environment.version : "1.0";
             Mode = mode;
-            IsQa = qaCharge.HasValue;
+            IsQa = qaCharge.HasValue || qaRun;
             InitialCharge = qaCharge ?? scenario.initialCharge;
             EnergyParameters.Check(scenario.maximumSimulationSeconds, 1, 3600, nameof(scenario.maximumSimulationSeconds));
             Parameters = scenario.energy;
@@ -93,6 +98,14 @@ namespace AeroTrain
         public bool Acknowledged => acknowledged;
         public bool Inspected => inspected;
         public bool ControlMode { get; }
+        public TrainingPath Path { get; }
+        public string ProfileId { get; }
+        public string CampaignRun { get; }
+        public bool GuidedFlight => Path == TrainingPath.Campaign && Scenario.scenarioId == TrainingProgram.FlightLesson;
+        public int GuidedStep => !Inspected ? 0 : !airborneObserved ? 1 : !translated ? 2 : !cameraObserved ? 3 :
+            !landed ? 4 : CountLoads() < Scenario.requiredLoadProfiles ? 5 : !Acknowledged ? 6 : 7;
+        public bool ReadyToStart => !Scenario.requiredBriefing || Inspected &&
+            Progress.Met(ObjectiveTrigger.AssessEnvironment) && Progress.Met(ObjectiveTrigger.BriefingAnswer);
         public DifficultyProfile Difficulty { get; }
         public double DifficultyIndex { get; }
         public string EnvironmentId { get; }
@@ -174,7 +187,7 @@ namespace AeroTrain
 
         public void StartOrResume()
         {
-            if (Phase != SessionPhase.Preparation && Phase != SessionPhase.Paused) return;
+            if (Phase != SessionPhase.Preparation && Phase != SessionPhase.Paused || !ReadyToStart) return;
             Record(Phase == SessionPhase.Preparation ? "started" : "resumed");
             Phase = SessionPhase.Running;
             if (samples.Count == 0)
@@ -213,6 +226,7 @@ namespace AeroTrain
                         Record("boundary_contact");
                     }
                     contact = next.boundaryContact;
+                    if (GuidedFlight) RecordGuidedFlight(next);
                 }
                 double load = SyntheticLoad.Power(SelectedLoad, tick * step);
                 if (HasFlight && Flight.Airborne)
@@ -224,6 +238,26 @@ namespace AeroTrain
                 if (tick % 50 == 0) samples.Add(Reading);
                 if (Reading.chargePercent <= 1e-9) Finish("battery_depleted");
                 else if (tick * step >= Scenario.maximumSimulationSeconds) Finish("time_limit");
+            }
+        }
+
+        void RecordGuidedFlight(FlightState state)
+        {
+            if (!airborneObserved && state.y >= .25)
+            {
+                airborneObserved = true;
+                Record("guided_takeoff");
+            }
+            if (state.Airborne && airborneObserved && !translated && Math.Abs(state.x) + Math.Abs(state.z) >= .35)
+            {
+                translated = true;
+                Record("guided_translation");
+            }
+            if (!landed && translated && cameraObserved && !state.Airborne &&
+                Math.Abs(state.x) <= Scenario.padHalfWidth && Math.Abs(state.z) <= Scenario.padHalfWidth)
+            {
+                landed = true;
+                Record("guided_landed");
             }
         }
 
@@ -259,7 +293,14 @@ namespace AeroTrain
         public void RecordCameraView()
         {
             if (Phase == SessionPhase.Preparation || Phase == SessionPhase.Running || Phase == SessionPhase.Paused)
+            {
                 Record("onboard_camera_viewed");
+                if (GuidedFlight && Flight.Airborne && !cameraObserved)
+                {
+                    cameraObserved = true;
+                    Record("guided_airborne_camera");
+                }
+            }
         }
 
         public void Finish(string reason = "operator_finished")
@@ -277,6 +318,9 @@ namespace AeroTrain
             if (Scenario.IsMission)
                 foreach (var goal in Scenario.objectives)
                     if (!Progress.Met(goal.trigger)) Record("objective_skipped_" + goal.trigger);
+            if (GuidedFlight && reason == "operator_finished" && GuidedStep == 7 && !Flight.Airborne &&
+                Math.Abs(Flight.x) <= Scenario.padHalfWidth && Math.Abs(Flight.z) <= Scenario.padHalfWidth)
+                Record("guided_flight_complete");
             Result = Progress?.Evaluate();
             Phase = SessionPhase.Finished;
             CompletionReason = reason;
@@ -297,7 +341,7 @@ namespace AeroTrain
             bool active = Phase == SessionPhase.Running || Phase == SessionPhase.Paused;
             bool available = trigger switch
             {
-                ObjectiveTrigger.BriefingAnswer => Phase == SessionPhase.Preparation,
+                ObjectiveTrigger.BriefingAnswer or ObjectiveTrigger.AssessEnvironment => Phase == SessionPhase.Preparation,
                 ObjectiveTrigger.CheckTelemetry => active && Reading.seconds >= Scenario.minimumObservationSeconds,
                 ObjectiveTrigger.ExplainForecast => Phase == SessionPhase.Running && Reading.watts > 0 && Reading.remainingWh > 0,
                 ObjectiveTrigger.SubmitChecklist => active && (!Progress.Matches(ObjectiveTrigger.ObserveTarget) || Progress.Met(ObjectiveTrigger.ObserveTarget)),

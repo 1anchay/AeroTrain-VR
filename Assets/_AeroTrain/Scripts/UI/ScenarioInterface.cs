@@ -37,8 +37,8 @@ namespace AeroTrain
         {
             NewPage();
             Plate(0, 0, 1440, 900, Ink);
-            Label("Каталог учебных заданий", 65, 50, 1310, 82, 56, Color.white, true);
-            var scenarios = catalogLocation == null ? catalog.Scenarios : catalog.Scenarios.Where(d => d.locationId == catalogLocation.locationId).ToArray();
+            Label("Свободная практика", 65, 50, 1310, 82, 56, Color.white, true);
+            var scenarios = catalog.Scenarios.Where(d => catalogLocation == null || d.locationId == catalogLocation.locationId).ToArray();
             for (int i = 0; i < ScenarioCatalog.Levels.Length; i++)
             {
                 int level = i;
@@ -73,14 +73,16 @@ namespace AeroTrain
                     475, 525, 450, 34, 17, Muted);
                 Label(latest == null ? "Предыдущий результат  ·  нет занятий" : "Предыдущий результат  ·  " + HistoryResult(latest),
                     475, 583, 870, 37, 19, Color.white);
-                bool available = ScenarioHistory.IsAvailable(selection, history);
-                string access = available ? "Доступно" : "Требуется выполнить: " +
+                bool available = selection.scenarioId != TrainingProgram.Exam && ScenarioHistory.IsAvailable(selection, history);
+                string access = selection.scenarioId == TrainingProgram.Exam ? "Доступ через программу подготовки" :
+                    available ? "Доступно" : "Требуется выполнить: " +
                     catalog.Scenarios.First(d => d.scenarioId == selection.prerequisite).title;
                 Label(access + (selection.HasObjectives ? "   ·   Подсказки учитываются в отчёте" : ""),
                     475, 620, 870, 34, 20, Muted);
-                Action("Открыть брифинг", 475, 669, 380, available ? () => { briefingScenario = selection; briefingControl = false; ShowMenu(true); } : null, available);
+                Action("Открыть брифинг", 475, 669, 380, available ? () => { BeginBriefing(selection, TrainingPath.Practice); } : null, available);
             }
             Action("В меню", 65, 795, 350, () => ShowMenu(false));
+            Action("Учебные локации", 445, 795, 350, ShowLocations);
         }
 
         static bool Passed(SessionExport.Report report) => report.schema_version >= 4
@@ -99,7 +101,8 @@ namespace AeroTrain
             Label(steps, 310, 203, 820, 151, 25, Color.white).alignment = TextAnchor.UpperLeft;
             bool ready = session.Phase == SessionPhase.Preparation;
             bool active = session.Phase is SessionPhase.Running or SessionPhase.Paused;
-            bool Pending(ObjectiveTrigger trigger) => session.Progress.Matches(trigger) && !session.Progress.Met(trigger);
+            bool Pending(ObjectiveTrigger trigger) => session.Progress.Matches(trigger) && !session.Progress.Met(trigger) &&
+                (!scenario.IsMission || session.CurrentObjective == trigger);
             if (ready && Pending(ObjectiveTrigger.BriefingAnswer))
                 ObjectiveQuestion(ObjectiveTrigger.BriefingAnswer, scenario.briefingQuestion, scenario.correctAnswer, scenario.incorrectAnswer);
             else if (active && Pending(ObjectiveTrigger.CheckTelemetry))
@@ -189,11 +192,12 @@ namespace AeroTrain
             if (scenario.IsMission)
             {
                 Label("Цели задания", 84, 199, 692, 47, 30, Color.white, true);
+                int rowHeight = Math.Min(67, 456 / result.objectives.Length);
                 for (int i = 0; i < result.objectives.Length; i++)
                 {
                     var goal = result.objectives[i];
                     Label((goal.corrected ? "Исправлено   ·   " : goal.completed ? "Выполнено   ·   " : "Пропущено   ·   ") + goal.label,
-                        85, 253 + 67 * i, 690, 57, 20, goal.completed ? Color.white : WarningColor);
+                        85, 248 + rowHeight * i, 690, rowHeight, rowHeight < 55 ? 17 : 20, goal.completed ? Color.white : WarningColor);
                 }
             }
             else Label("Критерии оценки", 84, 199, 692, 47, 30, Color.white, true);
@@ -223,7 +227,7 @@ namespace AeroTrain
             Action("Журнал действий", 65, 810, 287, () => ShowScenarioJournal(session.Events, ShowObjectiveReport));
             Action("Повторить сохранение", 366, 810, 317, () => { Save(); ShowStation(); });
             Action("Новая сессия", 697, 810, 326, keepReport ? null : ResetSession);
-            Action("В меню", 1037, 810, 340, keepReport ? null : ReturnToMenu, true);
+            Action(session.Path == TrainingPath.Practice ? "В меню" : "К программе", 1037, 810, 340, keepReport ? null : ReturnToMenu, true);
         }
 
         static string CriterionExplanation(int index, int possible) => possible == 0 ? "Критерий не применяется в этом упражнении." : index switch

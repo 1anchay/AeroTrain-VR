@@ -2,6 +2,12 @@ using UnityEngine;
 
 namespace AeroTrain
 {
+    [System.Serializable]
+    public struct InstructorLine
+    {
+        public string action, training, control;
+    }
+
     [CreateAssetMenu(menuName = "AeroTrain/Учебный сценарий")]
     public sealed class ScenarioDefinition : ScriptableObject
     {
@@ -19,6 +25,9 @@ namespace AeroTrain
         [TextArea] public string hint;
         public MissionPoint[] missionPoints;
         public bool alternateLayout, controlSupport, selectableSupport;
+        public bool requiredBriefing;
+        public string environmentQuestion, environmentCorrect, environmentIncorrect;
+        public InstructorLine[] instructor;
         [Range(0, 1)] public double controlSupportDemand;
         public string environmentId = EnvironmentProfile.Clear;
         public bool IsMission => missionPoints is { Length: > 0 };

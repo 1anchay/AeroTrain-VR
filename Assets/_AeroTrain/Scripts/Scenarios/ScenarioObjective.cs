@@ -3,7 +3,7 @@ using System.Linq;
 
 namespace AeroTrain
 {
-    public enum ObjectiveTrigger { BriefingAnswer, InspectAircraft, CheckTelemetry, ObserveTarget, SubmitChecklist, ExplainForecast, AcknowledgeWarning, SafeFinish, InspectionA, InspectionB, InspectionC, ReduceLoad }
+    public enum ObjectiveTrigger { BriefingAnswer, InspectAircraft, CheckTelemetry, ObserveTarget, SubmitChecklist, ExplainForecast, AcknowledgeWarning, SafeFinish, InspectionA, InspectionB, InspectionC, ReduceLoad, AssessEnvironment }
     public enum AssessmentCriterion { Understanding, Checklist, Telemetry, Warnings, Independence, Safety }
 
     [Serializable]

@@ -89,6 +89,15 @@ namespace AeroTrain
                     });
             }
 
+            if (ready && session.CurrentObjective == ObjectiveTrigger.AssessEnvironment)
+                Action("Проверить условия", 1080, 170, 328, () => ShowMissionQuestion(ObjectiveTrigger.AssessEnvironment,
+                    scenario.environmentQuestion, scenario.environmentCorrect, scenario.environmentIncorrect), true);
+            if (ready && session.CurrentObjective == ObjectiveTrigger.BriefingAnswer)
+                Action("Проверить задание", 1080, 170, 328, () => ShowMissionQuestion(ObjectiveTrigger.BriefingAnswer,
+                    scenario.briefingQuestion, scenario.correctAnswer, scenario.incorrectAnswer), true);
+            if (running && session.CurrentObjective == ObjectiveTrigger.CheckTelemetry)
+                Action("Интерпретировать телеметрию", 1080, 170, 328, () => ShowMissionQuestion(ObjectiveTrigger.CheckTelemetry,
+                    "Какой показатель сообщает долю оставшегося заряда?", "Заряд, %", "Напряжение, В"), true);
             if (running && session.CurrentObjective == ObjectiveTrigger.SubmitChecklist)
                 Action("Контрольный список", 1080, 170, 328, ShowObjectiveChecklist, true);
 
@@ -96,14 +105,14 @@ namespace AeroTrain
                 Action("Подтвердить сигнал", 1091, 169, 317, session.Warnings > 0 ? () =>
                 {
                     session.Acknowledge();
-                    MissionFeedback(session.ControlMode ? "Предупреждение зарегистрировано." : "Предупреждение зарегистрировано. Снизьте модельную нагрузку.");
+                    MissionFeedback(InstructorText("mission_signal", "Предупреждение зарегистрировано. Снизьте модельную нагрузку.", "Предупреждение зарегистрировано."));
                 } : null, session.Warnings > 0);
 
             if (running && session.CurrentObjective == ObjectiveTrigger.ReduceLoad)
                 Action("Снизить нагрузку", 1091, 169, 317, () =>
                 {
                     session.ReduceMissionLoad();
-                    MissionFeedback(session.ControlMode ? "Профиль изменён." : "Профиль изменён. Сравните мощность и обновившийся прогноз.");
+                    MissionFeedback(InstructorText("mission_load", "Профиль изменён. Сравните мощность и обновившийся прогноз.", "Профиль изменён."));
                 }, true);
 
             if (running && session.CurrentObjective == ObjectiveTrigger.ExplainForecast)
@@ -120,13 +129,13 @@ namespace AeroTrain
             if (ready)
             {
                 Action(session.Inspected ? "Аппарат осмотрен" : "Осмотреть БПЛА", 54, 801, 244, Inspect);
-                Action("Начать задание", 310, 801, 244, session.Inspected ? () =>
+                Action("Начать задание", 310, 801, 216, session.Inspected && session.ReadyToStart ? () =>
                 {
                     SetInspectionView(false);
                     session.StartOrResume();
                     ToggleFeed();
                 } : null, true);
-                Action("В меню", 1152, 801, 235, ReturnToMenu);
+                Action(session.Path == TrainingPath.Practice ? "В меню" : "К программе", 1152, 801, 235, ReturnToMenu);
             }
             else
             {
@@ -136,13 +145,45 @@ namespace AeroTrain
                 Action("Завершить", 1121, 801, 265, Complete, true);
             }
             Action("Подсказка", 532, 801, 211, ShowMissionHint);
-            if (activeEnvironment != null)
+            if (activeEnvironment != null || scenario.requiredBriefing)
             {
                 Action("Телеметрия", 758, 801, 234, ShowTelemetryOverlay);
-                Plate(32, 140, 379, 37, Ink);
-                Label($"{activeEnvironment.title}  ·  Видимость {activeEnvironment.visualRange:F0} м", 53, 140, 350, 37, 18, Color.white);
+                if (activeEnvironment != null)
+                {
+                    Plate(32, 140, 379, 37, Ink);
+                    Label($"{activeEnvironment.title}  ·  Видимость {activeEnvironment.visualRange:F0} м", 53, 140, 350, 37, 18, Color.white);
+                }
             }
             RefreshMissionHud();
+        }
+
+        string InstructorText(string action, string training, string control)
+        {
+            var message = scenario.instructor?.FirstOrDefault(line => line.action == action);
+            string configured = session.ControlMode ? message?.control : message?.training;
+            return string.IsNullOrWhiteSpace(configured) ? session.ControlMode ? control : training : configured;
+        }
+
+        void ShowMissionQuestion(ObjectiveTrigger trigger, string question, string correct, string incorrect)
+        {
+            Overlay("Проверка", question);
+            if (trigger == ObjectiveTrigger.CheckTelemetry && session.HasFlight)
+                Label(FlightReadout(session.Reading), 465, 326, 510, 164, 17, Color.white);
+            Action(correct, 465, 507, 510, () => Answer(true));
+            Action(incorrect, 465, 565, 510, () => Answer(false));
+            Action("К панели станции", 465, 623, 510, CloseOverlay);
+
+            void Answer(bool evidence)
+            {
+                session.SubmitObjective(trigger, evidence);
+                if (session.Progress.Met(trigger)) MissionFeedback("Ответ зарегистрирован.");
+                else
+                {
+                    worldAudio?.Reject();
+                    instructorMessage = InstructorText("mission_answer_wrong", "Сверьте условия и повторите.", "Ответ не засчитан.");
+                    ShowStation();
+                }
+            }
         }
 
         void ExplainMissionForecast(bool correct)
@@ -153,7 +194,7 @@ namespace AeroTrain
             else
             {
                 worldAudio?.Reject();
-                instructorMessage = session.ControlMode ? "Ответ не засчитан." : "Прогноз пересчитывается при смене нагрузки. Сравните показания и повторите.";
+                instructorMessage = InstructorText("mission_answer_wrong", "Прогноз пересчитывается при смене нагрузки. Сравните показания и повторите.", "Ответ не засчитан.");
                 RefreshMissionHud();
             }
         }
