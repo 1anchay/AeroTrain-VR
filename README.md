@@ -4,7 +4,7 @@
 
 ## Запуск
 
-Запустите локальную сборку `Builds/Phase08/AeroTrainVR.exe --desktop` или откройте `Assets/_AeroTrain/Scenes/MainMenu.unity` в Unity 6000.4.1f1 и нажмите **Play**. Аргументы `--vr` и `--choose` запрашивают OpenXR и экран выбора режима.
+Запустите локальную сборку `Builds/Phase09/AeroTrainVR.exe --desktop` или откройте `Assets/_AeroTrain/Scenes/MainMenu.unity` в Unity 6000.4.1f1 и нажмите **Play**. Аргументы `--vr` и `--choose` запрашивают OpenXR и экран выбора режима.
 
 - **Программа подготовки** — вводное занятие, шесть уровней и комплексная проверка операторских навыков.
 - **Свободная практика** — самостоятельный запуск тренировочных упражнений и осмотр локаций без зачёта в программу.
@@ -23,3 +23,13 @@
 [Игровые кадры Phase 07](docs/screenshots/phase-07/) · [Замеры Windows](docs/PERFORMANCE.md) · [Источники моделей и звука](THIRD_PARTY_ASSETS.md)
 
 [Программа и условия открытия](docs/TRAINING_PROGRAM.md) · [Кадры Phase 08](docs/screenshots/phase-08/)
+
+## Адаптивная подготовка
+
+Панель обучаемого показывает историю, карту десяти навыков, рекомендации и сравнение сопоставимых попыток. Инструктор опирается на локальные события и объясняет, какие цели выполнены, пропущены или исправлены. Модели движения и энергии воспроизводятся по сохранённым командам. Правила, пороги и оценки относятся к учебной симуляции.
+
+[Адаптивные правила](docs/ADAPTIVE_LEARNING.md) · [Модель навыков](docs/SKILL_MODEL.md) · [Инструктор](docs/INSTRUCTOR_SYSTEM.md) · [Аппаратные проверки](docs/HARDWARE_VALIDATION.md)
+
+[Панель обучаемого](docs/screenshots/phase-09/Operator-Dashboard.png) · [Карта навыков](docs/screenshots/phase-09/Skill-Profile.png) · [Разбор](docs/screenshots/phase-09/Instructor-Feedback.png)
+
+Физическая клавиатура и гарнитура OpenXR ожидают отдельного прогона. Desktop-маршрут проверен автоматизированно.
