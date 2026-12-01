@@ -48,7 +48,7 @@ namespace AeroTrain
             return 100 * (policy.equalAttempts ? groups.Average(g => g.Average(Value)) : evidence.Average(Value));
         }
 
-        public static SensitivityResult Scan(string id, IReadOnlyList<AdaptiveLearning.Evidence> evidence, bool critical)
+        public static SensitivityResult Scan(string id, IReadOnlyList<AdaptiveLearning.Evidence> evidence, bool critical, int? independentLessons = null)
         {
             var baseline = SensitivityPolicy.Baseline;
             var baselineScore = Evaluate(evidence, baseline);
@@ -69,7 +69,7 @@ namespace AeroTrain
             {
                 var policy = new SensitivityPolicy { corrected = corrected, observations = observations, attempts = attempts,
                     lower = lower, upper = upper, equalAttempts = equal };
-                double? value = Evaluate(evidence, policy);
+                double? value = independentLessons.HasValue && independentLessons < attempts ? null : Evaluate(evidence, policy);
                 summary.configurations++;
                 if (Category(value, critical, policy) != baselineCategory) summary.changed++;
                 if (value.HasValue) scores.Add(value.Value);

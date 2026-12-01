@@ -16,7 +16,8 @@ namespace AeroTrain
         ExperimentCheckpoint experiment;
         string validationMessage;
         int validationTab, validationIndex;
-        static string BuildRevision => Resources.Load<TextAsset>("ResearchBuildRevision")?.text.Trim() ?? "unrecorded-editor";
+        static readonly Lazy<string> stampedRevision = new(() => Resources.Load<TextAsset>("ResearchBuildRevision")?.text.Trim() ?? "unrecorded-editor");
+        static string BuildRevision => stampedRevision.Value;
 
         void BenchmarkValidation()
         {
@@ -107,7 +108,8 @@ namespace AeroTrain
             Label("Независимые измерения  ·  NOT RUN\nЭксперимент с участниками  ·  NOT RUN\nГарнитура и физический ввод  ·  NOT RUN / Hardware required",
                 93, 506, 1170, 145, 24, WarningColor);
             Action("Сопоставить попытки", 934, 674, 366, () => { dashboardTab = 3; OpenDashboard(); });
-            Action("Сводка и экспорт", 678, 804, 376, () => { validationTab = 5; ShowValidation(); }, true);
+            Action("Сводка и экспорт", 678, 804, 328, () => { validationTab = 5; ShowValidation(); }, true);
+            Action("Контроль исследования", 1025, 804, 338, () => ShowControlCenter(0));
         }
 
         void DrawModelValidation()
@@ -196,7 +198,14 @@ namespace AeroTrain
             string planPath = Path.Combine(ValidationRoot, "Inbox", "verification.plan.json");
             var file = new FileInfo(planPath);
             if (!file.Exists || file.Length > 65536) throw new DatasetException("План отсутствует или превышает 64 КиБ.");
-            var plan = JsonUtility.FromJson<VerificationPlan>(File.ReadAllText(planPath));
+            var snapshot = TryProtocol();
+            string planText = ResearchArtifacts.ReadBounded(planPath);
+            var planDigest = ValidationDataset.Hash(new System.Text.UTF8Encoding(false).GetBytes(planText));
+            if (!ProtocolRegistry.AcceptsPlan(snapshot, planDigest))
+                throw new DatasetException("Требуется зафиксированный утверждённый протокол и совпадающий SHA-256 плана.");
+            if (calibrationDataset?.Manifest.data_class != "calibration" || verificationDataset?.Manifest.data_class != "validation")
+                throw new DatasetException("Нужны калибровочная и проверочная выборки measurements-2.");
+            var plan = JsonUtility.FromJson<VerificationPlan>(planText);
             var results = ResearchValidation.CompareIndependent(plan, verificationDataset, BuildRevision);
             validationResults ??= ResearchValidation.Run(BuildRevision);
             validationResults = validationResults.Where(r => !r.id.StartsWith("independent-", StringComparison.Ordinal))

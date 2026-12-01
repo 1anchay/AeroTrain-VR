@@ -13,6 +13,7 @@ namespace AeroTrain
         public double expected, actual, deviation, mae, rmse, bias, max_absolute_error;
         public int matched, excluded;
         public double[] residuals;
+        public double excluded_fraction, time_coverage;
     }
 
     [Serializable]
@@ -144,15 +145,22 @@ namespace AeroTrain
 
             var residuals = new List<double>();
             int i = 0;
+            double firstMatched = 0, lastMatched = 0;
             foreach (var point in b)
             {
                 if (a.Length == 0 || point.time < a[0].time || point.time > a[^1].time) continue;
                 while (i + 1 < a.Length && Math.Abs(a[i + 1].time - point.time) < Math.Abs(a[i].time - point.time)) i++;
                 if (i < a.Length && Math.Abs(a[i].time - point.time) <= timeTolerance)
+                {
+                    if (residuals.Count == 0) firstMatched = point.time;
+                    lastMatched = point.time;
                     residuals.Add(a[i++].value - point.value);
+                }
             }
             result.matched = residuals.Count;
             result.excluded = b.Length - result.matched;
+            result.excluded_fraction = b.Length == 0 ? 0 : (double)result.excluded / b.Length;
+            result.time_coverage = b.Length < 2 ? 0 : (lastMatched - firstMatched) / (b[^1].time - b[0].time);
             result.residuals = residuals.ToArray();
             if (residuals.Count < 2) { result.status = Insufficient; return result; }
             double scale = residuals.Max(Math.Abs);

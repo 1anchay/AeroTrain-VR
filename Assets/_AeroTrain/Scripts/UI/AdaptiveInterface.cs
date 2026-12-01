@@ -135,6 +135,8 @@ namespace AeroTrain
             Plate(790, 224, 573, 538, Surface);
             Label(SkillName(detail.Id), 815, 241, 510, 64, 28, Color.white, true);
             Label(detail.State + $"\nНаблюдений {detail.Items.Length}", 815, 313, 510, 70, 21, Accent);
+            var evidence = EvidenceReliability.Evaluate(detail, snapshot.Reports, summaryOnly: true);
+            Label($"{evidence.state} · занятий {evidence.lessons}", 815, 568, 510, 53, 17, Muted);
             var newest = detail.Items.FirstOrDefault();
             if (newest != null)
             {
@@ -148,7 +150,12 @@ namespace AeroTrain
                 Label(issues.Length > 0 ? string.Join("\n", issues) : newest.Fact, 815, 468, 510, 104, 20, Muted);
             }
             var recommended = snapshot.Recommendations.FirstOrDefault(r => r.Skill == detail.Id);
-            if (recommended != null) DrawRecommendationLaunch(recommended, progress, 815, 668, 518, "Закрепить навык");
+            if (recommended != null) DrawRecommendationLaunch(recommended, progress, 815, 698, 518, "Закрепить навык");
+            Action("Достаточность доказательств", 815, 630, 518, () =>
+            {
+                evidenceDetail = EvidenceReliability.Evaluate(detail, snapshot.Reports);
+                ShowControlCenter(2);
+            });
         }
 
         void DrawRecommendations(AdaptiveLearning.Snapshot snapshot, CampaignProgress progress)

@@ -42,10 +42,14 @@ namespace AeroTrain
 
         void Start()
         {
+            var startup = InputModeManager.QaRequested ? System.Diagnostics.Stopwatch.StartNew() : null;
             bool restore = InputModeManager.Restore();
+            double inputMs = startup?.Elapsed.TotalMilliseconds ?? 0;
             OperatorPreferences.Apply();
             workstation = FindAnyObjectByType<OperatorStation>();
             CreateCanvas();
+            if (startup != null)
+                Debug.Log($"QA STARTUP scene={gameObject.scene.name} input_ms={inputMs:F3} canvas_total_ms={startup.Elapsed.TotalMilliseconds:F3}");
             if (onboard == null)
             {
                 if (InputModeManager.QaRequested && Environment.GetCommandLineArgs().Contains("--benchmark-validation"))
@@ -83,7 +87,9 @@ namespace AeroTrain
             onboard.enabled = false;
             scenario = pendingScenario ?? scenario;
             pendingScenario = null;
+            double beforeLocation = startup?.Elapsed.TotalMilliseconds ?? 0;
             ApplyLocation();
+            double beforeSession = startup?.Elapsed.TotalMilliseconds ?? 0;
             session = new TrainingSession(scenario, InputModeManager.Active, controlMode: pendingControl, environment: activeEnvironment,
                 path: pendingPath, profile: pendingProfile, qaRun: InputModeManager.QaRequested,
                 recommendationRule: pendingRecommendation?.Rule, recommendationSources: pendingRecommendation?.Sources,
@@ -98,7 +104,10 @@ namespace AeroTrain
             BindMission();
             if (LaunchBriefing) session.Prepare();
             LaunchBriefing = false;
+            double beforeStation = startup?.Elapsed.TotalMilliseconds ?? 0;
             ShowStation();
+            if (startup != null)
+                Debug.Log($"QA STARTUP location_ms={beforeSession - beforeLocation:F3} session_setup_ms={beforeStation - beforeSession:F3} station_ms={startup.Elapsed.TotalMilliseconds - beforeStation:F3}");
             if (diagnostics != null)
                 diagnostics.LoadMilliseconds = requestedAt > 0 ? (Time.realtimeSinceStartupAsDouble - requestedAt) * 1000 : 0;
             requestedAt = 0;

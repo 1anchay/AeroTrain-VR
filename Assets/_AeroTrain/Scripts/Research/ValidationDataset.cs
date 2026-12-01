@@ -14,6 +14,8 @@ namespace AeroTrain
     {
         public string id, format_version, source, provenance, conditions, units, missing_policy, permission, purpose, sha256;
         public double frequency_hz;
+        public string equipment, uncertainty, data_class;
+        public string[] source_sessions;
         public bool synthetic;
     }
 
@@ -69,7 +71,7 @@ namespace AeroTrain
                 throw new DatasetException("Некорректный размер импорта.");
             var manifest = Parse<DatasetManifest>(manifestJson);
             bool sourceFlagPresent = System.Text.RegularExpressions.Regex.Matches(manifestJson, "\"synthetic\"\\s*:\\s*(true|false)(?=\\s*[,}])").Count == 1;
-            if (manifest == null || !sourceFlagPresent || manifest.format_version != Format || manifest.units != Units ||
+            if (manifest == null || !sourceFlagPresent || manifest.format_version is not (Format or "measurements-2") || manifest.units != Units ||
                 (!manifest.synthetic && string.Equals(manifest.source?.Trim(), "synthetic", StringComparison.OrdinalIgnoreCase)))
                 throw new DatasetException("Несовместимая версия или единицы измерения.");
             if (new[] { manifest.id, manifest.source, manifest.provenance, manifest.conditions,
@@ -78,6 +80,18 @@ namespace AeroTrain
                 !double.IsFinite(manifest.frequency_hz) || manifest.frequency_hz <= 0 ||
                 !string.Equals(manifest.sha256, Hash(payload), StringComparison.OrdinalIgnoreCase))
                 throw new DatasetException("Неполный манифест или несовпадающий SHA-256.");
+
+            if (manifest.format_version == "measurements-2" &&
+                (manifest.data_class is not ("synthetic" or "calibration" or "validation" or "experimental" or "qa") ||
+                 (manifest.data_class == "synthetic" && !manifest.synthetic) ||
+                 (manifest.synthetic && manifest.data_class is not ("synthetic" or "qa")) ||
+                 (manifest.data_class == "calibration" && manifest.purpose != "calibration") ||
+                 (manifest.data_class is "validation" or "experimental" && manifest.purpose != "verification") ||
+                 string.IsNullOrWhiteSpace(manifest.equipment) || string.IsNullOrWhiteSpace(manifest.uncertainty) ||
+                 manifest.source_sessions == null || manifest.source_sessions.Length == 0 ||
+                 manifest.source_sessions.Any(string.IsNullOrWhiteSpace) ||
+                 manifest.source_sessions.Distinct(StringComparer.OrdinalIgnoreCase).Count() != manifest.source_sessions.Length))
+                throw new DatasetException("Манифест measurements-2 требует класс, оборудование, неопределённость и уникальные исходные сессии.");
 
             string content = Decode(payload);
             ValidationObservation[] rows = extension.ToLowerInvariant() switch
@@ -160,6 +174,7 @@ namespace AeroTrain
         {
             if (calibration.Manifest.purpose != "calibration" || verification.Manifest.purpose != "verification" ||
                 string.Equals(calibration.Manifest.sha256, verification.Manifest.sha256, StringComparison.OrdinalIgnoreCase) ||
+                (calibration.Manifest.source_sessions ?? Array.Empty<string>()).Intersect(verification.Manifest.source_sessions ?? Array.Empty<string>(), StringComparer.OrdinalIgnoreCase).Any() ||
                 calibration.Observations.Select(r => r.id).Intersect(verification.Observations.Select(r => r.id), StringComparer.Ordinal).Any())
                 throw new DatasetException("Калибровочная и проверочная выборки должны быть независимыми.");
         }
