@@ -55,7 +55,7 @@ namespace AeroTrain
                     default: DrawReadiness(); break;
                 }
             }
-            catch (Exception e) when (e is IOException or ArgumentException or UnauthorizedAccessException)
+            catch (Exception e) when (e is IOException or InvalidDataException or ArgumentException or UnauthorizedAccessException)
             { Label(e.Message, 94, 400, 1200, 70, 23, WarningColor); }
         }
 
@@ -260,7 +260,8 @@ namespace AeroTrain
             {
                 var protocol = TryProtocol();
                 var packet = new EvidencePacket { revision = BuildRevision, protocol_digest = protocol?.Digest,
-                    protocol_status = protocol?.Status ?? "NOT RUN", blocked = ProtocolRegistry.Readiness(protocol, "desktop"),
+                    protocol_status = protocol?.Status ?? "NOT RUN",
+                    blocked = ProtocolRegistry.Readiness(protocol, InputModeManager.Active == OperatorMode.Vr ? "vr" : "desktop"),
                     numerical = validationResults ?? ResearchValidation.Run(BuildRevision), sensitivity = SkillSensitivity.Demonstration() };
                 string id = Guid.NewGuid().ToString("N");
                 ResearchArtifacts.Create(Path.Combine(ValidationRoot, "Exports"), "evidence-" + id + ".json", JsonUtility.ToJson(packet, true));
@@ -272,7 +273,7 @@ namespace AeroTrain
         {
             controlStatus = null;
             try { action(); }
-            catch (Exception e) when (e is IOException or ArgumentException or InvalidOperationException or UnauthorizedAccessException or DatasetException)
+            catch (Exception e) when (e is IOException or InvalidDataException or ArgumentException or InvalidOperationException or UnauthorizedAccessException or DatasetException)
             { controlStatus = "Отклонено · " + e.Message; }
             ShowControlCenter(section);
         }

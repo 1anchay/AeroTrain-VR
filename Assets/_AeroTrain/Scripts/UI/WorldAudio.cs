@@ -66,8 +66,9 @@ namespace AeroTrain
 
         AudioSource Loop(Transform parent, string name, float volume, bool spatial)
         {
+            if (parent == null) return null;
             var clip = Clip(name);
-            if (clip == null || parent == null) return null;
+            if (clip == null) return null;
             var emitter = new GameObject(name + " audio");
             emitter.transform.SetParent(parent, false);
             var source = emitter.AddComponent<AudioSource>();

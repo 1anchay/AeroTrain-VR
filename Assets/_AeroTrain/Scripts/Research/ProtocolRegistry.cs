@@ -65,7 +65,7 @@ namespace AeroTrain
             if (status == Approved && File.Exists(basePath + ".status"))
             {
                 status = ResearchArtifacts.ReadBounded(basePath + ".status");
-                if (status is not (Locked or Active or Completed or Archived)) throw new InvalidDataException("Недопустимое состояние.");
+                if (status != Locked) throw new InvalidDataException("Недопустимое состояние.");
             }
             else if (status == Review && File.Exists(basePath + ".archived")) status = Archived;
             return new ProtocolSnapshot(manifest, digest, status);

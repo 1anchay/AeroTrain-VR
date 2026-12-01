@@ -167,11 +167,11 @@ namespace AeroTrain
             if (verificationDataset == null)
             { Label("Проверочная выборка отсутствует · NOT RUN", 93, 570, 1190, 55, 24, WarningColor); return; }
             var data = verificationDataset.Manifest;
-            Label($"{data.id}  ·  {(data.synthetic ? "SYNTHETIC" : "Независимый источник")}  ·  Отсчётов {verificationDataset.Observations.Count}  ·  {data.frequency_hz:G} Гц\n" +
+            Label($"{data.id}  ·  {(data.data_class?.ToUpperInvariant() ?? (data.synthetic ? "SYNTHETIC" : "Источник measurements-1"))}  ·  Отсчётов {verificationDataset.Observations.Count}  ·  {data.frequency_hz:G} Гц\n" +
                 $"Калибровка: {calibrationDataset?.Observations.Count.ToString() ?? "нет"}  ·  {data.units}\nSHA-256 {data.sha256}",
                 93, 564, 1208, 112, 21, Color.white);
-            if (data.synthetic) Action("Рассчитать отклонения примера", 93, 678, 576, () => RunValidationAction(CompareDemo));
-            else Action("Сопоставить по утверждённому плану", 93, 678, 576, () => RunValidationAction(CompareLocal));
+            if (data.synthetic && data.data_class != "qa") Action("Рассчитать отклонения примера", 93, 678, 576, () => RunValidationAction(CompareDemo));
+            else if (data.data_class == "validation") Action("Сопоставить по утверждённому плану", 93, 678, 576, () => RunValidationAction(CompareLocal));
         }
 
         void ImportLocal()
@@ -199,8 +199,10 @@ namespace AeroTrain
             var file = new FileInfo(planPath);
             if (!file.Exists || file.Length > 65536) throw new DatasetException("План отсутствует или превышает 64 КиБ.");
             var snapshot = TryProtocol();
-            string planText = ResearchArtifacts.ReadBounded(planPath);
-            var planDigest = ValidationDataset.Hash(new System.Text.UTF8Encoding(false).GetBytes(planText));
+            byte[] planBytes = ResearchArtifacts.ReadBoundedBytes(planPath);
+            if (planBytes.Length > 65536) throw new DatasetException("План превышает 64 КиБ.");
+            string planText = new System.Text.UTF8Encoding(false, true).GetString(planBytes).TrimStart('\uFEFF');
+            var planDigest = ValidationDataset.Hash(planBytes);
             if (!ProtocolRegistry.AcceptsPlan(snapshot, planDigest))
                 throw new DatasetException("Требуется зафиксированный утверждённый протокол и совпадающий SHA-256 плана.");
             if (calibrationDataset?.Manifest.data_class != "calibration" || verificationDataset?.Manifest.data_class != "validation")
@@ -309,7 +311,7 @@ namespace AeroTrain
         void RunValidationAction(Action action)
         {
             try { action(); }
-            catch (Exception e) when (e is DatasetException or IOException or UnauthorizedAccessException or ArgumentException)
+            catch (Exception e) when (e is DatasetException or IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException)
             { validationMessage = "Операция отклонена · " + e.Message; }
             ShowValidation();
         }
