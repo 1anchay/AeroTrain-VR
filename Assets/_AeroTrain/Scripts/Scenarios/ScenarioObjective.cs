@@ -25,11 +25,13 @@ namespace AeroTrain
     [Serializable]
     public sealed class ScenarioResult
     {
-        public const string Version = "scenario-rubric-1", DetailedVersion = "scenario-rubric-2";
+        public const string Version = "scenario-rubric-1", DetailedVersion = "scenario-rubric-2", AdaptiveVersion = "scenario-rubric-3";
         public string methodology = Version;
         public bool completed;
         public int objectivesMet, objectivesTotal, hints, errors, criticalSafety, initialErrors, corrections;
         public double score;
+        public int firstPassGoals, sequenceErrors;
+        public double firstPassQuality, instructionalScore;
         public CriterionResult[] criteria;
         public ObjectiveOutcome[] objectives;
     }
@@ -39,15 +41,17 @@ namespace AeroTrain
         readonly ScenarioObjective[] objectives;
         readonly double[] weights;
         int evidence, failedFirst, corrected;
-        readonly bool detailed;
+        readonly bool detailed, adaptive;
+        int sequenceErrors;
         public int Hints { get; private set; }
         public int Errors { get; private set; }
         public int CriticalSafety { get; private set; }
 
-        public ScenarioProgress(ScenarioObjective[] objectives, double[] weights, bool detailed = false)
+        public ScenarioProgress(ScenarioObjective[] objectives, double[] weights, bool detailed = false, bool adaptive = false)
         {
             this.objectives = objectives.ToArray();
-            this.detailed = detailed;
+            this.detailed = detailed || adaptive;
+            this.adaptive = adaptive;
             if (weights == null || weights.Length != 6) throw new ArgumentException("Six assessment weights are required.", nameof(weights));
             this.weights = weights.ToArray();
             if (this.weights.Any(w => !double.IsFinite(w) || w < 0) || !double.IsFinite(this.weights.Sum()) || this.weights.Sum() <= 0)
@@ -75,10 +79,11 @@ namespace AeroTrain
             if (critical) CriticalSafety++;
         }
 
-        public void AttemptError(ObjectiveTrigger trigger)
+        public void AttemptError(ObjectiveTrigger trigger, bool sequence = false)
         {
             Error();
-            failedFirst |= 1 << (int)trigger;
+            if (sequence && adaptive) sequenceErrors++;
+            else failedFirst |= 1 << (int)trigger;
         }
 
         public ScenarioResult Evaluate()
@@ -86,7 +91,7 @@ namespace AeroTrain
             var result = new ScenarioResult
             {
                 objectivesMet = objectives.Count(o => Met(o.trigger)), objectivesTotal = objectives.Length,
-                methodology = detailed ? ScenarioResult.DetailedVersion : ScenarioResult.Version,
+                methodology = adaptive ? ScenarioResult.AdaptiveVersion : detailed ? ScenarioResult.DetailedVersion : ScenarioResult.Version,
                 hints = Hints, errors = Errors, criticalSafety = CriticalSafety, criteria = new CriterionResult[6],
                 objectives = objectives.Select(o =>
                 {
@@ -134,6 +139,15 @@ namespace AeroTrain
                 result.score += result.criteria[i].normalized * result.criteria[i].weight;
             }
             result.score *= 100;
+            if (adaptive)
+            {
+                result.sequenceErrors = sequenceErrors;
+                result.firstPassGoals = result.objectives.Count(o => o.completed && !o.initialError);
+                result.firstPassQuality = result.objectivesMet == 0 ? 0 : (double)result.firstPassGoals / result.objectivesMet;
+                double success = result.objectivesTotal == 0 ? 0 : (result.firstPassGoals +
+                    AdaptiveLearning.CorrectedCredit * result.corrections) / result.objectivesTotal;
+                result.instructionalScore = CriticalSafety > 0 ? 0 : 100 * (.8 * success + .2 * (Hints == 0 ? 1 : 0));
+            }
             result.completed = result.objectivesMet == result.objectivesTotal && CriticalSafety == 0;
             return result;
         }

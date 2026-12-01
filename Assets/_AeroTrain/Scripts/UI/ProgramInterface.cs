@@ -21,6 +21,8 @@ namespace AeroTrain
         void BeginBriefing(ScenarioDefinition definition, TrainingPath path)
         {
             briefingScenario = definition;
+            briefingWeather = null;
+            briefingRecommendation = null;
             briefingPath = path;
             briefingControl = path == TrainingPath.Control;
             ShowMenu(true);
@@ -61,7 +63,7 @@ namespace AeroTrain
                 $"Завершено этапов {progress.CompletedCount}/{TrainingProgram.Stages.Length}  ·  Попыток {progress.AttemptCount}",
                 65, 119, 830, 34, 22, Muted);
             if (progress.LastActivity > 0)
-                Label($"Последнее занятие {new DateTime(progress.LastActivity, DateTimeKind.Utc).ToLocalTime():g}", 925, 117, 445, 34, 19, Muted);
+                Label($"Активность {new DateTime(progress.LastActivity, DateTimeKind.Utc).ToLocalTime():d}", 675, 119, 223, 34, 19, Muted);
             for (int i = 0; i < TrainingProgram.Stages.Length; i++)
             {
                 int level = i;
@@ -106,6 +108,7 @@ namespace AeroTrain
             Label(status, 475, 698, 870, 47, 18, progress.IsOpen(active) ? Muted : WarningColor);
             if (!checking)
             {
+                Action("Рекомендуемые занятия", 910, 116, 465, () => { dashboardTab = 2; OpenDashboard(); });
                 Action("Начать заново", 325, 802, 224, ConfirmCampaignRestart);
                 string next = progress.NextExercise;
                 if (next != null)

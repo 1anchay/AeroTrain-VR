@@ -48,6 +48,11 @@ namespace AeroTrain
             CreateCanvas();
             if (onboard == null)
             {
+                if (InputModeManager.QaRequested && Environment.GetCommandLineArgs().Contains("--benchmark-adaptive"))
+                {
+                    BenchmarkAdaptive();
+                    return;
+                }
                 if (BenchmarkPractice)
                 {
                     briefingScenario = Environment.GetCommandLineArgs().Contains("--benchmark-environment")
@@ -75,7 +80,11 @@ namespace AeroTrain
             pendingScenario = null;
             ApplyLocation();
             session = new TrainingSession(scenario, InputModeManager.Active, controlMode: pendingControl, environment: activeEnvironment,
-                path: pendingPath, profile: pendingProfile, qaRun: InputModeManager.QaRequested);
+                path: pendingPath, profile: pendingProfile, qaRun: InputModeManager.QaRequested,
+                recommendationRule: pendingRecommendation?.Rule, recommendationSources: pendingRecommendation?.Sources,
+                adaptationReason: pendingAdaptation);
+            pendingRecommendation = null;
+            pendingAdaptation = null;
             pendingPath = TrainingPath.Practice;
             pendingProfile = null;
             pendingControl = false;
@@ -204,8 +213,16 @@ namespace AeroTrain
                 if (briefingPath != TrainingPath.Practice)
                     Label($"{(briefingPath == TrainingPath.Control ? "Контроль" : "Программа")}  ·  Уровень {selected.level}",
                         864, 735, 455, 42, 19, Accent);
-                if (EnvironmentProfile.Find(selected.environmentId) is { } weather)
-                    Label($"{weather.title}  ·  {weather.timeOfDay}", 76, 790, 670, 42, 20, Accent);
+                if (briefingPath == TrainingPath.Practice && selected.scenarioId != TrainingProgram.Exam)
+                    Action("Условия практики", 411, 790, 327, () =>
+                    {
+                        var profiles = EnvironmentProfile.Load();
+                        int index = Array.FindIndex(profiles, p => p.id == (briefingWeather?.id ?? selected.environmentId));
+                        briefingWeather = profiles[(index + 1) % profiles.Length];
+                        ShowMenu(true);
+                    });
+                if ((briefingWeather ?? EnvironmentProfile.Find(selected.environmentId)) is { } weather)
+                    Label($"{weather.title}  ·  {weather.timeOfDay}", 76, 790, 328, 42, 20, Accent);
                 return;
             }
 
@@ -217,6 +234,7 @@ namespace AeroTrain
             Action("Настройки", 864, 483, 460, ShowSettings);
             if (InputModeManager.Notice != null)
                 Label(InputModeManager.Notice, 864, 540, 458, 74, 20, Accent);
+            Action("Панель обучаемого", 864, 604, 460, OpenDashboard);
             Action("Выход", 864, 665, 460, Application.Quit);
             Action("Начать обучение", 76, 787, 206, () => BeginBriefing(scenario, TrainingPath.Practice));
             Action("Практические сценарии", 292, 787, 224, OpenScenarioCatalog);
@@ -230,7 +248,10 @@ namespace AeroTrain
             pendingPath = briefingPath;
             pendingProfile = briefingPath == TrainingPath.Practice ? null : campaignProfile;
             pendingFreeLocation = null;
-            pendingEnvironment = null;
+            pendingEnvironment = briefingWeather;
+            pendingRecommendation = briefingRecommendation;
+            pendingAdaptation = briefingWeather != null || briefingControl && briefingPath == TrainingPath.Practice
+                ? "manual-practice-selection" : briefingRecommendation != null ? "recommended-repeat" : null;
             LaunchBriefing = true;
             requestedAt = Time.realtimeSinceStartupAsDouble;
             SceneManager.LoadScene(LocationFor(pendingScenario)?.sceneName ?? TrainingLocation.DefaultScene);
@@ -249,7 +270,8 @@ namespace AeroTrain
             var attemptProfile = session.Path == TrainingPath.Practice ? null :
                 new CampaignProfile { profileId = session.ProfileId, runId = session.CampaignRun };
             session = new TrainingSession(scenario, InputModeManager.Active, controlMode: session.ControlMode, environment: activeEnvironment,
-                path: session.Path, profile: attemptProfile, qaRun: session.IsQa);
+                path: session.Path, profile: attemptProfile, qaRun: session.IsQa, recommendationRule: session.RecommendationRule,
+                recommendationSources: session.RecommendationSources, adaptationReason: session.AdaptationReason);
             session.Prepare();
             pulseUntil = 0;
             aircraft?.Display(session, 0);
@@ -317,6 +339,7 @@ namespace AeroTrain
             {
                 Label($"Оценка  {session.Score} / 3\nСобытий в журнале  {session.Events.Count}", 1026, 490, 354, 66, 21, Color.white);
                 Label(exportStatus, 1026, 566, 354, 49, 17, Muted);
+                if (session.ProfileId != null) Action("Разбор инструктора", 1026, 557, 354, ShowInstructor);
                 Action("Повторить сохранение", 1026, 618, 354, () => { Save(); ShowStation(); });
             }
             else if (active || paused)
@@ -382,6 +405,7 @@ namespace AeroTrain
                 SessionExport.Save(session, Path.Combine(session.Path == TrainingPath.Practice ? Application.persistentDataPath : CampaignRoot, category), Application.version);
                 exportStatus = "JSON и CSV сохранены · " + category;
                 keepReport = false;
+                cachedAdaptiveHistory = null;
             }
             catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
             {

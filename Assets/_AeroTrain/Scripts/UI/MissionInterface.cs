@@ -169,8 +169,9 @@ namespace AeroTrain
             Overlay("Проверка", question);
             if (trigger == ObjectiveTrigger.CheckTelemetry && session.HasFlight)
                 Label(FlightReadout(session.Reading), 465, 326, 510, 164, 17, Color.white);
-            Action(correct, 465, 507, 510, () => Answer(true));
-            Action(incorrect, 465, 565, 510, () => Answer(false));
+            bool correctFirst = trigger == ObjectiveTrigger.BriefingAnswer;
+            Action(correctFirst ? correct : incorrect, 465, 507, 510, () => Answer(correctFirst));
+            Action(correctFirst ? incorrect : correct, 465, 565, 510, () => Answer(!correctFirst));
             Action("К панели станции", 465, 623, 510, CloseOverlay);
 
             void Answer(bool evidence)

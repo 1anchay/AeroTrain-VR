@@ -73,6 +73,8 @@ namespace AeroTrain
             pendingScenario = null;
             pendingPath = TrainingPath.Practice;
             pendingProfile = null;
+            pendingRecommendation = null;
+            pendingAdaptation = null;
             pendingControl = false;
             SceneManager.LoadScene(location.sceneName);
         }

@@ -39,11 +39,14 @@ namespace AeroTrain
         public FlightState PreviousFlight { get; private set; }
 
         public TrainingSession(ScenarioDefinition scenario, OperatorMode mode = OperatorMode.Desktop, float? qaCharge = null, bool controlMode = false, EnvironmentProfile environment = null,
-            TrainingPath path = TrainingPath.Practice, CampaignProfile profile = null, bool qaRun = false)
+            TrainingPath path = TrainingPath.Practice, CampaignProfile profile = null, bool qaRun = false, string recommendationRule = null, string[] recommendationSources = null, string adaptationReason = null)
         {
             Scenario = scenario ?? throw new ArgumentNullException(nameof(scenario));
-            if (scenario.HasObjectives) Progress = new ScenarioProgress(scenario.objectives, scenario.assessmentWeights, scenario.IsMission);
+            if (scenario.HasObjectives) Progress = new ScenarioProgress(scenario.objectives, scenario.assessmentWeights, scenario.IsMission, profile != null || adaptationReason != null);
             Path = path;
+            RecommendationRule = recommendationRule;
+            RecommendationSources = recommendationSources ?? Array.Empty<string>();
+            AdaptationReason = adaptationReason;
             ProfileId = profile?.profileId;
             CampaignRun = profile?.runId;
             ControlMode = scenario.controlSupport || (scenario.selectableSupport && (controlMode || path == TrainingPath.Control));
@@ -99,6 +102,9 @@ namespace AeroTrain
         public bool Inspected => inspected;
         public bool ControlMode { get; }
         public TrainingPath Path { get; }
+        public string RecommendationRule { get; }
+        public string[] RecommendationSources { get; }
+        public string AdaptationReason { get; }
         public string ProfileId { get; }
         public string CampaignRun { get; }
         public bool GuidedFlight => Path == TrainingPath.Campaign && Scenario.scenarioId == TrainingProgram.FlightLesson;
@@ -139,7 +145,9 @@ namespace AeroTrain
                 Credit(trigger);
                 return true;
             }
-            Progress.AttemptError(trigger);
+            bool outOfOrder = CurrentObjective != trigger;
+            Progress.AttemptError(trigger, outOfOrder);
+            Record(outOfOrder ? "mission_out_of_order" : "mission_point_not_visible");
             Record("objective_attempt_" + trigger);
             return false;
         }
@@ -354,7 +362,11 @@ namespace AeroTrain
             if (available && evidence) Credit(trigger);
             else if (Phase == SessionPhase.Preparation || active)
             {
-                Progress.AttemptError(trigger);
+                bool outOfOrder = Scenario.IsMission && CurrentObjective != trigger;
+                Progress.AttemptError(trigger, outOfOrder);
+                if (outOfOrder) Record("mission_out_of_order");
+                else if (available) Record("answer_wrong_" + trigger);
+                else Record("conditions_missing_" + trigger);
                 Record("objective_attempt_" + trigger);
             }
         }

@@ -20,6 +20,8 @@ namespace AeroTrain
             public long saved_utc_ticks;
             public string location_id, training_path, program_version, profile_id, campaign_run;
             public int program_level;
+            public string adaptive_policy, recommendation_rule, adaptation_reason, base_environment_id;
+            public string[] recommendation_sources;
             public string scenarioTitle, configuration_version, environment_id, environment_version;
             public DifficultyProfile difficulty_vector, base_difficulty_vector, difficulty_weights;
             public double difficulty_index;
@@ -46,6 +48,9 @@ namespace AeroTrain
             var scenario = session.Scenario;
             var report = new Report
             {
+                adaptive_policy = session.ProfileId != null || session.AdaptationReason != null ? AdaptiveLearning.Version : null,
+                recommendation_rule = session.RecommendationRule, recommendation_sources = session.RecommendationSources,
+                base_environment_id = scenario.environmentId, adaptation_reason = session.AdaptationReason,
                 experimentId = session.Id, scenarioId = scenario.scenarioId, applicationVersion = applicationVersion,
                 location_id = scenario.locationId, training_path = TrainingProgram.PathId(session.Path),
                 program_level = TrainingProgram.StageOf(scenario.scenarioId), program_version = TrainingProgram.Version,
@@ -63,7 +68,7 @@ namespace AeroTrain
                 operating_system = SystemInfo.operatingSystemFamily.ToString(), graphics_device = SystemInfo.graphicsDeviceName,
                 score = session.Score, maxScore = session.MaxScore, finalReading = session.Reading,
                 samples = session.Samples.ToArray(), events = session.Events.ToArray(), commands = session.Commands.ToArray(),
-                schema_version = scenario.HasObjectives ? 4 : !session.HasFlight && session.BatteryVersion == DemoBattery.Version ? 2 : 3,
+                schema_version = session.ProfileId != null || session.AdaptationReason != null ? 5 : scenario.HasObjectives ? 4 : !session.HasFlight && session.BatteryVersion == DemoBattery.Version ? 2 : 3,
                 completion_reason = session.CompletionReason, warnings = session.Warnings,
                 boundary_contacts = session.BoundaryContacts, motion_model = session.HasFlight ? TrainingFlightModel.Version : "",
                 fixed_step_seconds = TrainingFlightModel.StepSeconds, energy_parameters = session.Parameters,
@@ -75,7 +80,7 @@ namespace AeroTrain
             return SavePair(root, report.experimentId, folder =>
             {
                 File.WriteAllText(Path.Combine(folder, "report.json"), JsonUtility.ToJson(report, true));
-                bool energy = report.schema_version >= 3;
+                bool energy = session.HasFlight || session.BatteryVersion != DemoBattery.Version;
                 bool includeProgram = session.Path != TrainingPath.Practice && !session.IsQa;
                 var csv = new StringBuilder(CommonColumns).Append(energy ? EnergyColumns : "");
                 if (includeProgram) csv.Append(",program_level,training_path,program_version,location_id,environment_id");

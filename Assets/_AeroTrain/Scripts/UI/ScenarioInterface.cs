@@ -214,17 +214,18 @@ namespace AeroTrain
                 837, 202, 520, 45, 25, Color.white);
             Label($"Подсказки {result.hints}   ·   Ошибки {result.errors}   ·   Сигналы {session.Warnings}",
                 837, 253, 520, 34, 19, Accent);
-            if (result.methodology == ScenarioResult.DetailedVersion)
+            if (result.methodology != ScenarioResult.Version)
                 Label($"Первые ошибки {result.initialErrors}   ·   Исправлено {result.corrections}",
                     837, 281, 520, 30, 17, Muted);
             CreatePlot("Заряд, %   ·   0—100", 837, 313, 519, 103, false).SetSeries(session.Samples, null, false, 100);
             CreatePlot("Мощность, Вт   ·   0—125", 837, 481, 519, 103, true).SetSeries(session.Samples, null, true, 125);
             Label("Горизонталь — модельное время, с", 837, 632, 519, 29, 17, Muted);
             if (scenario.IsMission)
-                Label($"Самостоятельность {result.criteria[(int)AssessmentCriterion.Independence].normalized:P0}", 837, 665, 519, 35, 19, Accent);
+                Label($"Самостоятельность {result.criteria[(int)AssessmentCriterion.Independence].normalized:P0}", 837, 645, 519, 26, 17, Accent);
             Label((scenario.IsMission ? MissionAdvice(result) : ReportAdvice(result)) + "   ·   " + CompletionLabel(session.CompletionReason), 65, 725, 1310, 42, 19, Muted);
             Label(exportStatus ?? "", 65, 768, 1310, 28, 16, Muted);
             Action("Журнал действий", 65, 810, 287, () => ShowScenarioJournal(session.Events, ShowObjectiveReport));
+            if (session.ProfileId != null) Action("Разбор инструктора", 816, 662, 545, ShowInstructor);
             Action("Повторить сохранение", 366, 810, 317, () => { Save(); ShowStation(); });
             Action("Новая сессия", 697, 810, 326, keepReport ? null : ResetSession);
             Action(session.Path == TrainingPath.Practice ? "В меню" : "К программе", 1037, 810, 340, keepReport ? null : ReturnToMenu, true);

@@ -15,14 +15,15 @@ namespace AeroTrain
             {
                 string folder = Path.Combine(root, category);
                 if (!Directory.Exists(folder)) continue;
-                foreach (var directory in Directory.EnumerateDirectories(folder).OrderByDescending(Directory.GetLastWriteTimeUtc))
+                foreach (var directory in Directory.EnumerateDirectories(folder).Where(d => !Path.GetFileName(d).StartsWith(".", StringComparison.Ordinal) &&
+                    !d.EndsWith(".tmp", StringComparison.OrdinalIgnoreCase)))
                 {
                     string file = Path.Combine(directory, "report.json");
                     if (!File.Exists(file)) continue;
                     try
                     {
                         var report = JsonUtility.FromJson<SessionExport.Report>(File.ReadAllText(file));
-                        if (report != null && report.session_type == "training" && report.phase == SessionPhase.Analysis.ToString())
+                        if (report != null && !string.IsNullOrEmpty(report.scenarioId) && report.schema_version is >= 2 and <= 5 && report.session_type == "training" && report.phase == SessionPhase.Analysis.ToString())
                         {
                             if (report.saved_utc_ticks == 0) report.saved_utc_ticks = File.GetLastWriteTimeUtc(file).Ticks;
                             items.Add(report);
@@ -31,7 +32,7 @@ namespace AeroTrain
                     catch (Exception e) when (e is IOException or ArgumentException or UnauthorizedAccessException) { }
                 }
             }
-            return items.OrderByDescending(r => r.saved_utc_ticks).ToArray();
+            return AdaptiveLearning.Unique(items);
         }
 
         public static bool IsAvailable(ScenarioDefinition definition, IReadOnlyList<SessionExport.Report> history) =>

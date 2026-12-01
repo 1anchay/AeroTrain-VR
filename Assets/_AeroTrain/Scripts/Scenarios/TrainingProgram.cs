@@ -58,13 +58,13 @@ namespace AeroTrain
         {
             if (report == null || report.session_type != "training" || report.boundary_contacts > 0 ||
                 report.completion_reason != "operator_finished") return false;
-            if (report.schema_version >= 4 && report.assessment_result != null)
+            if (report.schema_version >= 4 && report.assessment_result is { objectivesTotal: > 0 })
                 return report.assessment_result.completed && report.assessment_result.criticalSafety == 0;
             if (report.maxScore <= 0 || report.score != report.maxScore) return false;
             return report.scenarioId != FlightLesson || report.events?.Any(e => e.action == "guided_flight_complete") == true;
         }
 
-        public static double Score(SessionExport.Report report) => report.schema_version >= 4 && report.assessment_result != null
+        public static double Score(SessionExport.Report report) => report.schema_version >= 4 && report.assessment_result is { objectivesTotal: > 0 }
             ? report.assessment_result.score : report.maxScore > 0 ? 100d * report.score / report.maxScore : 0;
     }
 

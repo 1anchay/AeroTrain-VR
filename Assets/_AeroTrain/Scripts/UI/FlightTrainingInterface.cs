@@ -78,6 +78,7 @@ namespace AeroTrain
                     $"Потреблено  {r.energyWh:F3} Вт·ч\nПредупреждений  {session.Warnings}\nКонтакты с границей  {session.BoundaryContacts}\n" +
                     $"Действий и событий  {session.Events.Count}", 54, 249, 410, 246, 22, Color.white);
                 Label(exportStatus, 54, 508, 410, 47, 18, Muted);
+                if (session.ProfileId != null) Action("Разбор инструктора", 54, 634, 410, ShowInstructor);
                 Action("Повторить сохранение", 54, 575, 410, () => { Save(); ShowStation(); });
             }
             else if (running || paused)

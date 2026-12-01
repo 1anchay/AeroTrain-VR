@@ -345,6 +345,78 @@ namespace AeroTrain.Tests
             yield return Click("К панели станции");
         }
 
+        [UnityTest]
+        public IEnumerator AdaptiveDashboardRecommendsAndComparesARepeatedAttempt()
+        {
+            string root = Path.Combine(Path.GetTempPath(), "AeroTrain-adaptive-" + System.Guid.NewGuid().ToString("N"));
+            TrainingInterface.CampaignRootOverride = root;
+            InputModeManager.Select(OperatorMode.Desktop, false);
+            try
+            {
+                yield return SceneManager.LoadSceneAsync("MainMenu");
+                yield return null;
+                Press("Панель обучаемого");
+                Assert.That(Object.FindObjectsByType<Text>().Any(t => t.text.StartsWith("Попыток пока нет")), Is.True);
+                Press("К программе");
+                Press("Продолжить обучение");
+                Press("Перейти на полигон");
+                yield return null;
+                yield return null;
+                Press("Запустить сессию");
+                Press("Завершить");
+                Press("Разбор инструктора");
+                yield return Capture("Instructor-Feedback", "Phase09");
+                Press("Назад");
+                Press("К программе");
+                yield return null;
+                yield return null;
+                Press("Рекомендуемые занятия");
+                yield return Capture("Adaptive-Recommendations", "Phase09");
+                Press("Открыть упражнение");
+                Press("Перейти на полигон");
+                yield return null;
+                yield return null;
+                ui = Object.FindAnyObjectByType<TrainingInterface>();
+                Assert.That(ui.Session.RecommendationRule, Is.EqualTo("required-exercise"));
+                Assert.That(ui.Session.RecommendationSources.Length, Is.EqualTo(1));
+                Press("Осмотреть БПЛА");
+                Press("Запустить сессию");
+                ui.Session.Tick(20);
+                yield return null;
+                Press("Подтвердить предупреждение");
+                Press("Завершить");
+                Press("К программе");
+                yield return null;
+                yield return null;
+                yield return Capture("Training-Progress", "Phase09");
+                yield return SceneManager.LoadSceneAsync("MainMenu");
+                yield return null;
+                Press("Панель обучаемого");
+                yield return Capture("Operator-Dashboard", "Phase09");
+                Press("Карта навыков");
+                yield return Capture("Skill-Profile", "Phase09");
+                Press("Сравнение попыток");
+                yield return Capture("Attempt-Comparison", "Phase09");
+                var history = ScenarioHistory.Load(root);
+                Assert.That(history.Count, Is.EqualTo(2));
+                Assert.That(history[0].schema_version, Is.EqualTo(5));
+                Assert.That(history[0].recommendation_sources, Does.Contain(history[1].experimentId));
+                Assert.That(Object.FindObjectsByType<Text>().Any(t => t.text.Contains("Попыток 2")), Is.True);
+            }
+            finally
+            {
+                TrainingInterface.CampaignRootOverride = null;
+                if (Directory.Exists(root)) Directory.Delete(root, true);
+            }
+
+            static void Press(string title)
+            {
+                var button = Object.FindObjectsByType<Button>().Single(b => b.name == title);
+                Assert.That(button.interactable, Is.True, title);
+                button.onClick.Invoke();
+            }
+        }
+
         IEnumerator Open(int level, string title, bool layout = false, bool control = false, bool start = true)
         {
             yield return SceneManager.LoadSceneAsync("MainMenu");
@@ -406,6 +478,7 @@ namespace AeroTrain.Tests
             InputSystem.QueueStateEvent(pointer, new MouseState { position = position });
             yield return null;
             InputSystem.QueueStateEvent(pointer, new MouseState { position = position }.WithButton(MouseButton.Left));
+            yield return null;
             yield return null;
             InputSystem.QueueStateEvent(pointer, new MouseState { position = position });
             yield return null;
