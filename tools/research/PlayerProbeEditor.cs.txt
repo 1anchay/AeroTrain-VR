@@ -13,7 +13,13 @@ public static class PlayerProbeEditor
         camera.clearFlags = CameraClearFlags.SolidColor;
         camera.backgroundColor = new Color(.06f,.09f,.14f);
         var probe = Type.GetType("DeviceProbe, Assembly-CSharp");
-        if (probe != null) new GameObject("Input monitor").AddComponent(probe);
+        if (probe != null)
+        {
+            var playerSettings = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/ProjectSettings.asset")[0]);
+            playerSettings.FindProperty("activeInputHandler").intValue = 1;
+            playerSettings.ApplyModifiedPropertiesWithoutUndo();
+            new GameObject("Input monitor").AddComponent(probe);
+        }
         const string scenePath = "Assets/Probe.unity";
         EditorSceneManager.SaveScene(scene, scenePath);
         var xrSettings = AppDomain.CurrentDomain.GetAssemblies()

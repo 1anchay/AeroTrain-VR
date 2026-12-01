@@ -24,7 +24,10 @@ foreach($stage in $Stages){
    $dependencies[$id]=$manifest.dependencies[$id]
   }
  }
- if($stage -eq 'Packages'){ $dependencies=$manifest.dependencies }
+ if($stage -eq 'Packages'){
+  $dependencies=$manifest.dependencies
+  Copy-Item "$repo/Packages/packages-lock.json" "$project/Packages/packages-lock.json" -Force
+ }
  $config=@{dependencies=$dependencies} | ConvertTo-Json -Depth 4
  [IO.File]::WriteAllText("$project/Packages/manifest.json",$config)
  [IO.File]::WriteAllText("$root/$stage-manifest.json",$config)
