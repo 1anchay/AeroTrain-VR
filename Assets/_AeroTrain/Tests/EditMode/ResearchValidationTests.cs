@@ -41,6 +41,7 @@ namespace AeroTrain.Tests
             Assert.Throws<DatasetException>(() => Import(csv.Replace("b,1", "a,1"), ".csv", "verification"));
             Assert.Throws<DatasetException>(() => Import(csv.Replace(",1,25", ",,25"), ".csv", "verification"));
             Assert.Throws<DatasetException>(() => Import("{broken", ".json", "verification"));
+            Assert.Throws<DatasetException>(() => Import(csv, ".csv", "verification", synthetic: false));
             Assert.That(Import("{\"observations\":[{\"id\":\"j\",\"seconds\":0,\"voltage_v\":4,\"current_a\":2,\"temperature_c\":20}]}",
                 ".json", "verification").Observations.Single().voltage_v, Is.EqualTo(4));
             Assert.That(Import(ValidationDataset.CsvHeader, ".csv", "verification").Observations, Is.Empty);
@@ -97,12 +98,12 @@ namespace AeroTrain.Tests
             finally { if (Directory.Exists(path)) Directory.Delete(path, true); }
         }
 
-        static ValidationDataset Import(string content, string extension, string purpose, string units = ValidationDataset.Units)
+        static ValidationDataset Import(string content, string extension, string purpose, string units = ValidationDataset.Units, bool synthetic = true)
         {
             var bytes = Encoding.UTF8.GetBytes(content);
             var manifest = new DatasetManifest { id = purpose, format_version = ValidationDataset.Format, source = "synthetic",
                 provenance = "test", conditions = "test", permission = "test", missing_policy = "reject", units = units,
-                purpose = purpose, sha256 = ValidationDataset.Hash(bytes), frequency_hz = 1, synthetic = true };
+                purpose = purpose, sha256 = ValidationDataset.Hash(bytes), frequency_hz = 1, synthetic = synthetic };
             return ValidationDataset.Import(JsonUtility.ToJson(manifest), bytes, extension);
         }
     }

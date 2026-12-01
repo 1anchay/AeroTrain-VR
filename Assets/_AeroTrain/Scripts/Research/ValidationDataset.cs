@@ -68,7 +68,9 @@ namespace AeroTrain
             if (string.IsNullOrWhiteSpace(manifestJson) || payload == null || payload.Length > LimitBytes || manifestJson.Length > LimitBytes)
                 throw new DatasetException("Некорректный размер импорта.");
             var manifest = Parse<DatasetManifest>(manifestJson);
-            if (manifest == null || manifest.format_version != Format || manifest.units != Units)
+            bool sourceFlagPresent = System.Text.RegularExpressions.Regex.Matches(manifestJson, "\"synthetic\"\\s*:\\s*(true|false)(?=\\s*[,}])").Count == 1;
+            if (manifest == null || !sourceFlagPresent || manifest.format_version != Format || manifest.units != Units ||
+                (!manifest.synthetic && string.Equals(manifest.source?.Trim(), "synthetic", StringComparison.OrdinalIgnoreCase)))
                 throw new DatasetException("Несовместимая версия или единицы измерения.");
             if (new[] { manifest.id, manifest.source, manifest.provenance, manifest.conditions,
                 manifest.missing_policy, manifest.permission }.Any(string.IsNullOrWhiteSpace) ||
