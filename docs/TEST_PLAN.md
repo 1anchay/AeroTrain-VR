@@ -133,3 +133,11 @@ Windows x64 подтверждена PE 0x8664. Запуск с --vr без га
 Повторно проверены 1 324 сериализованные ссылки MonoScript, включая Resources и ScriptableObject. В исходных PlayerSettings список preload assets пуст. Отдельная сборка в изолированной копии удаляла ключ XR Management из EditorBuildSettings и явно обнуляла пользовательский список preload assets перед сборкой. Предупреждение и XRGeneral Settings awakening сохранились. Этот опыт исключает зависимость предупреждения от пользовательского списка preload assets и показывает, что пакетная инициализация осталась активной. Точный источник неизвестен.
 
 [Панель](screenshots/phase-09/Operator-Dashboard.png) · [Навыки](screenshots/phase-09/Skill-Profile.png) · [Рекомендации](screenshots/phase-09/Adaptive-Recommendations.png) · [Разбор](screenshots/phase-09/Instructor-Feedback.png) · [Сравнение](screenshots/phase-09/Attempt-Comparison.png) · [Прогресс](screenshots/phase-09/Training-Progress.png)
+
+## Phase 10 · Unity 6000.4.1f1
+
+Прошли **22 EditMode и 17 PlayMode**, 0 Failed и 0 Not Run среди автоматизированных тестов. Сохранены предыдущие 33 проверки. Полный Desktop-прогон всех 11 упражнений, экзамен, старые отчёты, воспроизведение и рекомендованное повторение включены в регрессию. Дополнительно прошли 2 теста статистического Python-инструмента.
+
+Сценарий Research Center проверил импорт, численный запуск, анализ чувствительности, остановку и восстановление демонстрации, экспорт и отсутствие влияния на кампанию. Синтетическая запись исключается из реального анализа, QA исключается из обеих выборок. Физические маршруты Windows и OpenXR остаются NOT RUN / Hardware required.
+
+[Центр](screenshots/phase-10/Research-Center.png) · [Модели](screenshots/phase-10/Model-Validation.png) · [Импорт](screenshots/phase-10/Dataset-Import.png) · [Чувствительность](screenshots/phase-10/Sensitivity-Analysis.png) · [Протокол](screenshots/phase-10/Experimental-Protocol.png) · [Отчёт](screenshots/phase-10/Research-Report.png) · [Ввод](screenshots/phase-10/Input-Diagnostics.png) · [Отклонения](screenshots/phase-10/Validation-Summary.png)

@@ -41,3 +41,7 @@ TrainingProgram описывает уровни и обязательные уп
 ## Адаптивный контур
 
 AdaptiveLearning строит производные наблюдения из SessionExport.Report. AdaptiveInterface показывает снимок состояния и повторно использует историю в пределах экрана и сцены. Профиль, история и отчёты остаются локальными. Состояние кампании вычисляется прежним CampaignProgress.
+
+## Исследовательская верификация
+
+ResearchValidation запускает проверки с фиксированными входами и сопоставляет временные ряды. ValidationDataset реализует IIndependentMeasurements. SkillSensitivity вычисляет контрфактические категории без изменения AdaptiveLearning. ValidationInterface использует общий Canvas, ResearchExperiment хранит отдельный checkpoint. В Windows-сборку вкладывается SHA исходного коммита.
