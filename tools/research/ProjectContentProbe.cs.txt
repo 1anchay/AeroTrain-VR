@@ -3,11 +3,24 @@ using System.IO;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
 using UnityEditor.SceneManagement;
+using UnityEditor.XR.Management;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
 public static class ProjectContentProbe
 {
+    public static void EmptySceneWithoutStandaloneXr()
+    {
+        const string key = "com.unity.xr.management.loader_settings";
+        if (!EditorBuildSettings.TryGetConfigObject<XRGeneralSettingsPerBuildTarget>(key, out var config))
+            throw new InvalidOperationException("Standalone XR settings are required for this control.");
+        var original = config.SettingsForBuildTarget(BuildTargetGroup.Standalone);
+        if (original == null) throw new InvalidOperationException("Standalone XR settings are absent.");
+        config.SetSettingsForBuildTarget(BuildTargetGroup.Standalone, null);
+        try { EmptyScene(); }
+        finally { config.SetSettingsForBuildTarget(BuildTargetGroup.Standalone, original); }
+    }
+
     public static void EmptyScene()
     {
         foreach (string path in EditorBuildSettingsScene.GetActiveSceneList(EditorBuildSettings.scenes))

@@ -93,6 +93,32 @@ namespace AeroTrain.Tests
             }
         }
 
+        [TestCase("A")]
+        [TestCase("B")]
+        public void SyntheticPilotStoresInterventionAndNeverEntersCampaign(string condition)
+        {
+            string root = Path.Combine(Path.GetTempPath(), "AeroTrain-pilot-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                string id = Enumerable.Range(1, 64).Select(i => i.ToString("x32"))
+                    .First(candidate => ResearchExperiment.Assign(candidate, ResearchExperiment.Protocol) == condition);
+                var state = ResearchExperiment.Create(id);
+                ResearchExperiment.Save(root, state);
+                for (int i = 0; i < ResearchExperiment.Stages.Length; i++)
+                    ResearchExperiment.Advance(root, ResearchExperiment.Load(root));
+                state = ResearchExperiment.Load(root);
+                Assert.That(state.condition, Is.EqualTo(condition));
+                Assert.That(state.outcomes.Select(x => x.stage), Is.EqualTo(ResearchExperiment.Stages));
+                Assert.That(state.outcomes[3].assigned_feedback_delivered, Is.True);
+                Assert.That(state.outcomes[3].recommendation_opened, Is.EqualTo(condition == "B"));
+                Assert.That(state.outcomes[4].recommended_repeat_completed, Is.EqualTo(condition == "B"));
+                Assert.That(state.outcomes[5].completed, Is.True);
+                Assert.That(state.statistics_eligible, Is.False);
+                Assert.That(ScenarioHistory.Load(root), Is.Empty);
+            }
+            finally { if (Directory.Exists(root)) Directory.Delete(root, true); }
+        }
+
         [Test]
         public void RetrospectiveCalculationUsesTimeOfIssueAndExcludesCensoring()
         {

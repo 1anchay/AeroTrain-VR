@@ -22,7 +22,7 @@ def measure(records, reviewers, skill, seed=202611, draws=2000):
     previous = set()
     excluded = Counter()
     for record_id, row in records:
-        if not isinstance(row, dict) or row.get("expert") not in reviewers or row.get("skill") != skill:
+        if not isinstance(row, dict) or row.get("expert") not in reviewers or type(row.get("skill")) is not int or row["skill"] != skill:
             excluded["other reviewer or skill"] += 1
             continue
         digest = row.get("source_sha256")
@@ -73,7 +73,10 @@ def measure(records, reviewers, skill, seed=202611, draws=2000):
         if valid_draws >= .95 * draws:
             values.sort()
             interval = [values[int(.025 * (valid_draws - 1))], values[int(.975 * (valid_draws - 1))]]
-    return {"pairs": len(pairs), "matrix": matrix, "exact_agreement": agreement, "weighted_kappa": kappa,
+    matches = sum(x == y for x, y in pairs)
+    return {"pairs": len(pairs), "reviewers_requested": len(reviewers), "matches": matches,
+            "disagreements": len(pairs) - matches, "matrix": matrix,
+            "exact_agreement": agreement, "weighted_kappa": kappa,
             "bootstrap_ci_95": interval, "bootstrap_valid_draws": valid_draws, "seed": seed,
             "icc": "NOT RUN (ordinal ratings)", "exclusions": dict(sorted(excluded.items()))}
 
