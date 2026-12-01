@@ -9,3 +9,9 @@ PASS и FAIL применяются только при наличии крит�
 NASA-STD-7009B, *Standard for Models and Simulations*, 2024. [Стандарт NASA](https://standards.nasa.gov/node/263)
 
 Hyndman, R. J. и Koehler, A. B. *Another look at measures of forecast accuracy*. International Journal of Forecasting 22(4), 679–688, 2006. [DOI 10.1016/j.ijforecast.2006.03.001](https://doi.org/10.1016/j.ijforecast.2006.03.001)
+
+## Применение Phase 11
+
+Эмпирические сравнения требуют независимых наборов measurements-2 и плана, закреплённого в реестре до изучения проверки. Участвующие исходные измерительные сессии должны быть раздельными.
+
+[Реестр](PROTOCOL_REGISTRY.md) · [Метаданные и целостность](DATA_INTEGRITY.md)

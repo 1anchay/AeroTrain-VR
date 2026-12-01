@@ -45,3 +45,9 @@ AdaptiveLearning строит производные наблюдения из S
 ## Исследовательская верификация
 
 ResearchValidation запускает проверки с фиксированными входами и сопоставляет временные ряды. ValidationDataset реализует IIndependentMeasurements. SkillSensitivity вычисляет контрфактические категории без изменения AdaptiveLearning. ValidationInterface использует общий Canvas, ResearchExperiment хранит отдельный checkpoint. В Windows-сборку вкладывается SHA исходного коммита.
+
+## Контроль исследования
+
+`ResearchControlInterface` открывает интерфейс протоколов, evidence-1, экспертной разметки и аппаратного статуса. Численные компоненты находятся в `Scripts/Research`. Учебные зачёты остаются в подсистеме сценариев и читают прежние отчёты. Данные проверки обрабатываются только после открытия исследовательского раздела.
+
+[Реестр протоколов](PROTOCOL_REGISTRY.md) · [Целостность](DATA_INTEGRITY.md)
