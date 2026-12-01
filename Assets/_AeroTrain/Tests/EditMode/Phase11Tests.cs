@@ -42,6 +42,58 @@ namespace AeroTrain.Tests
         }
 
         [Test]
+        public void EvidenceSeparatesGoalsAttemptsAndLessonDaysAndPrioritizesSafety()
+        {
+            long day = new DateTime(2026, 1, 1).Ticks;
+            var reports = new[]
+            {
+                new SessionExport.Report { experimentId = "a", scenarioId = "same", saved_utc_ticks = day },
+                new SessionExport.Report { experimentId = "b", scenarioId = "same", saved_utc_ticks = day + 10 }
+            };
+            AdaptiveLearning.Evidence Observation(OperatorSkill skill, string attempt, double value) =>
+                new(skill, "same", attempt, day, value, "fixture");
+
+            var energy = new AdaptiveLearning.Skill(OperatorSkill.Energy, new[]
+            {
+                Observation(OperatorSkill.Energy, "a", 1),
+                Observation(OperatorSkill.Energy, "a", AdaptiveLearning.CorrectedCredit),
+                Observation(OperatorSkill.Energy, "b", 1)
+            });
+            var result = EvidenceReliability.Evaluate(energy, reports);
+            Assert.That((result.goals, result.attempts, result.lessons, result.corrections), Is.EqualTo((3, 2, 1, 1)));
+            Assert.That(result.state, Is.EqualTo("Ограниченные наблюдения"));
+            Assert.That(result.adaptiveScore, Is.EqualTo(energy.Score));
+            Assert.That(result.Stability, Is.InRange(0d, 1d));
+            var safety = new AdaptiveLearning.Skill(OperatorSkill.Safety, new[] { Observation(OperatorSkill.Safety, "b", 0) });
+            var critical = EvidenceReliability.Evaluate(safety, reports);
+            Assert.That(critical.state, Is.EqualTo("Требуется дополнительная проверка"));
+            Assert.That(critical.Stability, Is.EqualTo(1d));
+        }
+
+        [Test]
+        public void SourceSessionsCannotOverlapEvenWhenRowsAndFilesDiffer()
+        {
+            var calibration = Import("calibration", "calibration", "a", "shared");
+            var verification = Import("validation", "verification", "b", "SHARED");
+            Assert.Throws<DatasetException>(() => ValidationDataset.CheckSplit(calibration, verification));
+            Assert.DoesNotThrow(() => ValidationDataset.CheckSplit(calibration, Import("validation", "verification", "c", "other")));
+            Assert.Throws<DatasetException>(() => Import("qa", "verification", "c", "shared", "SHARED"));
+
+            static ValidationDataset Import(string dataClass, string purpose, string rowId, params string[] sources)
+            {
+                byte[] rows = Encoding.UTF8.GetBytes(ValidationDataset.CsvHeader + "\n" + rowId + ",0,3,1,20\n");
+                var manifest = new DatasetManifest
+                {
+                    id = rowId, format_version = "measurements-2", source = "test-fixture", provenance = "unit test",
+                    conditions = "unit test", units = ValidationDataset.Units, frequency_hz = 1,
+                    permission = "fixture", missing_policy = "reject", purpose = purpose, data_class = dataClass,
+                    sha256 = ValidationDataset.Hash(rows), equipment = "fixture", uncertainty = "fixture", source_sessions = sources
+                };
+                return ValidationDataset.Import(UnityEngine.JsonUtility.ToJson(manifest), rows, ".csv");
+            }
+        }
+
+        [Test]
         public void RetrospectiveCalculationUsesTimeOfIssueAndExcludesCensoring()
         {
             var observed = new ForecastObservation { id = "1", source_session = "a", issued_at = 10, event_at = 70,

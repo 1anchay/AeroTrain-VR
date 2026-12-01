@@ -68,6 +68,10 @@ namespace AeroTrain.Tests
                 yield return Capture("Hardware-Status");
                 Press("Сводка доказательств");
                 yield return Capture("Validation-Summary");
+                Press("К панели обучаемого");
+                Press("Карта навыков");
+                Press("Достаточность доказательств");
+                Assert.That(Object.FindObjectsByType<Text>().Any(t => t.text.Contains("Недостаточно наблюдений")), Is.True);
                 Assert.That(ScenarioHistory.Load(root), Is.Empty);
             }
             finally
