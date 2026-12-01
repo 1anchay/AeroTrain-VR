@@ -27,6 +27,9 @@ foreach($stage in $Stages){
  if($stage -eq 'Packages'){
   $dependencies=$manifest.dependencies
   Copy-Item "$repo/Packages/packages-lock.json" "$project/Packages/packages-lock.json" -Force
+  Copy-Item "$repo/ProjectSettings/GraphicsSettings.asset","$repo/ProjectSettings/QualitySettings.asset" "$project/ProjectSettings" -Force
+  Copy-Item "$repo/Assets/Settings" "$project/Assets/Settings" -Recurse -Force
+  Copy-Item "$repo/Assets/Settings.meta" "$project/Assets" -Force
  }
  $config=@{dependencies=$dependencies} | ConvertTo-Json -Depth 4
  [IO.File]::WriteAllText("$project/Packages/manifest.json",$config)
@@ -35,7 +38,7 @@ foreach($stage in $Stages){
  $env:AEROTRAIN_PROBE_OUTPUT="$root/$stage/Probe.exe"
  $p=Start-Process $Unity -ArgumentList @('-batchmode','-quit','-projectPath',('"' + $project + '"'),
   '-executeMethod','PlayerProbeEditor.Build','-logFile',('"' + "$root/$stage-build.log" + '"')) -WindowStyle Hidden -Wait -PassThru
- if($p.ExitCode -ne 0 -and (Select-String -Quiet -Path "$root/$stage-build.log" -Pattern 'OpenXR Settings found in project but not yet loaded')){
+ if($p.ExitCode -ne 0 -and (Select-String -Quiet -Path "$root/$stage-build.log" -Pattern 'OpenXR Settings found in project but not yet loaded|script class layout is incompatible')){
   $p=Start-Process $Unity -ArgumentList @('-batchmode','-quit','-projectPath',('"' + $project + '"'),
    '-executeMethod','PlayerProbeEditor.Build','-logFile',('"' + "$root/$stage-build-retry.log" + '"')) -WindowStyle Hidden -Wait -PassThru
  }
