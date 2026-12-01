@@ -69,7 +69,8 @@ namespace AeroTrain.Tests
                 yield return null;
                 yield return null;
                 Press("Диагностика ввода");
-                yield return null;
+                yield return new WaitForSecondsRealtime(.25f);
+                Assert.That(HasText("Карты ·"), Is.True);
                 yield return Capture("Input-Diagnostics");
             }
             finally

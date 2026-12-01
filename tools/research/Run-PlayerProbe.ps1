@@ -32,6 +32,10 @@ foreach($stage in $Stages){
  $env:AEROTRAIN_PROBE_OUTPUT="$root/$stage/Probe.exe"
  $p=Start-Process $Unity -ArgumentList @('-batchmode','-quit','-projectPath',('"' + $project + '"'),
   '-executeMethod','PlayerProbeEditor.Build','-logFile',('"' + "$root/$stage-build.log" + '"')) -WindowStyle Hidden -Wait -PassThru
+ if($p.ExitCode -ne 0 -and (Select-String -Quiet -Path "$root/$stage-build.log" -Pattern 'OpenXR Settings found in project but not yet loaded')){
+  $p=Start-Process $Unity -ArgumentList @('-batchmode','-quit','-projectPath',('"' + $project + '"'),
+   '-executeMethod','PlayerProbeEditor.Build','-logFile',('"' + "$root/$stage-build-retry.log" + '"')) -WindowStyle Hidden -Wait -PassThru
+ }
  if($p.ExitCode -ne 0){throw "Probe build failed at $stage, see $root"}
  $p=Start-Process "$root/$stage/Probe.exe" -ArgumentList @('-screen-fullscreen','0','-screen-width','640','-screen-height','420',
   '-logFile',('"' + "$root/$stage-player.log" + '"')) -PassThru

@@ -21,8 +21,8 @@ namespace AeroTrain
         void BenchmarkValidation()
         {
             const int count = 10000;
-            var csv = new System.Text.StringBuilder(ValidationDataset.CsvHeader + "\\n");
-            for (int i = 0; i < count; i++) csv.Append("s-").Append(i).Append(',').Append(i).Append(",15,2,20\\n");
+            var csv = new System.Text.StringBuilder(ValidationDataset.CsvHeader + "\n");
+            for (int i = 0; i < count; i++) csv.Append("s-").Append(i).Append(',').Append(i).Append(",15,2,20\n");
             byte[] data = System.Text.Encoding.UTF8.GetBytes(csv.ToString());
             string manifest = JsonUtility.ToJson(new DatasetManifest
             {
