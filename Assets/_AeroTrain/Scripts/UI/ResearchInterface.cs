@@ -62,7 +62,7 @@ namespace AeroTrain
                 Action("Экспорт JSON и CSV", 593, 732, 370, ExportComparison);
                 Label(researchStatus ?? "", 986, 722, 360, 72, 18, Muted);
             }
-            Action("Сопоставить попытки", 593, 732, 384, () => { dashboardTab = 3; OpenDashboard(); });
+            Action("Исследовательский центр", 593, 732, 384, OpenValidation);
             Action("В меню", 94, 800, 434, () => ShowMenu(false));
             Action("Повторные занятия и журналы", 593, 800, 384, OpenResearchHistory);
             Action("Конфигурации сценариев", 986, 800, 355, ShowResearchConfigurations);

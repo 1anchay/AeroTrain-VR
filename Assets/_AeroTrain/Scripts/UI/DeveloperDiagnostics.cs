@@ -110,6 +110,10 @@ namespace AeroTrain
             if (TrainingInterface.BenchmarkPractice) Application.Quit();
         }
 
+        public string InputSummary => $"Фокус {Application.isFocused} · Курсор {Cursor.lockState}\n" +
+            $"Устройства {InputSystem.devices.Count} · Клавиатура {Keyboard.current != null} · Мышь {Mouse.current != null}\n" +
+            $"События клавиатуры {keyboardEvents} · указателя {pointerEvents}";
+
         public string Describe(TrainingSession session) =>
             $"{Fps:F1} FPS   ·   CPU {TimeLabel(cpu)}   ·   GPU {TimeLabel(gpu)}\n" +
             $"Память Unity {AllocatedMiB:F0} МиБ · Вызовы отрисовки {(draws.Valid ? draws.LastValue.ToString() : "н/д")}\n" +

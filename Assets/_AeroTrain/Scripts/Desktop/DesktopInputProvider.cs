@@ -39,6 +39,9 @@ namespace AeroTrain
         public Vector2 Look => look.ReadValue<Vector2>();
         public bool Sprint => sprint.IsPressed();
 
+        public string EnabledMaps => string.Join(", ", System.Linq.Enumerable.Select(
+            System.Linq.Enumerable.Where(new[] { movement, interaction, camera, simulation, debug }, map => map.enabled), map => map.name));
+
         public void SetFocused(bool focused)
         {
             foreach (var map in new[] { movement, interaction, camera, simulation, debug })

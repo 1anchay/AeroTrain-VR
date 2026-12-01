@@ -48,6 +48,11 @@ namespace AeroTrain
             CreateCanvas();
             if (onboard == null)
             {
+                if (InputModeManager.QaRequested && Environment.GetCommandLineArgs().Contains("--benchmark-validation"))
+                {
+                    BenchmarkValidation();
+                    return;
+                }
                 if (InputModeManager.QaRequested && Environment.GetCommandLineArgs().Contains("--benchmark-adaptive"))
                 {
                     BenchmarkAdaptive();
@@ -139,7 +144,7 @@ namespace AeroTrain
             RefreshReadings();
             workstation?.Display(viewingCamera ? feed : null, session.Reading,
                 session.Phase == SessionPhase.Running ? "НАБЛЮДЕНИЕ" : "УЧЕБНЫЙ ПОЛИГОН");
-            if (diagnosticsText != null) diagnosticsText.text = diagnostics.Describe(session);
+            if (diagnosticsText != null) diagnosticsText.text = diagnostics.Describe(session) + "\n" + diagnostics.InputSummary + "\nКарты · " + desktopInput.EnabledMaps;
         }
 
         void CreateCanvas()
@@ -327,6 +332,7 @@ namespace AeroTrain
             Label("ТЕКУЩЕЕ ЗАДАНИЕ", 55, 163, 385, 31, 17, Accent);
             Label(scenario.title, 55, 197, 385, 81, 21, Color.white);
             Action("Журнал событий", 55, 319, 221, ShowJournal);
+            if (diagnostics != null) Action("Диагностика ввода", 55, 381, 289, ShowDiagnostics);
             Plate(1002, 28, 406, report ? 650 : 560, Ink);
             Label(report ? "Итоговый отчёт" : "Состояние БПЛА", 1026, 47, 354, 53, 32, Color.white, true);
             Label("Синтетические данные\nФизическая верификация не проводилась", 1026, 105, 354, 60, 17, Muted);

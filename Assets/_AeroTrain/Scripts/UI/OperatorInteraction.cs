@@ -202,7 +202,7 @@ namespace AeroTrain
         void ShowDiagnostics()
         {
             Overlay("Диагностика QA", "");
-            diagnosticsText = Label("", 465, 247, 510, 270, 19, Muted);
+            diagnosticsText = Label("", 465, 247, 510, 282, 17, Muted);
             diagnosticsText.alignment = TextAnchor.UpperLeft;
             if (session.Phase is SessionPhase.Briefing or SessionPhase.Preparation)
             {
