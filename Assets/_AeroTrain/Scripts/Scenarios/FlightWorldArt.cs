@@ -37,7 +37,8 @@ namespace AeroTrain
                 case FlightSite.Urban: DressUrban(); break;
                 default: DressNatural(); break;
             }
-            if (quality >= 1 && quality != 4) motion.MakeBirds(site, quality >= 2 ? 7 : 4, ResourceMaterial("Wear"));
+            if (quality >= 1 && quality != 4) motion.MakeBirds(site, quality >= 2 ? 7 : 4, ResourceMaterial("old_tyre"));
+            if (quality >= 1 && site == FlightSite.Urban) AddStreetVehicle();
             AddSound(site);
             if (quality >= 2 && weather is not (2 or 4))
             {
@@ -63,6 +64,7 @@ namespace AeroTrain
             Rock(22.1f, 14.4f, .42f); Rock(32.4f, 12.0f, .43f);
             Rock(33.5f, 32f, .92f); Rock(23.2f, 35.2f, .70f);
             Plants(new Vector2(23.5f, 9.6f), 18, 3.1f, 43);
+            Plants(new Vector2(27.6f, 11.9f), 16, 2.0f, 139);
             Plants(new Vector2(33.8f, 14.7f), 18, 2.8f, 71);
             Plants(new Vector2(23.3f, 30.2f), 22, 3.8f, 94);
             Plants(new Vector2(16.1f, 3.9f), 12, 2.2f, 108);
@@ -194,6 +196,20 @@ namespace AeroTrain
             var instance = Object.Instantiate(model, pos, Quaternion.Euler(0, heading, 0), parent);
             instance.name = "Деталь · " + id;
             instance.transform.localScale = Vector3.one * scale;
+            if (id == "utility_box_02" || id == "namaqualand_boulder_05" && scale >= .85f)
+            {
+                var mesh = instance.GetComponentInChildren<MeshRenderer>();
+                if (mesh != null)
+                {
+                    Quaternion originalRotation = instance.transform.rotation;
+                    instance.transform.rotation = Quaternion.identity;
+                    Bounds extent = mesh.bounds;
+                    var collider = instance.AddComponent<BoxCollider>();
+                    collider.center = instance.transform.InverseTransformPoint(extent.center);
+                    collider.size = extent.size / scale * (id == "utility_box_02" ? .94f : .76f);
+                    instance.transform.rotation = originalRotation;
+                }
+            }
             foreach (var renderer in instance.GetComponentsInChildren<Renderer>())
                 renderer.shadowCastingMode = quality == 0 || (id == "dandelion_01" && quality != 3)
                     ? ShadowCastingMode.Off : ShadowCastingMode.On;
@@ -219,6 +235,21 @@ namespace AeroTrain
             var renderer = patch.AddComponent<MeshRenderer>();
             renderer.sharedMaterial = material;
             renderer.shadowCastingMode = ShadowCastingMode.Off;
+        }
+
+        void AddStreetVehicle()
+        {
+            var prefab = Resources.Load<GameObject>("WorldKit/suv");
+            if (prefab == null) return;
+            var start = new Vector3(110, -1.62f, 22);
+            var car = Object.Instantiate(prefab, start, Quaternion.identity, parent);
+            car.name = "Служебный автомобиль · фоновый маршрут";
+            foreach (var node in car.GetComponentsInChildren<Transform>()) node.gameObject.isStatic = false;
+            var body = car.AddComponent<Rigidbody>();
+            body.isKinematic = true;
+            body.interpolation = RigidbodyInterpolation.Interpolate;
+            body.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
+            motion.SetVehicle(body, start);
         }
 
         void AddSound(FlightSite site)

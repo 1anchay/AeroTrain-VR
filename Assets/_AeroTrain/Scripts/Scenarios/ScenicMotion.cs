@@ -10,13 +10,27 @@ namespace AeroTrain
         readonly List<(Transform root, Transform left, Transform right)> flock = new();
         Vector3 airCenter;
         Mesh wing;
+        Rigidbody vehicle;
+        Vector3 vehicleStart;
+        float vehicleClock;
+        public void SetVehicle(Rigidbody body, Vector3 start) { vehicle = body; vehicleStart = start; }
+
+        void FixedUpdate()
+        {
+            if (vehicle == null) return;
+            vehicleClock += Time.fixedDeltaTime;
+            float cycle = vehicleClock * .26f;
+            vehicle.MovePosition(vehicleStart + Vector3.forward * ((1 - Mathf.Cos(cycle)) * 11));
+            Quaternion forward = Quaternion.Euler(0, Mathf.Sin(cycle) >= 0 ? 0 : 180, 0);
+            vehicle.MoveRotation(Quaternion.RotateTowards(vehicle.rotation, forward, Time.fixedDeltaTime * 76));
+        }
         float next;
         public void AddPlant(Transform plant, float phase) => plants.Add((plant, plant.localRotation, phase));
 
         public void MakeBirds(FlightSite site, int number, Material material)
         {
             if (material == null) return;
-            airCenter = site switch { FlightSite.Training => new(24, 13, 33), FlightSite.Industrial => new(33, 19, 48),
+            airCenter = site switch { FlightSite.Training => new(24, 17, 37), FlightSite.Industrial => new(33, 19, 48),
                 FlightSite.Urban => new(126, 20, 26), _ => new(136, 20, 37) };
             wing = new Mesh { name = "Дальний силуэт крыла" };
             wing.vertices = new[] { Vector3.zero, new Vector3(.14f, 0, .11f), new Vector3(.49f, .015f, .015f),

@@ -47,7 +47,7 @@ namespace AeroTrain
         {
             FlightSite.Training => new[] {
                 ("Apron", new Vector3(25, 3, 7), new Vector3(28, 2.0f, 16)),
-                ("GroundDetail", new Vector3(23.25f, 1.25f, 8), new Vector3(24.9f, .1f, 13.5f)),
+                ("GroundDetail", new Vector3(24.9f, 1.25f, 8.9f), new Vector3(26.4f, .16f, 13f)),
                 ("Gates", new Vector3(26.8f, 2.7f, 10), new Vector3(28, 3.2f, 22)),
                 ("Tunnel", new Vector3(28, 3, 23), new Vector3(28, 3, 33)) },
             FlightSite.Industrial => new[] {

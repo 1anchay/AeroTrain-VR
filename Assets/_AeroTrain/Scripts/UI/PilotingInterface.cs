@@ -22,6 +22,7 @@ namespace AeroTrain
         FlightWorld flightWorld;
         FlightWorldArt visualWorld;
         AudioSource siteAmbience;
+        AudioListener fpvListener, operatorListener;
         DroneFlightController flight;
         PilotFlightInput pilotInput;
         PilotingMission flightMission;
@@ -202,6 +203,8 @@ namespace AeroTrain
             home = craft.position;
             originalObserver = observer.transform.position;
             originalAngle = observer.transform.eulerAngles;
+            operatorListener = observer.GetComponent<AudioListener>();
+            if (operatorListener != null && xr == null) fpvListener = onboard.gameObject.AddComponent<AudioListener>();
             onboard.transform.localRotation = Quaternion.Euler(12, 0, 0);
             gimbal = new DroneCameraGimbal(onboard.transform, craft, flight.Damage);
             if (pilot.Mission == 10)
@@ -496,6 +499,11 @@ namespace AeroTrain
         void ChangePilotCamera(int mode)
         {
             pilot.View = mode;
+            if (fpvListener != null)
+            {
+                operatorListener.enabled = mode != 1;
+                fpvListener.enabled = mode == 1;
+            }
             freshCamera = true;
             float fov = PlayerPrefs.GetFloat("AeroTrain.PilotFov", 72);
             observer.fieldOfView = fov;

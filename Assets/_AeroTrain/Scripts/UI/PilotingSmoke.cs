@@ -81,6 +81,9 @@ namespace AeroTrain
             var timer = Stopwatch.StartNew();
             float sampleTime = Time.unscaledTime;
             var frameTimes = new List<float>(220);
+            var timing = new FrameTiming[1];
+            double sampledCpu = 0, sampledGpu = 0;
+            int cpuSamples = 0, gpuSamples = 0;
             string siteName = pilot.Site.ToString();
             bool tour = System.Environment.GetCommandLineArgs().Contains("--world-tour");
             float peakHeight = 0;
@@ -107,6 +110,12 @@ namespace AeroTrain
                     }
                 }
                 frameTimes.Add(Time.unscaledDeltaTime * 1000);
+                FrameTimingManager.CaptureFrameTimings();
+                if (FrameTimingManager.GetLatestTimings(1, timing) > 0)
+                {
+                    if (timing[0].cpuFrameTime > 0) { sampledCpu += timing[0].cpuFrameTime; cpuSamples++; }
+                    if (timing[0].gpuFrameTime > 0) { sampledGpu += timing[0].gpuFrameTime; gpuSamples++; }
+                }
                 yield return null;
             }
             float height = flight.Height;
@@ -144,7 +153,7 @@ namespace AeroTrain
             Application.Quit(passed ? 0 : 34);
 
             string FormattableReport() => System.FormattableString.Invariant(
-                $"QA PILOT site={siteName} quality={pilot.Quality} start={pilot.Start} software_input=true passed={passed} default_fpv={defaultFpv} photo_saved={photoMessage == "Снимок сохранён"} landed={flight.Landed} height_m={height:F2} moved_m={moved:F2} heading_deg={heading:F1} rendered_fps={frameRate:F1} p95_ms={p95:F1} world_ready_ms={worldLoadingMs:F0} unity_alloc_mib={UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong() / 1048576f:F1}");
+                $"QA PILOT site={siteName} quality={pilot.Quality} start={pilot.Start} software_input=true passed={passed} default_fpv={defaultFpv} photo_saved={photoMessage == "Снимок сохранён"} landed={flight.Landed} height_m={height:F2} moved_m={moved:F2} heading_deg={heading:F1} rendered_fps={frameRate:F1} p95_ms={p95:F1} cpu_ms={sampledCpu / Mathf.Max(1,cpuSamples):F2} gpu_ms={sampledGpu / Mathf.Max(1,gpuSamples):F2} world_ready_ms={worldLoadingMs:F0} unity_alloc_mib={UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong() / 1048576f:F1}");
         }
     }
 }
