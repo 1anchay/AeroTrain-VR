@@ -94,6 +94,14 @@ namespace AeroTrain
 
         void BuildTraining()
         {
+            foreach (LODGroup plant in UnityEngine.Object.FindObjectsByType<LODGroup>())
+            {
+                Vector3 at = plant.transform.position;
+                if (at.x > 24 && at.x < 33 && at.z > 12 && at.z < 39 &&
+                    (plant.name.StartsWith("Дуб", StringComparison.Ordinal) || plant.name.StartsWith("Куст", StringComparison.Ordinal)))
+                    plant.gameObject.SetActive(false);
+            }
+            Physics.SyncTransforms();
             Pad("course", new Vector3(27, 0, 8), 2.5f);
             Ring("north-ring", new Vector3(27, 2.5f, 15), 1.9f, .38f, false);
             Ring("raised-ring", new Vector3(29, 4, 22), 1.55f, .52f, false);
@@ -148,6 +156,7 @@ namespace AeroTrain
             piece.name = urban ? "Городской рельеф" : "Холмистый рельеф";
             piece.transform.SetParent(root, false);
             piece.transform.position = new Vector3(76, -2, -35);
+            piece.GetComponent<Terrain>().materialTemplate = Resources.Load<Material>("WorldKit/TerrainSurface");
             piece.GetComponent<TerrainCollider>().sharedMaterial = Contact(FlightSurface.Grass);
             terrainArtifacts.Add(terrain);
             terrainArtifacts.Add(layer);
@@ -155,6 +164,9 @@ namespace AeroTrain
 
             if (urban)
             {
+                var asphalt = GameObject.Find("Подъездная дорога").GetComponent<MeshRenderer>().sharedMaterial;
+                Deck(new Vector3(110, -1.66f, 23), 7.5f, 69, asphalt);
+                Deck(new Vector3(114, -1.65f, 11), 41, 5, asphalt);
                 for (int i = 0; i < 3; i++)
                 {
                     float z = i * 20;
@@ -235,7 +247,7 @@ namespace AeroTrain
             barrier.AddComponent<FlightWorldShuttle>().Begin(body, stroke, 7);
         }
 
-        void Deck(Vector3 center, float width, float length)
+        void Deck(Vector3 center, float width, float length, Material surface = null)
         {
             var floor = new GameObject("Бетонный пол ремонтного ангара");
             floor.transform.SetParent(root, false);
@@ -248,7 +260,7 @@ namespace AeroTrain
             mesh.RecalculateNormals();
             generated.Add(mesh);
             floor.AddComponent<MeshFilter>().sharedMesh = mesh;
-            floor.AddComponent<MeshRenderer>().sharedMaterial = concrete;
+            floor.AddComponent<MeshRenderer>().sharedMaterial = surface != null ? surface : concrete;
             var collider = floor.AddComponent<MeshCollider>();
             collider.sharedMesh = mesh;
             collider.sharedMaterial = Contact(FlightSurface.Concrete);
@@ -318,6 +330,22 @@ namespace AeroTrain
                 Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) ? hit.point.y : 0;
         }
 
+        static float GroundGrade(Vector3 point)
+        {
+            var hits = Physics.RaycastAll(new Vector3(point.x, 25, point.z), Vector3.down, 36,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            float ground = float.NegativeInfinity;
+            foreach (var hit in hits)
+            {
+                string name = hit.collider.name;
+                if (hit.collider is TerrainCollider || name is "Луг" or "Погрузочный перрон" or "Основание комплекса" or
+                    "Учебный перрон" or "Бетонная площадка у ангара" or "Бетонный пол ремонтного ангара" or
+                    "Дорожная обочина" or "Подъездная дорога" or "Подъезд и двор погрузки")
+                    ground = Mathf.Max(ground, hit.point.y);
+            }
+            return float.IsNegativeInfinity(ground) ? 0 : ground;
+        }
+
         GameObject Source(string key)
         {
             if (!sources.TryGetValue(key, out var source)) sources.Add(key, source = Resources.Load<GameObject>("WorldKit/" + key));
@@ -329,7 +357,7 @@ namespace AeroTrain
             var prefab = Source(asset);
             if (prefab == null) return null;
             Vector3 place = new(x, 0, z);
-            place.y = Grade(place);
+            place.y = GroundGrade(place);
             var go = UnityEngine.Object.Instantiate(prefab, place, Quaternion.Euler(0, yaw, 0), root);
             go.transform.localScale *= scale;
             go.name = id;

@@ -14,6 +14,13 @@ namespace AeroTrain.Editor
             const string folder = "Assets/_AeroTrain/Settings/Resources/WorldKit";
             Directory.CreateDirectory(folder);
             AssetDatabase.Refresh();
+            const string terrain = folder + "/TerrainSurface.mat";
+            if (AssetDatabase.LoadAssetAtPath<Material>(terrain) == null)
+            {
+                var shader = Shader.Find("Universal Render Pipeline/Terrain/Lit");
+                if (shader == null) throw new InvalidOperationException("URP terrain shader missing.");
+                AssetDatabase.CreateAsset(new Material(shader), terrain);
+            }
             Capture("TrainingGround", ("hangar", "Ангар обслуживания"), ("house", "Техническое здание"),
                 ("tree", "Дуб 3"), ("rail", "Стальное ограждение 1"), ("lamp", "Опора освещения перрона"),
                 ("suv", "Служебный автомобиль"));

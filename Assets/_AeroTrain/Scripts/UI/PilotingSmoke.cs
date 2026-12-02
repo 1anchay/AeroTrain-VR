@@ -47,11 +47,11 @@ namespace AeroTrain
                     ("TrainingGround-Overview", new Vector3(18, 13, 5), new Vector3(31, 3, 27)),
                     ("Obstacle-Gates", new Vector3(26.8f, 2.7f, 10), new Vector3(28, 3.2f, 22)),
                     ("Obstacle-Tunnel", new Vector3(28, 3.0f, 23), new Vector3(28, 3.0f, 33)),
-                    ("Dynamic-Obstacles", new Vector3(20, 2.3f, 21), new Vector3(26, 2.0f, 28)) },
+                    ("Dynamic-Obstacles", new Vector3(22, 3.9f, 23), new Vector3(24, 2.2f, 27)) },
                 FlightSite.Industrial => new[] {
                     ("Industrial-Exterior", new Vector3(25, 11, 2), new Vector3(33, 3, 32)),
                     ("Container-Corridor", new Vector3(23, 2.4f, 6), new Vector3(23, 2.3f, 24)),
-                    ("Industrial-Interior", new Vector3(34, 2.8f, 42), new Vector3(35, 2.5f, 51)) },
+                    ("Industrial-Interior", new Vector3(34, 3.3f, 38), new Vector3(35, 2.2f, 46)) },
                 FlightSite.Urban => new[] { ("Urban-District", new Vector3(104, 11, -4), new Vector3(119, 3, 30)) },
                 _ => new[] { ("Natural-Terrain", new Vector3(144, 13, 1), new Vector3(148, 1, 37)) }
             };

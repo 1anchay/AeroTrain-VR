@@ -74,6 +74,7 @@ namespace AeroTrain.Tests
                     var terrain = Object.FindAnyObjectByType<Terrain>();
                     Assert.That(terrain, Is.Not.Null);
                     Assert.That(terrain.GetComponent<TerrainCollider>(), Is.Not.Null);
+                    Assert.That(terrain.materialTemplate.shader.name, Is.EqualTo("Universal Render Pipeline/Terrain/Lit"));
                     Assert.That(ui.onboard.transform.position.x, Is.GreaterThan(75));
                 }
             }
