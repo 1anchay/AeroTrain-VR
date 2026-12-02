@@ -11,7 +11,7 @@ namespace AeroTrain
         readonly Dictionary<Material, Material> surfaces = new();
         (Transform plant, Quaternion rest)[] plants;
 
-        public void Apply(EnvironmentProfile selected)
+        public void Apply(EnvironmentProfile selected, bool animatePlants = true)
         {
             if (selected == null) return;
             profile = selected;
@@ -55,6 +55,7 @@ namespace AeroTrain
                 }
                 mesh.sharedMaterial = local;
             }
+            if (!animatePlants) return;
             plants = GetComponentsInLocation<LODGroup>()
                 .Where(t => t.name.StartsWith("Дуб") || t.name.StartsWith("Куст"))
                 .Select(t => (t.transform, t.transform.localRotation)).ToArray();

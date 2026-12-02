@@ -69,7 +69,7 @@ namespace AeroTrain
     [RequireComponent(typeof(Rigidbody))]
     public sealed class DroneFlightController : MonoBehaviour
     {
-        public const string ModelVersion = "rigidbody-training-1";
+        public const string ModelVersion = "rigidbody-training-2";
         public DroneFlightTuning tuning = new();
         public bool Assisted { get; set; } = true;
         public bool Motors { get; private set; }
@@ -87,6 +87,7 @@ namespace AeroTrain
         public DroneDamageSystem Damage { get; } = new();
         public event Action<float> Hit;
         float yaw, lastSpeed, groundTime;
+        Vector4 appliedCommand;
         readonly RaycastHit[] groundHits = new RaycastHit[12];
 
         void Awake()
@@ -105,6 +106,15 @@ namespace AeroTrain
             if (Motors && !Landed) return;
             Motors = !Motors && CanArm;
             yaw = transform.eulerAngles.y;
+        }
+
+        public void EnterWater()
+        {
+            if (Damage.Critical) return;
+            Damage.Impact(11, Vector3.down);
+            Motors = false;
+            Body.linearDamping = 2;
+            Hit?.Invoke(5);
         }
 
         public void Pause(bool value)
@@ -129,7 +139,10 @@ namespace AeroTrain
 
             Motors &= CanArm;
             if (!Motors) return;
-            Vector4 cmd = Command;
+            Vector4 demand = Command;
+            float smoothing = 1 - Mathf.Exp(-(Assisted ? 15 : 8) * Time.fixedDeltaTime);
+            appliedCommand = Vector4.Lerp(appliedCommand, demand, smoothing);
+            Vector4 cmd = appliedCommand;
             if (ground && cmd.y <= .03f && (Landed || !Airborne)) return;
             yaw += Mathf.Clamp(cmd.w, -1, 1) * tuning.yawRate * Time.fixedDeltaTime;
             Quaternion heading = Quaternion.Euler(0, yaw, 0);
@@ -155,7 +168,9 @@ namespace AeroTrain
                 requestedClimb = Mathf.Max(requestedClimb, -Mathf.Lerp(.56f, 4.5f, Mathf.Clamp01((Height - .6f) / 3)));
             float vertical = Mathf.Clamp((requestedClimb - velocity.y) * 3.4f, -8.5f, 8.7f);
             float thrust = Mathf.Max(0, -Physics.gravity.y + vertical) / Mathf.Max(.66f, transform.up.y);
-            Body.AddForce(transform.up * thrust * Damage.Lift + Wind, ForceMode.Acceleration);
+            Vector3 airflow = Wind * (1 + Mathf.Sin(Time.fixedTime * 1.37f) * .28f);
+            Vector3 drag = velocity * (.07f + velocity.magnitude * .014f);
+            Body.AddForce(transform.up * thrust * Damage.Lift + airflow - drag, ForceMode.Acceleration);
             EstimatedDrain = .16f + stick.magnitude * .16f + Mathf.Abs(cmd.y) * .24f + (1 - Damage[DroneDamageSystem.Battery]) * .65f;
             Charge = Mathf.Max(0, Charge - Time.fixedDeltaTime * EstimatedDrain);
         }

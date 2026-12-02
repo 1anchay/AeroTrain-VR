@@ -33,7 +33,8 @@ namespace AeroTrain
 
         Vector2 MapPosition(Vector3 point)
         {
-            float x = Mathf.InverseLerp(pilot.Industrial ? -60 : -32, pilot.Industrial ? 60 : 32, point.x);
+            bool prototype = pilot.Site is FlightSite.Urban or FlightSite.Natural;
+            float x = Mathf.InverseLerp(prototype ? 76 : -70, prototype ? 181 : 70, point.x);
             float z = Mathf.InverseLerp(-15, pilot.Industrial ? 64 : 48, point.z);
             return new Vector2(1214 + x * 162, -251 + z * 106);
         }
@@ -77,7 +78,7 @@ namespace AeroTrain
                 photo = new Texture2D(output.width, output.height, TextureFormat.RGB24, false);
                 photo.ReadPixels(new Rect(0, 0, output.width, output.height), 0, 0);
                 string folder = InputModeManager.QaRequested && Environment.GetCommandLineArgs().Contains("--pilot-smoke")
-                    ? Path.Combine(Application.persistentDataPath, "QA", "Phase12Flight", "Photos")
+                    ? Path.Combine(Application.persistentDataPath, "QA", "Phase13Flight", "Photos")
                     : Path.Combine(Application.persistentDataPath, "FlightPhotos");
                 Directory.CreateDirectory(folder);
                 string name = "photo-" + Guid.NewGuid().ToString("N") + ".jpg";

@@ -47,14 +47,17 @@ namespace AeroTrain
             double inputMs = startup?.Elapsed.TotalMilliseconds ?? 0;
             OperatorPreferences.Apply();
             workstation = FindAnyObjectByType<OperatorStation>();
+            if (onboard != null) PrepareFlightWorld();
             CreateCanvas();
             if (startup != null)
                 Debug.Log($"QA STARTUP scene={gameObject.scene.name} input_ms={inputMs:F3} canvas_total_ms={startup.Elapsed.TotalMilliseconds:F3}");
             if (onboard != null && pendingPilot != null) { StartPiloting(); return; }
             if (onboard == null)
             {
+                if (InputModeManager.QaRequested && Environment.GetCommandLineArgs().Contains("--world-menu-shot"))
+                { ShowPilotSetup(); StartCoroutine(CaptureWorldMenu()); return; }
                 if (InputModeManager.QaRequested && Environment.GetCommandLineArgs().Contains("--pilot-smoke"))
-                { LaunchPilot(new PilotLaunch()); return; }
+                { LaunchPilot(new PilotLaunch { Site = ReadQaSite(), Start = ReadQaNumber("--world-start="), Weather = ReadQaNumber("--world-weather=") }); return; }
                 if (InputModeManager.QaRequested && Environment.GetCommandLineArgs().Contains("--benchmark-validation"))
                 {
                     BenchmarkValidation();

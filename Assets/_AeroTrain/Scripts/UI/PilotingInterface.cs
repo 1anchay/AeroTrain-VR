@@ -12,10 +12,15 @@ namespace AeroTrain
         {
             public int Mission, Weather, View = 1;
             public bool Industrial, Manual, Control, LowBattery;
+            public FlightSite Site;
+            public int Start;
+            public int Quality = 2;
         }
 
         static PilotLaunch pendingPilot;
         PilotLaunch pilot;
+        FlightWorld flightWorld;
+        AudioSource siteAmbience;
         DroneFlightController flight;
         PilotFlightInput pilotInput;
         PilotingMission flightMission;
@@ -50,14 +55,14 @@ namespace AeroTrain
             "Полоса препятствий", "Облёт ангара", "Сопровождение автомобиля", "Инспекция здания",
             "Посадка при низком заряде", "Осмотр здания с разных сторон", "Инспекция крыши и дефекта", "Посадка повреждённого дрона" };
         static readonly string[] pilotViews = { "Внешний учебный обзор", "Бортовая камера", "Оператор на земле", "Инспекция", "Пульт оператора" };
-        static readonly string[] pilotWeather = { "Ясно", "Пасмурно", "Утренний туман", "Сумерки", "Дождь" };
-        static readonly string[] pilotEnvironment = { "clear", "overcast", "morning-fog", "evening-dusk", "overcast" };
+        static readonly string[] pilotWeather = { "Ясно", "Пасмурно", "Утренний туман", "Сумерки", "Дождь", "Ясное утро", "Ветер" };
+        static readonly string[] pilotEnvironment = { "clear", "overcast", "morning-fog", "evening-dusk", "overcast", "clear", "clear" };
 
         void LaunchPilot(PilotLaunch choice)
         {
             Time.timeScale = 1;
             pendingPilot = choice;
-            SceneManager.LoadScene(choice.Industrial ? "IndustrialLogistics" : "TrainingGround");
+            SceneManager.LoadScene(choice.Mission == 0 ? FlightWorld.Sites[(int)(choice.Industrial ? FlightSite.Industrial : choice.Site)].Scene : choice.Industrial ? "IndustrialLogistics" : "TrainingGround");
         }
 
         void ShowPilotCatalog()
@@ -87,16 +92,48 @@ namespace AeroTrain
             var c = configurator;
             Plate(0, 0, 1440, 900, Ink);
             Label("Свободный полёт", 76, 55, 1200, 93, 61, Color.white, true);
-            var location = TrainingLocation.LoadAvailable().FirstOrDefault(x => x.sceneName == (c.Industrial ? "IndustrialLogistics" : "TrainingGround"));
-            LocationImage(location, 76, 175, 690, 420);
-            Label(location?.title ?? "Локация", 76, 619, 690, 54, 28, Color.white, true);
-            Action(c.Industrial ? "Логистический комплекс" : "Учебный полигон", 835, 175, 522, () => { c.Industrial = !c.Industrial; ShowPilotSetup(); });
-            Action(c.Manual ? "Manual Flight" : "Assisted Flight", 835, 237, 522, () => { c.Manual = !c.Manual; ShowPilotSetup(); });
-            Action(pilotWeather[c.Weather], 835, 299, 522, () => { c.Weather = (c.Weather + 1) % pilotWeather.Length; ShowPilotSetup(); });
-            Action("Камера · " + pilotViews[c.View], 835, 361, 522, () => { c.View = NextPilotView(c.View); ShowPilotSetup(); });
-            Action(c.LowBattery ? "Аккумулятор · 16%" : "Аккумулятор · 100%", 835, 423, 522, () => { c.LowBattery = !c.LowBattery; ShowPilotSetup(); });
-            Action("Начать полёт", 835, 545, 522, () => LaunchPilot(c), true);
+            var info = FlightWorld.Sites[(int)c.Site];
+            var starts = FlightWorld.Starts(c.Site);
+            var art = Resources.Load<Texture2D>("WorldKit/Preview-" + c.Site);
+            if (art != null)
+            {
+                var preview = Rect(page, "Кадр локации", 76, 175, 690, 387).gameObject.AddComponent<RawImage>();
+                preview.texture = art;
+                preview.raycastTarget = false;
+            }
+            else LocationImage(TrainingLocation.LoadAvailable().FirstOrDefault(x => x.sceneName == info.Scene), 76, 175, 690, 387);
+            Label(info.Name, 76, 574, 690, 55, 28, Color.white, true);
+            Label(info.Environment + " · " + info.Description, 76, 634, 690, 88, 22, Muted);
+            Action(info.Name, 825, 165, 541, () => { c.Site = (FlightSite)(((int)c.Site + 1) % FlightWorld.Sites.Length); c.Start = 0; ShowPilotSetup(); });
+            Action("Старт · " + starts[c.Start].Name, 825, 222, 541, () => { c.Start = (c.Start + 1) % starts.Length; ShowPilotSetup(); });
+            Action(c.Manual ? "Manual Flight" : "Assisted Flight", 825, 279, 541, () => { c.Manual = !c.Manual; ShowPilotSetup(); });
+            Action(pilotWeather[c.Weather], 825, 336, 541, () => { c.Weather = (c.Weather + 1) % pilotWeather.Length; ShowPilotSetup(); });
+            Action("Камера · " + pilotViews[c.View], 825, 393, 541, () => { c.View = NextPilotView(c.View); ShowPilotSetup(); });
+            Action(c.LowBattery ? "Аккумулятор · 16%" : "Аккумулятор · 100%", 825, 450, 541, () => { c.LowBattery = !c.LowBattery; ShowPilotSetup(); });
+            string[] quality = { "Low", "Medium", "High", "Ultra", "VR" };
+            Action("Графика · " + quality[c.Quality], 825, 507, 541, () => { c.Quality = (c.Quality + 1) % quality.Length; ShowPilotSetup(); });
+            Action("Начать полёт", 825, 600, 541, () => LaunchPilot(c), true);
             Action("В меню", 76, 789, 398, () => ShowMenu(false));
+        }
+
+        void PrepareFlightWorld()
+        {
+            if (pendingPilot == null || pendingPilot.Mission != 0) return;
+            var selection = pendingPilot;
+            if (selection.Industrial) selection.Site = FlightSite.Industrial;
+            flightWorld = new FlightWorld(transform, selection.Site);
+            Transform craft = onboard.transform.parent.parent;
+            FlightWorld.Start choice = FlightWorld.Starts(selection.Site)[Mathf.Clamp(selection.Start, 0, FlightWorld.Starts(selection.Site).Length - 1)];
+            if (selection.Start != 0 || selection.Site is FlightSite.Urban or FlightSite.Natural)
+            {
+                Vector3 point = choice.Position;
+                point.y = FlightWorld.Grade(point) + .06f;
+                craft.SetPositionAndRotation(point, Quaternion.Euler(0, choice.Heading, 0));
+                observer.transform.SetPositionAndRotation(point + Quaternion.Euler(0, choice.Heading, 0) * new Vector3(-2, 1.75f, -4),
+                    Quaternion.Euler(0, choice.Heading, 0));
+            }
+            observer.farClipPlane = 265;
+            onboard.farClipPlane = 265;
         }
 
         void ShowPilotSettings()
@@ -126,13 +163,35 @@ namespace AeroTrain
             pilot = pendingPilot;
             pendingPilot = null;
             var environment = EnvironmentProfile.Find(pilotEnvironment[pilot.Weather]);
-            if (environment != null) gameObject.AddComponent<EnvironmentView>().Apply(environment);
+            if (environment != null) gameObject.AddComponent<EnvironmentView>().Apply(environment, pilot.Quality >= 2);
+            if (pilot.Weather == 5 && RenderSettings.sun != null)
+                RenderSettings.sun.transform.rotation = Quaternion.Euler(20, 100, 0);
+            observer.allowMSAA = onboard.allowMSAA = pilot.Quality is 1 or 2 or 3 or 4;
+            foreach (Camera camera in new[] { observer, onboard })
+            {
+                var urp = camera.GetComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>();
+                if (urp == null) continue;
+                urp.renderShadows = pilot.Quality >= 1;
+                urp.renderPostProcessing = pilot.Quality is 2 or 3;
+            }
+            if (flightWorld != null)
+                observer.farClipPlane = onboard.farClipPlane = pilot.Quality switch
+                { 0 => 160, 1 => 205, 2 => 265, 3 => 330, _ => 200 };
+            observer.allowHDR = onboard.allowHDR = pilot.Quality >= 2;
+            if (flightWorld != null)
+            {
+                siteAmbience = gameObject.AddComponent<AudioSource>();
+                siteAmbience.clip = Resources.Load<AudioClip>(pilot.Site == FlightSite.Industrial ? "WorldAudio/IndustrialYard" : "WorldAudio/Wind");
+                siteAmbience.loop = true;
+                siteAmbience.volume = OperatorPreferences.AmbienceVolume * .45f;
+                if (siteAmbience.clip != null) siteAmbience.Play();
+            }
             Transform craft = onboard.transform.parent.parent;
             craft.gameObject.isStatic = false;
             flight = craft.gameObject.AddComponent<DroneFlightController>();
             flight.Assisted = !pilot.Manual;
             flight.Charge = pilot.LowBattery ? 16 : 100;
-            flight.Wind = pilot.Weather == 0 ? Vector3.zero : new Vector3(.48f, 0, -.21f) * pilot.Weather;
+            flight.Wind = pilot.Weather is 0 or 5 ? Vector3.zero : new Vector3(.26f, 0, -.12f) * (pilot.Weather == 6 ? 5 : pilot.Weather);
             flight.Hit += PlayFlightImpact;
             physicalAircraft = new TrainingAircraftView(craft);
             home = craft.position;
@@ -155,7 +214,7 @@ namespace AeroTrain
             if (flightAudio.clip != null) flightAudio.Play();
             flightAudio.volume = 0;
             BuildFlightMission();
-            if (pilot.Weather == 4) CreatePilotParticles(craft, true);
+            if (pilot.Weather == 4 && pilot.Quality > 0) CreatePilotParticles(craft, true);
             ChangePilotCamera(pilot.View);
             ShowPilotHud();
             if (InputModeManager.QaRequested && Environment.GetCommandLineArgs().Contains("--pilot-smoke")) StartCoroutine(VerifyWindowsFlight());
@@ -609,6 +668,7 @@ namespace AeroTrain
         void ReleasePilot()
         {
             pilotInput?.Dispose();
+            flightWorld?.Dispose();
             if (markerMaterial != null) Destroy(markerMaterial);
             if (pilotFeed != null) { pilotFeed.Release(); Destroy(pilotFeed); }
             if (pilot != null) Time.timeScale = 1;

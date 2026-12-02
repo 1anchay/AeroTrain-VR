@@ -1,6 +1,8 @@
 using System.Collections;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
+using UnityEngine.SceneManagement;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
@@ -10,14 +12,72 @@ namespace AeroTrain
 {
     public sealed partial class TrainingInterface
     {
+        static int ReadQaNumber(string prefix)
+        {
+            foreach (string arg in System.Environment.GetCommandLineArgs())
+                if (arg.StartsWith(prefix, System.StringComparison.Ordinal) && int.TryParse(arg.Substring(prefix.Length), out int value))
+                    return value;
+            return 0;
+        }
+
+        static FlightSite ReadQaSite() => (FlightSite)Mathf.Clamp(ReadQaNumber("--world-site="), 0, 3);
+
+        IEnumerator CaptureWorldMenu()
+        {
+            yield return null;
+            yield return new WaitForEndOfFrame();
+            string folder = Path.Combine(Application.persistentDataPath, "QA", "Phase13Flight");
+            Directory.CreateDirectory(folder);
+            ScreenCapture.CaptureScreenshot(Path.Combine(folder, "Location-Selection.png"));
+            yield return null;
+            Application.Quit();
+        }
+
+        IEnumerator CaptureWorldSurvey(string folder)
+        {
+            // Camera survey uses fixed inspection positions. The flight smoke above uses the normal input maps.
+            Time.timeScale = 0;
+            ChangePilotCamera(2);
+            canvas.enabled = false;
+            var eye = observer.transform;
+            var shots = pilot.Site switch
+            {
+                FlightSite.Training => new[] {
+                    ("TrainingGround-Overview", new Vector3(18, 13, 5), new Vector3(31, 3, 27)),
+                    ("Obstacle-Gates", new Vector3(26.8f, 2.7f, 10), new Vector3(28, 3.2f, 22)),
+                    ("Obstacle-Tunnel", new Vector3(28, 3.0f, 23), new Vector3(28, 3.0f, 33)),
+                    ("Dynamic-Obstacles", new Vector3(20, 2.3f, 21), new Vector3(26, 2.0f, 28)) },
+                FlightSite.Industrial => new[] {
+                    ("Industrial-Exterior", new Vector3(25, 11, 2), new Vector3(33, 3, 32)),
+                    ("Container-Corridor", new Vector3(23, 2.4f, 6), new Vector3(23, 2.3f, 24)),
+                    ("Industrial-Interior", new Vector3(34, 2.8f, 42), new Vector3(35, 2.5f, 51)) },
+                FlightSite.Urban => new[] { ("Urban-District", new Vector3(104, 11, -4), new Vector3(119, 3, 30)) },
+                _ => new[] { ("Natural-Terrain", new Vector3(144, 13, 1), new Vector3(148, 1, 37)) }
+            };
+            operatorYaw = operatorPitch = 0;
+            foreach (var shot in shots)
+            {
+                originalObserver = shot.Item2;
+                originalAngle = Quaternion.LookRotation(shot.Item3 - shot.Item2).eulerAngles;
+                eye.SetPositionAndRotation(originalObserver, Quaternion.Euler(originalAngle));
+                yield return null;
+                yield return new WaitForEndOfFrame();
+                ScreenCapture.CaptureScreenshot(Path.Combine(folder, shot.Item1 + ".png"));
+                yield return null;
+            }
+            canvas.enabled = true;
+            Time.timeScale = 1;
+        }
+
         IEnumerator VerifyWindowsFlight()
         {
             // QA only. This injects virtual device events into the same action maps as a physical pad.
-            string folder = Path.Combine(Application.persistentDataPath, "QA", "Phase12Flight");
+            string folder = Path.Combine(Application.persistentDataPath, "QA", "Phase13Flight");
             Directory.CreateDirectory(folder);
             var timer = Stopwatch.StartNew();
             float sampleTime = Time.unscaledTime;
             int frames = 0;
+            string siteName = pilot.Site.ToString();
             bool defaultFpv = onboard.enabled && !observer.enabled && onboard.targetTexture == null;
             var pad = InputSystem.AddDevice<Gamepad>();
             Vector3 start = flight.Body.position;
@@ -34,31 +94,33 @@ namespace AeroTrain
             float heading = flight.Body.rotation.eulerAngles.y;
             InputSystem.QueueStateEvent(pad, new GamepadState());
             yield return new WaitForEndOfFrame();
-            if (!Application.isBatchMode) ScreenCapture.CaptureScreenshot(Path.Combine(folder, "Windows-FreeFlight.png"));
+            if (!Application.isBatchMode) ScreenCapture.CaptureScreenshot(Path.Combine(folder, siteName + "-FreeFlight.png"));
             yield return null;
             RequestPhoto();
             yield return new WaitForEndOfFrame();
-            if (!Application.isBatchMode) ScreenCapture.CaptureScreenshot(Path.Combine(folder, "Windows-FPV.png"));
+            if (!Application.isBatchMode) ScreenCapture.CaptureScreenshot(Path.Combine(folder, siteName + "-FPV.png"));
             float frameRate = frames / Mathf.Max(.1f, Time.unscaledTime - sampleTime);
             float timeout = Time.unscaledTime + 4;
             while (photoBusy && Time.unscaledTime < timeout) yield return null;
             ChangePilotCamera(2);
             ShowPilotHud();
             yield return new WaitForEndOfFrame();
-            ScreenCapture.CaptureScreenshot(Path.Combine(folder, "Windows-Operator.png"));
+            ScreenCapture.CaptureScreenshot(Path.Combine(folder, siteName + "-Operator.png"));
             ChangePilotCamera(4);
             ShowPilotHud();
             yield return new WaitForEndOfFrame();
-            ScreenCapture.CaptureScreenshot(Path.Combine(folder, "Windows-Console.png"));
+            ScreenCapture.CaptureScreenshot(Path.Combine(folder, siteName + "-Console.png"));
             bool passed = defaultFpv && flight.Motors && height > 1.3f && moved > .5f && onboard.targetTexture != null &&
                 photoMessage == "Снимок сохранён";
             Debug.Log(FormattableReport());
+            if (System.Environment.GetCommandLineArgs().Contains("--world-survey"))
+                yield return CaptureWorldSurvey(folder);
             InputSystem.RemoveDevice(pad);
             yield return null;
             Application.Quit(passed ? 0 : 34);
 
             string FormattableReport() => System.FormattableString.Invariant(
-                $"QA PILOT software_input=true passed={passed} default_fpv={defaultFpv} photo_saved={photoMessage == "Снимок сохранён"} height_m={height:F2} moved_m={moved:F2} heading_deg={heading:F1} rendered_fps={frameRate:F1} unity_alloc_mib={UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong() / 1048576f:F1}");
+                $"QA PILOT site={siteName} start={pilot.Start} software_input=true passed={passed} default_fpv={defaultFpv} photo_saved={photoMessage == "Снимок сохранён"} height_m={height:F2} moved_m={moved:F2} heading_deg={heading:F1} rendered_fps={frameRate:F1} unity_alloc_mib={UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong() / 1048576f:F1}");
         }
     }
 }
