@@ -80,6 +80,19 @@ namespace AeroTrain
                 rotor.transform.localRotation = Quaternion.AngleAxis(rotorAngle * rotor.direction, Vector3.up);
         }
 
+        public void DisplayPhysical(DroneFlightController flight, float delta)
+        {
+            rotorAngle = Mathf.Repeat(rotorAngle + (flight.Motors ? 1280 * delta : 0), 360);
+            for (int i = 0; i < rotors.Count; i++)
+            {
+                var rotor = rotors[i];
+                int index = i switch { 0 => 3, 1 => 2, 2 => 0, _ => 1 };
+                float health = flight.Damage[index + 1];
+                rotor.transform.gameObject.SetActive(health > .10f);
+                rotor.transform.localRotation = Quaternion.Euler((1 - health) * 13, rotorAngle * rotor.direction, 0);
+            }
+        }
+
         static Vector3 Position(FlightState s) => new((float)s.x, (float)s.y, (float)s.z);
 
         [Serializable] sealed class Layout { public Rotor[] rotors; }

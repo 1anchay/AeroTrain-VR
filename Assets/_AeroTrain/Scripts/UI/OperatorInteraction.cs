@@ -30,7 +30,7 @@ namespace AeroTrain
                 return;
             }
             eventSystem.gameObject.AddComponent<InputSystemUIInputModule>().AssignDefaultActions();
-            if (onboard == null) return;
+            if (onboard == null || pendingPilot != null) return;
             desktopInput = new DesktopInputProvider();
             var oldRig = observer.transform.parent;
             var body = new GameObject("Оператор ПК");
@@ -83,6 +83,7 @@ namespace AeroTrain
         {
             focused = hasFocus;
             desktopInput?.SetFocused(hasFocus);
+            if (!hasFocus && flight != null && !flightEnded) { SetPilotPause(true); return; }
             if (hasFocus || session == null || quitting) return;
             if (session.Phase == SessionPhase.Running) session.Pause();
             if (atStation) ShowStation();

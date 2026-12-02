@@ -50,8 +50,11 @@ namespace AeroTrain
             CreateCanvas();
             if (startup != null)
                 Debug.Log($"QA STARTUP scene={gameObject.scene.name} input_ms={inputMs:F3} canvas_total_ms={startup.Elapsed.TotalMilliseconds:F3}");
+            if (onboard != null && pendingPilot != null) { StartPiloting(); return; }
             if (onboard == null)
             {
+                if (InputModeManager.QaRequested && Environment.GetCommandLineArgs().Contains("--pilot-smoke"))
+                { LaunchPilot(new PilotLaunch()); return; }
                 if (InputModeManager.QaRequested && Environment.GetCommandLineArgs().Contains("--benchmark-validation"))
                 {
                     BenchmarkValidation();
@@ -129,6 +132,7 @@ namespace AeroTrain
 
         void OnDestroy()
         {
+            ReleasePilot();
             if (session != null) worldAudio?.StopAudio();
             desktopInput?.Dispose();
             if (onboard != null) onboard.targetTexture = null;
@@ -137,6 +141,7 @@ namespace AeroTrain
 
         void Update()
         {
+            if (flight != null) { TickPiloting(); return; }
             if (session == null) return;
             if (quitting) return;
             TickOperator();
@@ -199,12 +204,14 @@ namespace AeroTrain
             Plate(72, 68, 42, 4, Accent);
             Label("УЧЕБНЫЙ ТРЕНАЖЁР", 132, 47, 500, 46, 19, Accent);
             Label("AeroTrain VR", 72, 109, 810, 122, 95, Color.white, true);
-            Label("Специализированная система\nподготовки операторов БПЛА", 76, 245, 790, 110, 39, Muted);
+            Label(briefing ? "Специализированная система\nподготовки операторов БПЛА" : "Симулятор пилотирования\nгражданских БПЛА",
+                76, 245, 730, 110, 39, Muted);
             Plate(76, 418, 668, 1, Surface);
             var location = LocationFor(selected);
             LocationImage(location, 76, 421, 674, 208);
             Label(location?.title ?? "Учебный полигон", 76, 641, 680, 34, 20, Accent, true);
-            Label(selected.title, 76, 673, 670, 112, 28, Color.white, true);
+            Label(briefing ? selected.title : "Взлетайте, облетайте объекты и садитесь на выбранную площадку.",
+                76, 673, 670, 91, 28, Color.white, true);
 
             Plate(828, 108, 532, 677, Surface);
             if (briefing)
@@ -240,16 +247,21 @@ namespace AeroTrain
                 return;
             }
 
-            Action("Программа подготовки", 864, 138, 460, () => ShowProgram(TrainingPath.Campaign), true);
-            Action("Свободная практика", 864, 207, 460, OpenScenarioCatalog);
-            Action("Контрольное обучение", 864, 276, 460, () => ShowProgram(TrainingPath.Control));
-            Action("Исследовательский режим", 864, 345, 460, ShowResearch);
-            Action("Результаты подготовки", 864, 414, 460, OpenHistory);
-            Action("Настройки", 864, 483, 460, ShowSettings);
-            if (InputModeManager.Notice != null)
-                Label(InputModeManager.Notice, 864, 540, 458, 74, 20, Accent);
-            Action("Панель обучаемого", 864, 604, 460, OpenDashboard);
-            Action("Выход", 864, 665, 460, Application.Quit);
+            Action("Быстрый полёт", 864, 127, 460, () => LaunchPilot(new PilotLaunch()), true);
+            Action("Свободный полёт", 864, 185, 460, ShowPilotSetup);
+            Action("Первый полёт · обучение", 864, 243, 460, () => LaunchPilot(new PilotLaunch { Mission = 1 }));
+            Action("Миссии", 864, 301, 460, ShowPilotCatalog);
+            Action("Настройки", 864, 359, 223, ShowSettings);
+            Action("Параметры полёта", 1101, 359, 223, ShowPilotSettings);
+            Label("Архив и инструменты", 865, 437, 459, 45, 19, Muted);
+            Action("Программа подготовки", 864, 489, 223, () => ShowProgram(TrainingPath.Campaign));
+            Action("Свободная практика", 1101, 489, 223, OpenScenarioCatalog);
+            Action("Контрольное обучение", 864, 547, 223, () => ShowProgram(TrainingPath.Control));
+            Action("Исследовательский режим", 1101, 547, 223, ShowResearch);
+            Action("Результаты подготовки", 864, 605, 223, OpenHistory);
+            Action("Панель обучаемого", 1101, 605, 223, OpenDashboard);
+            Action("Выход", 864, 680, 223, Application.Quit);
+            if (InputModeManager.Notice != null) Label(InputModeManager.Notice, 864, 738, 458, 45, 16, Accent);
             Action("Начать обучение", 76, 787, 206, () => BeginBriefing(scenario, TrainingPath.Practice));
             Action("Практические сценарии", 292, 787, 224, OpenScenarioCatalog);
             Action("Учебные локации", 526, 787, 224, ShowLocations);
