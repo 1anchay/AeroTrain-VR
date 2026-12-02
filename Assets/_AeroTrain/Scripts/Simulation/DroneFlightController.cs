@@ -130,7 +130,7 @@ namespace AeroTrain
             Motors &= CanArm;
             if (!Motors) return;
             Vector4 cmd = Command;
-            if (ground && cmd.y <= .03f) return;
+            if (ground && cmd.y <= .03f && (Landed || !Airborne)) return;
             yaw += Mathf.Clamp(cmd.w, -1, 1) * tuning.yawRate * Time.fixedDeltaTime;
             Quaternion heading = Quaternion.Euler(0, yaw, 0);
             Vector2 stick = Vector2.ClampMagnitude(new Vector2(cmd.x, cmd.z), 1);
@@ -151,8 +151,8 @@ namespace AeroTrain
             Body.AddTorque(axis * (angle * Mathf.Deg2Rad * 31 * stability) - Body.angularVelocity * (Assisted ? 8 : 5.5f),
                 ForceMode.Acceleration);
             float requestedClimb = cmd.y * 4.5f;
-            if (Assisted && requestedClimb < 0 && Height < 2)
-                requestedClimb = Mathf.Max(requestedClimb, -Mathf.Lerp(.65f, 4.5f, Height * .5f));
+            if (Assisted && requestedClimb < 0 && Height < 3.6f)
+                requestedClimb = Mathf.Max(requestedClimb, -Mathf.Lerp(.56f, 4.5f, Mathf.Clamp01((Height - .6f) / 3)));
             float vertical = Mathf.Clamp((requestedClimb - velocity.y) * 3.4f, -8.5f, 8.7f);
             float thrust = Mathf.Max(0, -Physics.gravity.y + vertical) / Mathf.Max(.66f, transform.up.y);
             Body.AddForce(transform.up * thrust * Damage.Lift + Wind, ForceMode.Acceleration);
