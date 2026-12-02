@@ -20,13 +20,16 @@ namespace AeroTrain
             return 0;
         }
 
+        static int ReadQaQuality() => System.Environment.GetCommandLineArgs().Any(a => a.StartsWith("--world-quality=", System.StringComparison.Ordinal))
+            ? Mathf.Clamp(ReadQaNumber("--world-quality="), 0, 4) : 2;
+
         static FlightSite ReadQaSite() => (FlightSite)Mathf.Clamp(ReadQaNumber("--world-site="), 0, 3);
 
         IEnumerator CaptureWorldMenu()
         {
             yield return null;
             yield return new WaitForEndOfFrame();
-            string folder = Path.Combine(Application.persistentDataPath, "QA", "Phase13Flight");
+            string folder = Path.Combine(Application.persistentDataPath, "QA", "Phase14Flight");
             Directory.CreateDirectory(folder);
             ScreenCapture.CaptureScreenshot(Path.Combine(folder, "Location-Selection.png"));
             yield return null;
@@ -73,7 +76,7 @@ namespace AeroTrain
         IEnumerator VerifyWindowsFlight()
         {
             // QA only. This injects virtual device events into the same action maps as a physical pad.
-            string folder = Path.Combine(Application.persistentDataPath, "QA", "Phase13Flight");
+            string folder = Path.Combine(Application.persistentDataPath, "QA", "Phase14Flight");
             Directory.CreateDirectory(folder);
             var timer = Stopwatch.StartNew();
             float sampleTime = Time.unscaledTime;
@@ -132,6 +135,8 @@ namespace AeroTrain
             bool passed = defaultFpv && flight.Motors && (tour ? peakHeight : height) > 1.3f && moved > .5f && onboard.targetTexture != null &&
                 photoMessage == "Снимок сохранён";
             Debug.Log(FormattableReport());
+            if (System.Environment.GetCommandLineArgs().Contains("--visual-benchmark"))
+                yield return CaptureVisualBenchmark(folder);
             if (System.Environment.GetCommandLineArgs().Contains("--world-survey"))
                 yield return CaptureWorldSurvey(folder);
             InputSystem.RemoveDevice(pad);
@@ -139,7 +144,7 @@ namespace AeroTrain
             Application.Quit(passed ? 0 : 34);
 
             string FormattableReport() => System.FormattableString.Invariant(
-                $"QA PILOT site={siteName} start={pilot.Start} software_input=true passed={passed} default_fpv={defaultFpv} photo_saved={photoMessage == "Снимок сохранён"} landed={flight.Landed} height_m={height:F2} moved_m={moved:F2} heading_deg={heading:F1} rendered_fps={frameRate:F1} p95_ms={p95:F1} world_ready_ms={worldLoadingMs:F0} unity_alloc_mib={UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong() / 1048576f:F1}");
+                $"QA PILOT site={siteName} quality={pilot.Quality} start={pilot.Start} software_input=true passed={passed} default_fpv={defaultFpv} photo_saved={photoMessage == "Снимок сохранён"} landed={flight.Landed} height_m={height:F2} moved_m={moved:F2} heading_deg={heading:F1} rendered_fps={frameRate:F1} p95_ms={p95:F1} world_ready_ms={worldLoadingMs:F0} unity_alloc_mib={UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong() / 1048576f:F1}");
         }
     }
 }

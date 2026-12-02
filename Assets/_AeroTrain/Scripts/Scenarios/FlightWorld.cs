@@ -215,6 +215,9 @@ namespace AeroTrain
                 volume.AddComponent<FlightWaterContact>();
             }
             mesh.vertices = vertices;
+            var uv = new Vector2[vertices.Length];
+            for (int i = 0; i < uv.Length; i++) uv[i] = new Vector2(i % 2, i / 2 / 32f);
+            mesh.uv = uv;
             mesh.triangles = indices;
             mesh.RecalculateNormals();
             generated.Add(mesh);

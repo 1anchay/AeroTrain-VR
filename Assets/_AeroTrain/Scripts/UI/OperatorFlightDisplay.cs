@@ -78,7 +78,7 @@ namespace AeroTrain
                 photo = new Texture2D(output.width, output.height, TextureFormat.RGB24, false);
                 photo.ReadPixels(new Rect(0, 0, output.width, output.height), 0, 0);
                 string folder = InputModeManager.QaRequested && Environment.GetCommandLineArgs().Contains("--pilot-smoke")
-                    ? Path.Combine(Application.persistentDataPath, "QA", "Phase13Flight", "Photos")
+                    ? Path.Combine(Application.persistentDataPath, "QA", "Phase14Flight", "Photos")
                     : Path.Combine(Application.persistentDataPath, "FlightPhotos");
                 Directory.CreateDirectory(folder);
                 string name = "photo-" + Guid.NewGuid().ToString("N") + ".jpg";

@@ -20,6 +20,7 @@ namespace AeroTrain
         static PilotLaunch pendingPilot;
         PilotLaunch pilot;
         FlightWorld flightWorld;
+        FlightWorldArt visualWorld;
         AudioSource siteAmbience;
         DroneFlightController flight;
         PilotFlightInput pilotInput;
@@ -56,8 +57,8 @@ namespace AeroTrain
             "Полоса препятствий", "Облёт ангара", "Сопровождение автомобиля", "Инспекция здания",
             "Посадка при низком заряде", "Осмотр здания с разных сторон", "Инспекция крыши и дефекта", "Посадка повреждённого дрона" };
         static readonly string[] pilotViews = { "Внешний учебный обзор", "Бортовая камера", "Оператор на земле", "Инспекция", "Пульт оператора" };
-        static readonly string[] pilotWeather = { "Ясно", "Пасмурно", "Утренний туман", "Сумерки", "Дождь", "Ясное утро", "Ветер" };
-        static readonly string[] pilotEnvironment = { "clear", "overcast", "morning-fog", "evening-dusk", "overcast", "clear", "clear" };
+        static readonly string[] pilotWeather = { "Ясно", "Пасмурно", "Утренний туман", "Сумерки", "Дождь", "Ясное утро", "Ветер", "Ночь" };
+        static readonly string[] pilotEnvironment = { "clear", "overcast", "morning-fog", "evening-dusk", "overcast", "clear", "clear", "evening-dusk" };
 
         void LaunchPilot(PilotLaunch choice)
         {
@@ -182,6 +183,8 @@ namespace AeroTrain
             observer.allowHDR = onboard.allowHDR = pilot.Quality >= 2;
             if (flightWorld != null)
             {
+                if (!(InputModeManager.QaRequested && Environment.GetCommandLineArgs().Contains("--visual-baseline")))
+                    visualWorld = new FlightWorldArt(transform, pilot.Site, pilot.Quality, pilot.Weather);
                 siteAmbience = gameObject.AddComponent<AudioSource>();
                 siteAmbience.clip = Resources.Load<AudioClip>(pilot.Site == FlightSite.Industrial ? "WorldAudio/IndustrialYard" : "WorldAudio/Wind");
                 siteAmbience.loop = true;
@@ -672,6 +675,7 @@ namespace AeroTrain
         void ReleasePilot()
         {
             pilotInput?.Dispose();
+            visualWorld?.Dispose();
             flightWorld?.Dispose();
             if (markerMaterial != null) Destroy(markerMaterial);
             if (pilotFeed != null) { pilotFeed.Release(); Destroy(pilotFeed); }

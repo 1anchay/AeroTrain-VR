@@ -57,7 +57,7 @@ namespace AeroTrain
                 if (InputModeManager.QaRequested && Environment.GetCommandLineArgs().Contains("--world-menu-shot"))
                 { ShowPilotSetup(); StartCoroutine(CaptureWorldMenu()); return; }
                 if (InputModeManager.QaRequested && Environment.GetCommandLineArgs().Contains("--pilot-smoke"))
-                { LaunchPilot(new PilotLaunch { Site = ReadQaSite(), Start = ReadQaNumber("--world-start="), Weather = Mathf.Clamp(ReadQaNumber("--world-weather="), 0, 6) }); return; }
+                { LaunchPilot(new PilotLaunch { Site = ReadQaSite(), Start = ReadQaNumber("--world-start="), Weather = Mathf.Clamp(ReadQaNumber("--world-weather="), 0, 7), Quality = ReadQaQuality() }); return; }
                 if (InputModeManager.QaRequested && Environment.GetCommandLineArgs().Contains("--benchmark-validation"))
                 {
                     BenchmarkValidation();
