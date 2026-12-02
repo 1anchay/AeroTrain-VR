@@ -41,6 +41,8 @@ namespace AeroTrain.Tests
                 Vector3 origin = opening.transform.position - opening.transform.forward * 4;
                 Ray clear = new(origin, opening.transform.forward);
                 Assert.That(collider.Raycast(clear, out _, 8), Is.False);
+                Assert.That(Physics.SphereCast(clear, .22f, out var blocked, 8, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore),
+                    Is.False, opening.name + " approach blocked by " + (blocked.collider == null ? "" : blocked.collider.name));
                 float rim = opening.name == "service-tunnel" ? 2.42f : 2;
                 Ray obstructed = new(origin + opening.transform.right * rim, opening.transform.forward);
                 Assert.That(collider.Raycast(obstructed, out _, 8), Is.True);

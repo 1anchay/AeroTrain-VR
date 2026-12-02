@@ -3,7 +3,6 @@ using System.Diagnostics;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using UnityEngine.SceneManagement;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
@@ -41,13 +40,14 @@ namespace AeroTrain
             ChangePilotCamera(2);
             canvas.enabled = false;
             var eye = observer.transform;
+            Vector3 shuttle = GameObject.Find("practice-shuttle")?.transform.position ?? Vector3.zero;
             var shots = pilot.Site switch
             {
                 FlightSite.Training => new[] {
                     ("TrainingGround-Overview", new Vector3(18, 13, 5), new Vector3(31, 3, 27)),
                     ("Obstacle-Gates", new Vector3(26.8f, 2.7f, 10), new Vector3(28, 3.2f, 22)),
                     ("Obstacle-Tunnel", new Vector3(28, 3.0f, 23), new Vector3(28, 3.0f, 33)),
-                    ("Dynamic-Obstacles", new Vector3(22, 3.9f, 23), new Vector3(24, 2.2f, 27)) },
+                    ("Dynamic-Obstacles", shuttle + new Vector3(4, 6, -6), shuttle + Vector3.up * .6f) },
                 FlightSite.Industrial => new[] {
                     ("Industrial-Exterior", new Vector3(25, 11, 2), new Vector3(33, 3, 32)),
                     ("Container-Corridor", new Vector3(23, 2.4f, 6), new Vector3(23, 2.3f, 24)),
@@ -79,14 +79,30 @@ namespace AeroTrain
             float sampleTime = Time.unscaledTime;
             var frameTimes = new List<float>(220);
             string siteName = pilot.Site.ToString();
+            bool tour = System.Environment.GetCommandLineArgs().Contains("--world-tour");
+            float peakHeight = 0;
+            int stage = 0;
             bool defaultFpv = onboard.enabled && !observer.enabled && onboard.targetTexture == null;
             var pad = InputSystem.AddDevice<Gamepad>();
             Vector3 start = flight.Body.position;
             var airborne = new GamepadState { leftStick = new Vector2(.25f, .78f), rightStick = new Vector2(.21f, .4f) };
             yield return null;
-            InputSystem.QueueStateEvent(pad, airborne.WithButton(GamepadButton.North));
-            while (timer.Elapsed.TotalSeconds < 1.8)
+            InputSystem.QueueStateEvent(pad, (tour ? new GamepadState { leftStick = Vector2.up * .72f } : airborne).WithButton(GamepadButton.North));
+            while (timer.Elapsed.TotalSeconds < (tour ? 9.8 : 1.8))
             {
+                peakHeight = Mathf.Max(peakHeight, flight.Height);
+                if (tour)
+                {
+                    double seconds = timer.Elapsed.TotalSeconds;
+                    int next = seconds < 1.25 ? 0 : seconds < 6.5 ? 1 : 2;
+                    if (stage != next)
+                    {
+                        stage = next;
+                        InputSystem.QueueStateEvent(pad, stage == 1
+                            ? new GamepadState { rightStick = Vector2.up * .66f }
+                            : new GamepadState { leftStick = Vector2.down * .73f });
+                    }
+                }
                 frameTimes.Add(Time.unscaledDeltaTime * 1000);
                 yield return null;
             }
@@ -113,7 +129,7 @@ namespace AeroTrain
             ShowPilotHud();
             yield return new WaitForEndOfFrame();
             ScreenCapture.CaptureScreenshot(Path.Combine(folder, siteName + "-Console.png"));
-            bool passed = defaultFpv && flight.Motors && height > 1.3f && moved > .5f && onboard.targetTexture != null &&
+            bool passed = defaultFpv && flight.Motors && (tour ? peakHeight : height) > 1.3f && moved > .5f && onboard.targetTexture != null &&
                 photoMessage == "Снимок сохранён";
             Debug.Log(FormattableReport());
             if (System.Environment.GetCommandLineArgs().Contains("--world-survey"))
@@ -123,7 +139,7 @@ namespace AeroTrain
             Application.Quit(passed ? 0 : 34);
 
             string FormattableReport() => System.FormattableString.Invariant(
-                $"QA PILOT site={siteName} start={pilot.Start} software_input=true passed={passed} default_fpv={defaultFpv} photo_saved={photoMessage == "Снимок сохранён"} height_m={height:F2} moved_m={moved:F2} heading_deg={heading:F1} rendered_fps={frameRate:F1} p95_ms={p95:F1} world_ready_ms={worldLoadingMs:F0} unity_alloc_mib={UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong() / 1048576f:F1}");
+                $"QA PILOT site={siteName} start={pilot.Start} software_input=true passed={passed} default_fpv={defaultFpv} photo_saved={photoMessage == "Снимок сохранён"} landed={flight.Landed} height_m={height:F2} moved_m={moved:F2} heading_deg={heading:F1} rendered_fps={frameRate:F1} p95_ms={p95:F1} world_ready_ms={worldLoadingMs:F0} unity_alloc_mib={UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong() / 1048576f:F1}");
         }
     }
 }
