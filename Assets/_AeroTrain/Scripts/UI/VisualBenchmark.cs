@@ -9,6 +9,23 @@ namespace AeroTrain
 {
     public sealed partial class TrainingInterface
     {
+        IEnumerator CaptureTourFrames(string root)
+        {
+            string run = $"{pilot.Site}-{pilot.Start}-{pilot.Weather}-{Guid.NewGuid():N}";
+            string folder = Path.Combine(root, "Tours", run);
+            Directory.CreateDirectory(folder);
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            var frameInterval = new WaitForSecondsRealtime(.067f);
+            int frame = 0;
+            while (clock.Elapsed.TotalSeconds < 9.7)
+            {
+                yield return new WaitForEndOfFrame();
+                ScreenCapture.CaptureScreenshot(Path.Combine(folder, $"{frame++:0000}.png"));
+                yield return frameInterval;
+            }
+            Debug.Log(FormattableString.Invariant($"TOUR CAPTURE run={run} frames={frame} seconds={clock.Elapsed.TotalSeconds:F3}"));
+        }
+
         IEnumerator CaptureVisualBenchmark(string root)
         {
             bool reference = Environment.GetCommandLineArgs().Contains("--visual-baseline");

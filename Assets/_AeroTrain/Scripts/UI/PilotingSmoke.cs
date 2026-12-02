@@ -85,11 +85,13 @@ namespace AeroTrain
             double sampledCpu = 0, sampledGpu = 0;
             int cpuSamples = 0, gpuSamples = 0;
             string siteName = pilot.Site.ToString();
-            bool tour = System.Environment.GetCommandLineArgs().Contains("--world-tour");
+            bool movie = System.Environment.GetCommandLineArgs().Contains("--capture-tour");
+            bool tour = movie || System.Environment.GetCommandLineArgs().Contains("--world-tour");
             float peakHeight = 0;
             int stage = 0;
             bool defaultFpv = onboard.enabled && !observer.enabled && onboard.targetTexture == null;
             var pad = InputSystem.AddDevice<Gamepad>();
+            if (movie) StartCoroutine(CaptureTourFrames(folder));
             Vector3 start = flight.Body.position;
             var airborne = new GamepadState { leftStick = new Vector2(.25f, .78f), rightStick = new Vector2(.21f, .4f) };
             yield return null;
