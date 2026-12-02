@@ -32,9 +32,44 @@ namespace AeroTrain.Editor
                     if (PrefabUtility.IsOutermostPrefabInstanceRoot(copy))
                         PrefabUtility.UnpackPrefabInstance(copy, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
                     PrefabUtility.SaveAsPrefabAsset(copy, folder + "/" + model.id + ".prefab");
+                    if (model.id == "hangar") SaveOpenHangar(copy, folder);
                     UnityEngine.Object.DestroyImmediate(copy);
                 }
             }
+        }
+        static void SaveOpenHangar(GameObject copy, string folder)
+        {
+            var filter = copy.GetComponentInChildren<MeshFilter>();
+            var palette = filter.GetComponent<MeshRenderer>().sharedMaterials;
+            var mesh = UnityEngine.Object.Instantiate(filter.sharedMesh);
+            int removed = 0;
+            for (int i = 0; i < mesh.subMeshCount; i++)
+            {
+                if (!palette[i].name.Contains("_door_", StringComparison.Ordinal)) continue;
+                mesh.SetIndices(Array.Empty<int>(), MeshTopology.Triangles, i, false);
+                removed++;
+            }
+            if (removed == 0) throw new InvalidOperationException("No authored hangar door submeshes.");
+            mesh.name = "Hangar with clear entrances";
+            const string asset = "/open-hangar-shell.asset";
+            var saved = AssetDatabase.LoadAssetAtPath<Mesh>(folder + asset);
+            if (saved == null)
+            {
+                AssetDatabase.CreateAsset(mesh, folder + asset);
+                saved = mesh;
+            }
+            else
+            {
+                EditorUtility.CopySerialized(mesh, saved);
+                UnityEngine.Object.DestroyImmediate(mesh);
+            }
+            foreach (var collider in copy.GetComponentsInChildren<Collider>())
+                UnityEngine.Object.DestroyImmediate(collider);
+            filter.sharedMesh = saved;
+            filter.gameObject.AddComponent<MeshCollider>().sharedMesh = saved;
+            copy.name = "open-hangar";
+            PrefabUtility.SaveAsPrefabAsset(copy, folder + "/open-hangar.prefab");
+            AssetDatabase.SaveAssets();
         }
     }
 }

@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Diagnostics;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using UnityEngine.SceneManagement;
@@ -76,7 +77,7 @@ namespace AeroTrain
             Directory.CreateDirectory(folder);
             var timer = Stopwatch.StartNew();
             float sampleTime = Time.unscaledTime;
-            int frames = 0;
+            var frameTimes = new List<float>(220);
             string siteName = pilot.Site.ToString();
             bool defaultFpv = onboard.enabled && !observer.enabled && onboard.targetTexture == null;
             var pad = InputSystem.AddDevice<Gamepad>();
@@ -86,7 +87,7 @@ namespace AeroTrain
             InputSystem.QueueStateEvent(pad, airborne.WithButton(GamepadButton.North));
             while (timer.Elapsed.TotalSeconds < 1.8)
             {
-                frames++;
+                frameTimes.Add(Time.unscaledDeltaTime * 1000);
                 yield return null;
             }
             float height = flight.Height;
@@ -99,7 +100,9 @@ namespace AeroTrain
             RequestPhoto();
             yield return new WaitForEndOfFrame();
             if (!Application.isBatchMode) ScreenCapture.CaptureScreenshot(Path.Combine(folder, siteName + "-FPV.png"));
-            float frameRate = frames / Mathf.Max(.1f, Time.unscaledTime - sampleTime);
+            float frameRate = frameTimes.Count / Mathf.Max(.1f, Time.unscaledTime - sampleTime);
+            frameTimes.Sort();
+            float p95 = frameTimes[Mathf.Min(frameTimes.Count - 1, Mathf.FloorToInt(frameTimes.Count * .95f))];
             float timeout = Time.unscaledTime + 4;
             while (photoBusy && Time.unscaledTime < timeout) yield return null;
             ChangePilotCamera(2);
@@ -120,7 +123,7 @@ namespace AeroTrain
             Application.Quit(passed ? 0 : 34);
 
             string FormattableReport() => System.FormattableString.Invariant(
-                $"QA PILOT site={siteName} start={pilot.Start} software_input=true passed={passed} default_fpv={defaultFpv} photo_saved={photoMessage == "Снимок сохранён"} height_m={height:F2} moved_m={moved:F2} heading_deg={heading:F1} rendered_fps={frameRate:F1} unity_alloc_mib={UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong() / 1048576f:F1}");
+                $"QA PILOT site={siteName} start={pilot.Start} software_input=true passed={passed} default_fpv={defaultFpv} photo_saved={photoMessage == "Снимок сохранён"} height_m={height:F2} moved_m={moved:F2} heading_deg={heading:F1} rendered_fps={frameRate:F1} p95_ms={p95:F1} world_ready_ms={worldLoadingMs:F0} unity_alloc_mib={UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong() / 1048576f:F1}");
         }
     }
 }

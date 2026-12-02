@@ -74,7 +74,15 @@ namespace AeroTrain
                 "Основание комплекса", "Подъезд и двор погрузки", "Погрузочный перрон" })
             {
                 var surface = GameObject.Find(groundName);
-                if (surface == null || !surface.TryGetComponent(out Collider collider)) continue;
+                if (surface == null) continue;
+                var collider = surface.GetComponent<Collider>();
+                if (collider == null && surface.TryGetComponent(out MeshFilter floor))
+                {
+                    var meshCollider = surface.AddComponent<MeshCollider>();
+                    meshCollider.sharedMesh = floor.sharedMesh;
+                    collider = meshCollider;
+                }
+                if (collider == null) continue;
                 collider.sharedMaterial = Contact(groundName is "Луг" or "Основание комплекса" ? FlightSurface.Grass :
                     groundName.Contains("перрон", StringComparison.OrdinalIgnoreCase) ? FlightSurface.Concrete : FlightSurface.Asphalt);
             }
@@ -106,21 +114,10 @@ namespace AeroTrain
             Pad("corridor", new Vector3(23, 0, 4), 2.7f);
             ContainerRow("container-yard", 23, 11, 3);
             Pad("hall-entry", new Vector3(34, 0, 29), 2.4f);
-            var hall = Place("open-maintenance", "hangar", 34, 45, 180);
+            var hall = Place("open-maintenance", "open-hangar", 34, 45, 180);
             if (hall != null)
             {
-                var parts = hall.GetComponentsInChildren<MeshFilter>();
-                bool bodyFound = System.Array.Exists(parts, part => part.name.Contains("body", StringComparison.OrdinalIgnoreCase));
-                if (bodyFound)
-                    foreach (var c in hall.GetComponentsInChildren<Collider>()) c.enabled = false;
-                foreach (var filter in parts)
-                {
-                    if (bodyFound && filter.name.Contains("door", StringComparison.OrdinalIgnoreCase)) { filter.gameObject.SetActive(false); continue; }
-                    if (!filter.name.Contains("body", StringComparison.OrdinalIgnoreCase)) continue;
-                    var physics = filter.gameObject.AddComponent<MeshCollider>();
-                    physics.sharedMesh = filter.sharedMesh;
-                    physics.sharedMaterial = Contact(FlightSurface.Metal);
-                }
+                Deck(new Vector3(34, hall.transform.position.y + .045f, 44.5f), 17.8f, 17.5f);
                 Place("maintenance-forklift", "forklift", 36.2f, 43, 145);
                 Place("maintenance-storage", "container", 28, 46, 90);
                 Place("maintenance-rail", "rail", 38, 49, 18);
@@ -238,11 +235,30 @@ namespace AeroTrain
             barrier.AddComponent<FlightWorldShuttle>().Begin(body, stroke, 7);
         }
 
+        void Deck(Vector3 center, float width, float length)
+        {
+            var floor = new GameObject("Бетонный пол ремонтного ангара");
+            floor.transform.SetParent(root, false);
+            floor.transform.position = center;
+            var mesh = new Mesh { name = "Бетонная плита ангара" };
+            mesh.vertices = new[] { new Vector3(-width / 2, 0, -length / 2), new Vector3(-width / 2, 0, length / 2),
+                new Vector3(width / 2, 0, length / 2), new Vector3(width / 2, 0, -length / 2) };
+            mesh.uv = new[] { Vector2.zero, new Vector2(0, length / 3), new Vector2(width / 3, length / 3), new Vector2(width / 3, 0) };
+            mesh.triangles = new[] { 0, 1, 2, 0, 2, 3 };
+            mesh.RecalculateNormals();
+            generated.Add(mesh);
+            floor.AddComponent<MeshFilter>().sharedMesh = mesh;
+            floor.AddComponent<MeshRenderer>().sharedMaterial = concrete;
+            var collider = floor.AddComponent<MeshCollider>();
+            collider.sharedMesh = mesh;
+            collider.sharedMaterial = Contact(FlightSurface.Concrete);
+        }
+
         void Pad(string id, Vector3 center, float radius, bool raised = false)
         {
             center.y += Grade(center) + .065f;
             points.Add(new Point(id, center, "landing"));
-            var surface = Section(id, center, Quaternion.Euler(90, 0, 0), .02f, radius, raised ? .34f : .07f, concrete, FlightSurface.Concrete, true);
+            var surface = Section(id, center, Quaternion.Euler(90, 0, 0), 0, radius, raised ? .34f : .07f, concrete, FlightSurface.Concrete, true);
             if (raised) surface.name = "Приподнятая посадочная платформа";
             Section(id + "-paint", center + Vector3.up * (raised ? .19f : .044f), Quaternion.Euler(90, 0, 0),
                 radius * .81f, radius * .91f, .006f, paint, FlightSurface.Concrete, false);
@@ -255,6 +271,15 @@ namespace AeroTrain
             Section(id, center, rotation, radius, radius + .21f, depth, rubber, FlightSurface.Rubber, true);
             Section(id + "-stripe", center - rotation * Vector3.forward * (depth / 2 + .017f),
                 rotation, radius + .13f, radius + .218f, .035f, signal, FlightSurface.Rubber, false);
+            foreach (int side in new[] { -1, 1 })
+            {
+                Vector3 support = center + Vector3.right * side * (radius + .19f);
+                float floor = Grade(support);
+                float height = Mathf.Max(.35f, support.y - floor);
+                support.y = floor + height / 2;
+                Section(id + "-support-" + side, support, Quaternion.Euler(90, 0, 0), .02f, .082f,
+                    height, metal, FlightSurface.Metal, true);
+            }
             points.Add(new Point(id, center, "gate"));
         }
 
@@ -308,6 +333,18 @@ namespace AeroTrain
             var go = UnityEngine.Object.Instantiate(prefab, place, Quaternion.Euler(0, yaw, 0), root);
             go.transform.localScale *= scale;
             go.name = id;
+            if (asset == "lamp" && go.GetComponentInChildren<Collider>() == null)
+            {
+                var renderer = go.GetComponentInChildren<MeshRenderer>();
+                if (renderer != null)
+                {
+                    float height = Mathf.Clamp(renderer.bounds.size.y / scale, 2, 12);
+                    var pole = go.AddComponent<CapsuleCollider>();
+                    pole.radius = .13f;
+                    pole.height = height;
+                    pole.center = Vector3.up * (height * .5f);
+                }
+            }
             foreach (var collider in go.GetComponentsInChildren<Collider>())
                 collider.sharedMaterial = Contact(asset is "house" or "tree" ? FlightSurface.Wood : FlightSurface.Metal);
             points.Add(new Point(id, place, asset));

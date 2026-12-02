@@ -49,6 +49,7 @@ namespace AeroTrain
         string photoMessage;
         bool flightPause, flightHelp, extraFlightTelemetry, flightEnded, flightSuccess, pilotCapture;
         float flightSeconds, refreshFlight;
+        double worldLoadingMs;
         bool freshCamera;
         PilotLaunch configurator = new();
         static readonly string[] pilotMissions = { "Свободный полёт", "Первый полёт", "Маршрут и разворот",
@@ -62,6 +63,7 @@ namespace AeroTrain
         {
             Time.timeScale = 1;
             pendingPilot = choice;
+            requestedAt = Time.realtimeSinceStartupAsDouble;
             SceneManager.LoadScene(choice.Mission == 0 ? FlightWorld.Sites[(int)(choice.Industrial ? FlightSite.Industrial : choice.Site)].Scene : choice.Industrial ? "IndustrialLogistics" : "TrainingGround");
         }
 
@@ -217,6 +219,8 @@ namespace AeroTrain
             if (pilot.Weather == 4 && pilot.Quality > 0) CreatePilotParticles(craft, true);
             ChangePilotCamera(pilot.View);
             ShowPilotHud();
+            worldLoadingMs = (Time.realtimeSinceStartupAsDouble - requestedAt) * 1000;
+            requestedAt = 0;
             if (InputModeManager.QaRequested && Environment.GetCommandLineArgs().Contains("--pilot-smoke")) StartCoroutine(VerifyWindowsFlight());
         }
 
