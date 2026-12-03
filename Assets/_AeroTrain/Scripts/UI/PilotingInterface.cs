@@ -55,7 +55,7 @@ namespace AeroTrain
         bool flightPause, flightHelp, extraFlightTelemetry, flightEnded, flightSuccess, pilotCapture;
         float flightSeconds, refreshFlight;
         double worldLoadingMs;
-        bool freshCamera;
+        bool freshCamera, scriptedRegionEvidence;
         PilotLaunch configurator = new();
         static readonly string[] pilotMissions = { "Свободный полёт", "Первый полёт", "Маршрут и разворот",
             "Полоса препятствий", "Облёт ангара", "Сопровождение автомобиля", "Инспекция здания",
@@ -264,8 +264,14 @@ namespace AeroTrain
             if (InputModeManager.QaRequested)
             {
                 string[] args = Environment.GetCommandLineArgs();
-                if (region != null && args.Contains("--region-tour")) StartCoroutine(RecordRegionFlight(false));
-                else if (region != null && args.Contains("--region-collision")) StartCoroutine(RecordRegionFlight(true));
+                scriptedRegionEvidence = region != null && (args.Contains("--region-tour") || args.Contains("--region-collision"));
+                if (scriptedRegionEvidence)
+                {
+                    focused = true;
+                    UnityEngine.InputSystem.InputSystem.settings.backgroundBehavior =
+                        UnityEngine.InputSystem.InputSettings.BackgroundBehavior.IgnoreFocus;
+                    StartCoroutine(RecordRegionFlight(args.Contains("--region-collision")));
+                }
                 else if (region != null && args.Contains("--region-comparison")) StartCoroutine(CaptureRegionComparison());
                 else if (args.Contains("--pilot-smoke")) StartCoroutine(VerifyWindowsFlight());
             }
@@ -416,7 +422,9 @@ namespace AeroTrain
             if (flightMission.Finished) EndPiloting(true);
             else if ((flight.Damage.Critical || flight.Charge <= 0) && (flight.Landed || flight.Height > 82 || flight.Body.position.y < -5))
                 EndPiloting(false);
-            else if (flight.Body.position.y < -5 || flight.Body.position.sqrMagnitude > 40000) EndPiloting(false);
+            else if (flight.Body.position.y < -5 || (region != null
+                ? !region.ContainsFlightSpace(flight.Body.position)
+                : flight.Body.position.sqrMagnitude > 40000)) EndPiloting(false);
         }
 
         bool TargetVisible(Vector3 point)

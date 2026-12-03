@@ -83,6 +83,14 @@ namespace AeroTrain
             return copy;
         }
 
+        public bool ContainsFlightSpace(Vector3 point)
+        {
+            float limit = OpenRegionLayout.SectorSize;
+            float min = OpenRegionLayout.Minimum - limit;
+            float max = OpenRegionLayout.Minimum + worldSize + limit;
+            return point.x >= min && point.x <= max && point.z >= min && point.z <= max;
+        }
+
         public void Tick(bool force = false, Vector3? view = null)
         {
             if (!force && Time.unscaledTime < refresh) return;

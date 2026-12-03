@@ -81,6 +81,7 @@ namespace AeroTrain
 
         void OnApplicationFocus(bool hasFocus)
         {
+            if (scriptedRegionEvidence) return;
             focused = hasFocus;
             desktopInput?.SetFocused(hasFocus);
             if (!hasFocus && flight != null && !flightEnded) { SetPilotPause(true); return; }

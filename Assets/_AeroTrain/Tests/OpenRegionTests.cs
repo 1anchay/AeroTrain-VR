@@ -32,6 +32,7 @@ namespace AeroTrain.Tests
             var ui = Object.FindAnyObjectByType<TrainingInterface>();
             var flight = Object.FindAnyObjectByType<DroneFlightController>();
             Assert.That(ui.onboard.enabled && ui.onboard.farClipPlane >= 900, Is.True);
+            Assert.That(Time.timeScale, Is.EqualTo(1), "An industrial start must remain flyable beyond the legacy bounds");
             Assert.That(flight.UnlimitedEnergy, Is.True);
             Assert.That(flight.transform.position.x, Is.EqualTo(221).Within(.35f));
             Assert.That(Physics.Raycast(new Vector3(105, 4, 92), Vector3.down, out var bridge, 5,
