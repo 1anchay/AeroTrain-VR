@@ -64,3 +64,35 @@ Poly Haven распространяет перечисленные модели 
 **Animated Bird, Pigeon** — Paul Spooner (dudecon), CC BY 4.0 согласно публикации Sketchfab. Blender-файл автора конвертирован в два FBX с запечёнными анимациями Flapping и Standing Idle. Текстура из исходника сохранена. Unity добавляет маршруты полёта стаи и дистанционное отключение. [Страница модели и атрибуция](https://sketchfab.com/3d-models/animated-bird-pigeon-797d27b68af3453e865149435df6aa30) · [Исходный Blender-файл](https://peripheralarbor.com/bird.blend) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 
 **Sea and river wave sounds** — RandomMind, CC0 1.0. Из записи берега Вислы вырезан 36-секундный монофрагмент и преобразован в Ogg Vorbis для двух пространственных источников у реки. [Исходная запись](https://opengameart.org/content/sea-and-river-wave-sounds) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)
+
+## Phase 14.2 · детали открытого региона
+
+Модели Poly Haven и Grab3D опубликованы под CC0 1.0. У Poly Haven проверены MD5 файлов из API. Для Grab3D проверены размеры архивов и вложенные LICENSE.txt. Текстуры и масштабы приведены к условиям сцены, для детальных моделей созданы низкие LOD. Габаритные и обзорные коллайдеры добавлены в Unity. [Poly Haven](https://polyhaven.com/license) · [Grab3D](https://grab3d.com/developers/)
+
+| Модель | Автор / источник | Применение |
+|---|---|---|
+| [Shrub 02](https://polyhaven.com/a/shrub_02) | Rico Cilliers | Подлесок |
+| [Grass Medium 01](https://polyhaven.com/a/grass_medium_01) | Rob Tuytel, Rico Cilliers | Обочины |
+| [Grass Bermuda 01](https://polyhaven.com/a/grass_bermuda_01) | Rico Cilliers | Полянки |
+| [Weed Plant 02](https://polyhaven.com/a/weed_plant_02) | Rob Tuytel, Rico Cilliers | Лесная кромка |
+| [Nettle Plant](https://polyhaven.com/a/nettle_plant) | Rob Tuytel, Rico Cilliers | Кусты и обочины |
+| [Cardboard Box 01](https://polyhaven.com/a/cardboard_box_01) | Rahul Chaudhary | Ангар и тестовый физический предмет |
+| [Planter Box 01](https://polyhaven.com/a/planter_box_01) | James Ray Cock | Озеленение квартала |
+| [Planter Pot Clay](https://polyhaven.com/a/planter_pot_clay) | Amal Kumar | Квартал и ферма |
+| [Power Box 01](https://polyhaven.com/a/power_box_01) | Rico Cilliers, Yann Kervran | Промышленные детали |
+| [Bolt Cutters 01](https://polyhaven.com/a/bolt_cutters_01) | Yann Kervran, Antanas Kep | Рабочие места в ангарах |
+| [Fir Sapling](https://polyhaven.com/a/fir_sapling) | Rob Tuytel, Rico Cilliers | Нижний хвойный ярус |
+| [Fir Sapling Medium](https://polyhaven.com/a/fir_sapling_medium) | Rob Tuytel, Rico Cilliers | Хвойные группы и лесная кромка |
+| [Ranch House](https://grab3d.com/models/buildings/ranch-house/) | Grab3D | Застройка квартала |
+| [Cottage House](https://grab3d.com/models/buildings/cottage-house/) | Grab3D | Застройка квартала |
+| [Barn](https://grab3d.com/models/buildings/barn/) | Grab3D | Ферма |
+| [Farm Stand](https://grab3d.com/models/buildings/farm-stand/) | Grab3D | Ферма |
+| [Wooden Pallet](https://grab3d.com/models/city/wooden-pallet/) | Grab3D | Ангары и ферма |
+| [Traffic Cone](https://grab3d.com/models/city/traffic-cone/) | Grab3D | Полигон и двор |
+| [Mailbox](https://grab3d.com/models/city/mailbox/) | Grab3D | Квартал |
+| [Hay Bale Stack](https://grab3d.com/models/props/hay-bale-stack/) | Grab3D | Ферма |
+| [Farm Gate](https://grab3d.com/models/props/farm-gate/) | Grab3D | Квартал и ферма |
+| [Farm Trailer](https://grab3d.com/models/vehicles/farm-trailer/) | Grab3D | Ферма |
+| [Butterfly](https://grab3d.com/models/animals/butterfly/) | Grab3D | Квартал, берег и ферма |
+
+Пакеты Grab3D содержат авторскую маркировку способа создания. Здания и хозяйственные объекты имеют более простое моделирование и текстуры, чем растительность Poly Haven. Бабочка перемещается по скриптовой траектории и использует статичную сетку.

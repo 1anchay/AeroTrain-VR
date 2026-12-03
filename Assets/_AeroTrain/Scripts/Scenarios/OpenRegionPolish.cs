@@ -37,7 +37,8 @@ namespace AeroTrain
                     if (point.x < x || point.x >= x + OpenRegionLayout.SectorSize || point.y < z || point.y >= z + OpenRegionLayout.SectorSize) continue;
                     if (!AllowsPlants(point, 11) || point.x is > 40 and < 66 && point.y is > 143 and < 237) continue;
                     if (Vector2.Distance(point, new Vector2(18, 211)) < 14 || Vector2.Distance(point, new Vector2(-32, 259)) < 12) continue;
-                    string tree = radius < 34 && (i % 5 is 1 or 2 or 3) ? "Polish/spruce-tree" :
+                    string tree = radius < 34 && (i % 5 is 1 or 2 or 3) ?
+                        (i % 5 == 1 ? "Polish/fir_sapling" : "Polish/fir_sapling_medium") :
                         i % 3 == 0 ? "tree_small_02" : "WorldKit/tree";
                     Place(tree, point, heading * Mathf.Rad2Deg, Range(random, .64f, 1.37f));
                 }

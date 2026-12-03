@@ -266,7 +266,8 @@ namespace AeroTrain
             if (InputModeManager.QaRequested)
             {
                 string[] args = Environment.GetCommandLineArgs();
-                scriptedRegionEvidence = region != null && (args.Contains("--region-tour") || args.Contains("--region-collision"));
+                scriptedRegionEvidence = region != null && (args.Contains("--region-tour") ||
+                    args.Contains("--region-collision") || args.Contains("--region-weather-flight"));
                 if (scriptedRegionEvidence)
                 {
                     focused = true;

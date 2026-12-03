@@ -35,7 +35,8 @@ namespace AeroTrain.Editor
                 if (File.Exists(palettePath))
                 {
                     foreach (var source in JsonUtility.FromJson<Palette>(File.ReadAllText(palettePath)).materials)
-                        palette.Add(source.name, BuildMaterial(name + "-" + source.name, directory, source));
+                        palette.Add(source.name, BuildMaterial(name + "-" + source.name, directory, source,
+                            source.texture != null && source.texture.EndsWith(".png", StringComparison.Ordinal)));
                 }
                 else
                 {
@@ -67,7 +68,7 @@ namespace AeroTrain.Editor
                             if (filter != null) render.gameObject.AddComponent<MeshCollider>().sharedMesh = filter.sharedMesh;
                         }
                     }
-                    if (name == "spruce-tree")
+                    if (name == "fir_sapling_medium")
                     {
                         var trunk = root.AddComponent<CapsuleCollider>();
                         trunk.height = size.size.y * .56f;

@@ -62,10 +62,12 @@ namespace AeroTrain
 
         IEnumerator RecordRegionFlight(bool collision)
         {
-            string tag = collision ? "Collision" : "Tour";
+            var args = Environment.GetCommandLineArgs();
+            bool weatherFlight = args.Contains("--region-weather-flight");
+            string tag = collision ? "Collision" : weatherFlight ? "Weather-" + pilot.Weather : "Tour";
             string folder = Path.Combine(EvidenceFolder, tag);
-            bool profile = Environment.GetCommandLineArgs().Contains("--region-profile");
-            bool capture = !profile && !Environment.GetCommandLineArgs().Contains("--region-no-capture");
+            bool profile = args.Contains("--region-profile");
+            bool capture = !profile && !args.Contains("--region-no-capture");
             if (profile) tag = "Profile-" + pilot.Quality + "-" + pilot.Weather;
             Directory.CreateDirectory(capture ? folder : EvidenceFolder);
             var legs = collision ? new[]
@@ -73,8 +75,9 @@ namespace AeroTrain
                 new TourLeg("lift", 221, 2.65f, 105, 5, 2.6f, 1.0f),
                 new TourLeg("collision-approach", 224, 2.7f, 123, 0, 4.7f),
                 new TourLeg("collision", 224, 2.6f, 150, 0, 8.8f, .8f),
-                new TourLeg("after-contact", 224, 2.8f, 128, 180, 3, 4)
-            } : profile ? RegionRoute.Take(16).ToArray() : RegionRoute;
+                new TourLeg("after-contact", 222.2f, 2.1f, 125.7f, 180, 3, 1),
+                new TourLeg("damaged-landing", 222.2f, -.03f, 125.7f, 180, 2, 1)
+            } : weatherFlight ? RegionRoute.Take(7).ToArray() : profile ? RegionRoute.Take(16).ToArray() : RegionRoute;
             var pad = InputSystem.AddDevice<Gamepad>();
             var clock = Stopwatch.StartNew();
             var frames = new List<float>(18000);
@@ -95,7 +98,7 @@ namespace AeroTrain
             yield return null;
             InputSystem.QueueStateEvent(pad, new GamepadState { leftStick = Vector2.up * .72f }.WithButton(GamepadButton.North));
 
-            while (clock.Elapsed.TotalSeconds < (collision ? 57 : profile ? 225 : 490))
+            while (clock.Elapsed.TotalSeconds < (collision || weatherFlight ? 85 : profile ? 225 : 490))
             {
                 double elapsed = clock.Elapsed.TotalSeconds;
                 Vector3 p = flight.Body.position;
@@ -113,7 +116,7 @@ namespace AeroTrain
                 Quaternion heading = Quaternion.Euler(0, flight.Body.rotation.eulerAngles.y, 0);
                 Vector3 requested = displacement * .88f - velocity * .33f;
                 Vector3 local = Quaternion.Inverse(heading) * requested;
-                bool last = !collision && !profile && leg == legs.Length - 1;
+                bool last = !weatherFlight && !profile && leg == legs.Length - 1;
                 float horizontal = new Vector2(displacement.x, displacement.z).magnitude;
                 bool near = last ? landed && horizontal < 5
                     : horizontal < (destination.Speed > 5 ? 2.4f : 1.3f) && Mathf.Abs(displacement.y) < (destination.Speed > 5 ? 1.8f : .65f);
@@ -180,7 +183,7 @@ namespace AeroTrain
                 }
                 else yield return null;
 
-                if (!collision && tourFinished && elapsed >= (capture ? 365 : 1)) break;
+                if (!collision && tourFinished && elapsed >= (capture && !weatherFlight ? 365 : 1)) break;
                 if (collision && tourFinished && elapsed >= 20) break;
                 if (flight.Damage.Critical && elapsed > legStart + 6) break;
             }
@@ -196,9 +199,9 @@ namespace AeroTrain
             frames.Sort();
             float p99 = frames.Count == 0 ? 0 : frames[Mathf.Clamp(Mathf.CeilToInt(.99f * frames.Count) - 1, 0, frames.Count - 1)];
             float onePercentLow = frames.Count == 0 ? 0 : 1000 / frames.Skip(frames.Count - Mathf.Max(1, Mathf.CeilToInt(.01f * frames.Count))).Average();
-            bool passed = collision ? flight.Damage.Impacts > 0 && flight.Damage.Lift < .999f : tourFinished;
+            bool passed = tourFinished && (!collision || flight.Damage.Impacts > initialCollision && flight.Damage.Lift < .999f);
             Debug.Log(FormattableString.Invariant(
-                $"REGION EVIDENCE mode={tag} passed={passed} captured={capture} frames={image} seconds={clock.Elapsed.TotalSeconds:F2} distance_m={distance:F2} max_speed={fastest:F2} max_frame_step_m={longestStep:F2} sector_changes={changes} impacts={flight.Damage.Impacts} lift={flight.Damage.Lift:F3} landed={flight.Landed} p99_ms={p99:F2} low_1pct_fps={onePercentLow:F2} avg_fps={(frames.Count > 0 ? 1000 / frames.Average() : 0):F2} cpu_ms={cpu / Mathf.Max(1, cpuCount):F2} gpu_ms={gpu / Mathf.Max(1, gpuCount):F2} world_ready_ms={worldLoadingMs:F0}"));
+                $"REGION EVIDENCE mode={tag} passed={passed} captured={capture} frames={image} seconds={clock.Elapsed.TotalSeconds:F2} distance_m={distance:F2} max_speed={fastest:F2} max_frame_step_m={longestStep:F2} sector_changes={changes} impacts={flight.Damage.Impacts} lift={flight.Damage.Lift:F3} landed={flight.Landed} landing_speed={flight.LastLandingSpeed:F2} p99_ms={p99:F2} low_1pct_fps={onePercentLow:F2} avg_fps={(frames.Count > 0 ? 1000 / frames.Average() : 0):F2} cpu_ms={cpu / Mathf.Max(1, cpuCount):F2} gpu_ms={gpu / Mathf.Max(1, gpuCount):F2} world_ready_ms={worldLoadingMs:F0}"));
             yield return null;
             Application.Quit(passed ? 0 : 35);
         }
