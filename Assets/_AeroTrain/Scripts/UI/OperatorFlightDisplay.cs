@@ -14,7 +14,7 @@ namespace AeroTrain
         void BuildPilotMap()
         {
             Plate(1190, 99, 215, 184, Ink);
-            Label("СХЕМА ПОЛИГОНА", 1203, 102, 193, 29, 15, Accent, true);
+            Label(region != null ? "ОТКРЫТЫЙ РЕГИОН" : "СХЕМА ПОЛИГОНА", 1203, 102, 193, 29, 15, Accent, true);
             Plate(1203, 140, 186, 126, new Color(.12f, .19f, .19f, .85f));
             Plate(1210, 146, 172, 113, new Color(.22f, .32f, .27f, .92f));
             mapDrone = MapDot("Дрон", Accent, 10);
@@ -33,6 +33,13 @@ namespace AeroTrain
 
         Vector2 MapPosition(Vector3 point)
         {
+            if (region != null)
+            {
+                const int min = OpenRegionLayout.Minimum;
+                const int max = min + OpenRegionLayout.Size;
+                return new Vector2(1214 + Mathf.InverseLerp(min, max, point.x) * 162,
+                    -251 + Mathf.InverseLerp(min, max, point.z) * 106);
+            }
             bool prototype = pilot.Site is FlightSite.Urban or FlightSite.Natural;
             float x = Mathf.InverseLerp(prototype ? 76 : -70, prototype ? 181 : 70, point.x);
             float z = Mathf.InverseLerp(-15, pilot.Industrial ? 64 : 48, point.z);

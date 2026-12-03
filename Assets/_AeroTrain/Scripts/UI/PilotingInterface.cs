@@ -11,7 +11,7 @@ namespace AeroTrain
         sealed class PilotLaunch
         {
             public int Mission, Weather, View = 1;
-            public bool Industrial, Manual, Control, LowBattery;
+            public bool Industrial, Manual, Control, LowBattery, Exploration;
             public FlightSite Site;
             public int Start;
             public int Quality = 2;
@@ -20,6 +20,9 @@ namespace AeroTrain
         static PilotLaunch pendingPilot;
         PilotLaunch pilot;
         FlightWorld flightWorld;
+        OpenRegion region;
+        PhotorealCameraProfile regionCamera;
+        OpenRegionGraphics regionGraphics;
         FlightWorldArt visualWorld;
         AudioSource siteAmbience;
         AudioListener fpvListener, operatorListener;
@@ -113,8 +116,22 @@ namespace AeroTrain
             Action(c.Manual ? "Manual Flight" : "Assisted Flight", 825, 279, 541, () => { c.Manual = !c.Manual; ShowPilotSetup(); });
             Action(pilotWeather[c.Weather], 825, 336, 541, () => { c.Weather = (c.Weather + 1) % pilotWeather.Length; ShowPilotSetup(); });
             Action("Камера · " + pilotViews[c.View], 825, 393, 541, () => { c.View = NextPilotView(c.View); ShowPilotSetup(); });
-            Action(c.LowBattery ? "Аккумулятор · 16%" : "Аккумулятор · 100%", 825, 450, 541, () => { c.LowBattery = !c.LowBattery; ShowPilotSetup(); });
-            string[] quality = { "Low", "Medium", "High", "Ultra", "VR" };
+            string battery = c.Exploration && c.Site == FlightSite.OpenRegion ? "Исследование · без разряда" :
+                c.LowBattery ? "Аккумулятор · 16%" : "Аккумулятор · 100%";
+            Action(battery, 825, 450, 541, () =>
+            {
+                if (c.Site == FlightSite.OpenRegion)
+                {
+                    if (c.Exploration) { c.Exploration = false; c.LowBattery = false; }
+                    else if (c.LowBattery) { c.LowBattery = false; c.Exploration = true; }
+                    else c.LowBattery = true;
+                }
+                else c.LowBattery = !c.LowBattery;
+                ShowPilotSetup();
+            });
+            string[] quality = c.Site == FlightSite.OpenRegion
+                ? new[] { "Performance", "Balanced", "Realistic", "Cinematic", "VR" }
+                : new[] { "Low", "Medium", "High", "Ultra", "VR" };
             Action("Графика · " + quality[c.Quality], 825, 507, 541, () => { c.Quality = (c.Quality + 1) % quality.Length; ShowPilotSetup(); });
             Action("Начать полёт", 825, 600, 541, () => LaunchPilot(c), true);
             Action("В меню", 76, 789, 398, () => ShowMenu(false));
@@ -125,17 +142,20 @@ namespace AeroTrain
             if (pendingPilot == null || pendingPilot.Mission != 0) return;
             var selection = pendingPilot;
             if (selection.Industrial) selection.Site = FlightSite.Industrial;
-            flightWorld = new FlightWorld(transform, selection.Site);
+            bool open = selection.Site == FlightSite.OpenRegion;
             Transform craft = onboard.transform.parent.parent;
+            if (open) region = new OpenRegion(transform, craft, selection.Quality, selection.Weather);
+            flightWorld = new FlightWorld(transform, open ? FlightSite.Training : selection.Site);
             FlightWorld.Start choice = FlightWorld.Starts(selection.Site)[Mathf.Clamp(selection.Start, 0, FlightWorld.Starts(selection.Site).Length - 1)];
-            if (selection.Start != 0 || selection.Site is FlightSite.Urban or FlightSite.Natural)
+            if (open || selection.Start != 0 || selection.Site is FlightSite.Urban or FlightSite.Natural)
             {
                 Vector3 point = choice.Position;
-                point.y = FlightWorld.Grade(point) + .06f;
+                point.y = open && Physics.Raycast(point + Vector3.up * 120, Vector3.down, out var surface, 150, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) ? surface.point.y + .06f : FlightWorld.Grade(point) + .06f;
                 craft.SetPositionAndRotation(point, Quaternion.Euler(0, choice.Heading, 0));
                 observer.transform.SetPositionAndRotation(point + Quaternion.Euler(0, choice.Heading, 0) * new Vector3(-2, 1.75f, -4),
                     Quaternion.Euler(0, choice.Heading, 0));
             }
+            region?.Tick(true);
             observer.farClipPlane = 265;
             onboard.farClipPlane = 265;
         }
@@ -150,6 +170,9 @@ namespace AeroTrain
             Slider("AeroTrain.PilotFov", "Угол обзора", 55, 95, 72, 5, 322);
             Action(PlayerPrefs.GetInt("AeroTrain.PilotInvert") == 1 ? "Продольная ось · обратная" : "Продольная ось · обычная",
                 76, 389, 485, () => { PlayerPrefs.SetInt("AeroTrain.PilotInvert", 1 - PlayerPrefs.GetInt("AeroTrain.PilotInvert")); ShowPilotSettings(); });
+            bool photoreal = PlayerPrefs.GetInt("AeroTrain.PilotPhotoreal", 1) == 1;
+            Action(photoreal ? "Цвет бортовой камеры · профиль" : "Цвет бортовой камеры · стандарт",
+                76, 465, 590, () => { PlayerPrefs.SetInt("AeroTrain.PilotPhotoreal", photoreal ? 0 : 1); ShowPilotSettings(); });
             Action("В меню", 76, 784, 390, () => ShowMenu(false));
 
             void Slider(string key, string title, float minimum, float maximum, float fallback, float step, int y)
@@ -166,6 +189,7 @@ namespace AeroTrain
         {
             pilot = pendingPilot;
             pendingPilot = null;
+            if (region != null) regionGraphics = new OpenRegionGraphics(xr != null ? 4 : pilot.Quality);
             var environment = EnvironmentProfile.Find(pilotEnvironment[pilot.Weather]);
             if (environment != null) gameObject.AddComponent<EnvironmentView>().Apply(environment, pilot.Quality >= 2);
             if (pilot.Weather == 5 && RenderSettings.sun != null)
@@ -181,11 +205,17 @@ namespace AeroTrain
             if (flightWorld != null)
                 observer.farClipPlane = onboard.farClipPlane = pilot.Quality switch
                 { 0 => 160, 1 => 205, 2 => 265, 3 => 330, _ => 200 };
+            if (region != null)
+            {
+                observer.farClipPlane = onboard.farClipPlane = pilot.Quality switch { 0 => 520, 3 => 1350, 4 => 640, _ => 920 };
+                if (pilot.Quality is 2 or 3 && PlayerPrefs.GetInt("AeroTrain.PilotPhotoreal", 1) == 1)
+                    regionCamera = new PhotorealCameraProfile(transform, pilot.Weather);
+            }
             observer.allowHDR = onboard.allowHDR = pilot.Quality >= 2;
             if (flightWorld != null)
             {
                 if (!(InputModeManager.QaRequested && Environment.GetCommandLineArgs().Contains("--visual-baseline")))
-                    visualWorld = new FlightWorldArt(transform, pilot.Site, pilot.Quality, pilot.Weather);
+                    visualWorld = new FlightWorldArt(transform, region != null ? FlightSite.Training : pilot.Site, pilot.Quality, pilot.Weather);
                 siteAmbience = gameObject.AddComponent<AudioSource>();
                 siteAmbience.clip = Resources.Load<AudioClip>(pilot.Site == FlightSite.Industrial ? "WorldAudio/IndustrialYard" : "WorldAudio/Wind");
                 siteAmbience.loop = true;
@@ -196,6 +226,7 @@ namespace AeroTrain
             craft.gameObject.isStatic = false;
             flight = craft.gameObject.AddComponent<DroneFlightController>();
             flight.Assisted = !pilot.Manual;
+            flight.UnlimitedEnergy = region != null && pilot.Exploration;
             flight.Charge = pilot.LowBattery ? 16 : 100;
             flight.Wind = pilot.Weather is 0 or 5 ? Vector3.zero : new Vector3(.26f, 0, -.12f) * (pilot.Weather == 6 ? 5 : pilot.Weather);
             flight.Hit += PlayFlightImpact;
@@ -227,7 +258,14 @@ namespace AeroTrain
             ShowPilotHud();
             worldLoadingMs = (Time.realtimeSinceStartupAsDouble - requestedAt) * 1000;
             requestedAt = 0;
-            if (InputModeManager.QaRequested && Environment.GetCommandLineArgs().Contains("--pilot-smoke")) StartCoroutine(VerifyWindowsFlight());
+            if (InputModeManager.QaRequested)
+            {
+                string[] args = Environment.GetCommandLineArgs();
+                if (region != null && args.Contains("--region-tour")) StartCoroutine(RecordRegionFlight(false));
+                else if (region != null && args.Contains("--region-collision")) StartCoroutine(RecordRegionFlight(true));
+                else if (region != null && args.Contains("--region-comparison")) StartCoroutine(CaptureRegionComparison());
+                else if (args.Contains("--pilot-smoke")) StartCoroutine(VerifyWindowsFlight());
+            }
         }
 
         void BuildFlightMission()
@@ -411,6 +449,7 @@ namespace AeroTrain
 
         void TickPiloting()
         {
+            region?.Tick();
             if (focused)
             {
                 if (pilotInput.Pause.WasPressedThisFrame() && !flightEnded) SetPilotPause(!flightPause);
@@ -467,7 +506,8 @@ namespace AeroTrain
             float draw = flight.EstimatedDrain;
             float left = draw > 0 ? flight.Charge / draw / 60 : 0;
             float range = new Vector2(delta.x, delta.z).magnitude;
-            flightReadout.text = $"{flight.Charge:F0}%  ·  расчёт {left:F1} мин    H {delta.y:+0.0;-0.0;0.0} м    D {range:F1} м\n" +
+            string energy = flight.UnlimitedEnergy ? "Исследование · без разряда" : $"{flight.Charge:F0}%  ·  расчёт {left:F1} мин";
+            flightReadout.text = $"{energy}    H {delta.y:+0.0;-0.0;0.0} м    D {range:F1} м\n" +
                 $"{speed.magnitude:F1} м/с    V/S {speed.y:+0.0;-0.0;0.0}    Курс {flight.Body.rotation.eulerAngles.y:000}°    Подвес {gimbal.Pitch:F0}°\n" +
                 $"{(flight.Motors ? "ДВИГАТЕЛИ ВКЛ" : "ДВИГАТЕЛИ ВЫКЛ")}  ·  {condition}";
             if (extraFlightTelemetry)
@@ -683,6 +723,9 @@ namespace AeroTrain
         void ReleasePilot()
         {
             pilotInput?.Dispose();
+            regionCamera?.Dispose();
+            regionGraphics?.Dispose();
+            region?.Dispose();
             visualWorld?.Dispose();
             flightWorld?.Dispose();
             if (markerMaterial != null) Destroy(markerMaterial);

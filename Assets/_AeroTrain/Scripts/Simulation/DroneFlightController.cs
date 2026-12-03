@@ -80,6 +80,7 @@ namespace AeroTrain
         public Vector3 Wind { get; set; }
         public Vector4 Command { get; set; }
         public float Charge { get; set; } = 100;
+        public bool UnlimitedEnergy { get; set; }
         public float Height { get; private set; }
         public float EstimatedDrain { get; private set; } = .16f;
         public float LastLandingSpeed { get; private set; }
@@ -172,7 +173,7 @@ namespace AeroTrain
             Vector3 drag = velocity * (.07f + velocity.magnitude * .014f);
             Body.AddForce(transform.up * thrust * Damage.Lift + airflow - drag, ForceMode.Acceleration);
             EstimatedDrain = .16f + stick.magnitude * .16f + Mathf.Abs(cmd.y) * .24f + (1 - Damage[DroneDamageSystem.Battery]) * .65f;
-            Charge = Mathf.Max(0, Charge - Time.fixedDeltaTime * EstimatedDrain);
+            if (!UnlimitedEnergy) Charge = Mathf.Max(0, Charge - Time.fixedDeltaTime * EstimatedDrain);
         }
 
         void OnCollisionEnter(Collision hit)

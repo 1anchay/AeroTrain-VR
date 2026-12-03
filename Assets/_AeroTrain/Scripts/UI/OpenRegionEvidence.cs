@@ -1,0 +1,219 @@
+
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using Debug = UnityEngine.Debug;
+
+namespace AeroTrain
+{
+    public sealed partial class TrainingInterface
+    {
+        static readonly string EvidenceFolder = Path.Combine(Application.persistentDataPath, "QA", "Phase141");
+
+        readonly struct TourLeg
+        {
+            public readonly string Name;
+            public readonly Vector3 Target;
+            public readonly float Heading, Speed, Hold;
+            public TourLeg(string name, float x, float y, float z, float heading, float speed = 8, float hold = 0)
+            { Name = name; Target = new Vector3(x, y, z); Heading = heading; Speed = speed; Hold = hold; }
+        }
+
+        static readonly TourLeg[] RegionRoute =
+        {
+            new("takeoff", -3.45f, 4, -3.35f, 38, 2, 4),
+            new("apron", 26.8f, 2.7f, 10, 0, 5, 2),
+            new("ring", 27, 2.5f, 16, 0, 2.7f),
+            new("raised-ring", 29, 4, 22.8f, 6, 2.8f),
+            new("tunnel", 28, 2.9f, 33, 0, 2.9f),
+            new("training-exit", 44, 13, 61, 25, 5),
+            new("west-bank", 61, 29, 132, 15, 6, 5),
+            new("forest", 53, 38, 210, 351, 6, 5),
+            new("river", 117, 46, 247, 95, 6, 3),
+            new("east-bank", 166, 42, 212, 151, 6, 3),
+            new("approach", 210, 24, 148, 159, 6),
+            new("yard", 226, 11, 104, 0, 4, 7),
+            new("hangar-entry", 224, 2.8f, 118, 0, 2, 3),
+            new("interior", 224, 2.7f, 131, 0, 1.8f, 8),
+            new("hangar-exit", 224, 2.8f, 117, 180, 2.5f),
+            new("yard-exit", 225, 12, 93, 262, 4, 4),
+            new("bridge", 104, 14, 92, 267, 6, 5),
+            new("landing-approach", 58, 12, 95, 270, 5, 3),
+            new("landing", 58, .02f, 94, 270, 2)
+        };
+
+        IEnumerator RecordRegionFlight(bool collision)
+        {
+            string tag = collision ? "Collision" : "Tour";
+            string folder = Path.Combine(EvidenceFolder, tag);
+            bool capture = !Environment.GetCommandLineArgs().Contains("--region-no-capture");
+            Directory.CreateDirectory(capture ? folder : EvidenceFolder);
+            var legs = collision ? new[]
+            {
+                new TourLeg("lift", -3.45f, 5.2f, -3.35f, 23, 3, 1.5f),
+                new TourLeg("collision-approach", 25.13f, 2.55f, 8, 0, 7),
+                new TourLeg("collision", 25.13f, 2.55f, 17.4f, 0, 8, 2),
+                new TourLeg("after-contact", 28, 3.25f, 12, 0, 4, 4)
+            } : RegionRoute;
+            var pad = InputSystem.AddDevice<Gamepad>();
+            var clock = Stopwatch.StartNew();
+            var frames = new List<float>(18000);
+            var frameInfo = new FrameTiming[1];
+            double cpu = 0, gpu = 0;
+            int cpuCount = 0, gpuCount = 0;
+            int leg = 0, image = 0, changes = 0, lastActive = region.ActiveSectors;
+            double nearSince = -1, nextSample = 0, legStart = 0, nextImage = 0;
+            float distance = 0, fastest = 0, longestStep = 0;
+            Vector3 previous = flight.Body.position;
+            bool tourFinished = false;
+            using var track = new StreamWriter(Path.Combine(EvidenceFolder, tag + ".csv"));
+            track.WriteLine("real_seconds,leg,x,y,z,speed,charge,impacts,rotor_lift,landed,active_sectors,private_mib,unity_graphics_mib");
+            using var process = Process.GetCurrentProcess();
+            yield return null;
+            InputSystem.QueueStateEvent(pad, new GamepadState { leftStick = Vector2.up * .72f }.WithButton(GamepadButton.North));
+
+            while (clock.Elapsed.TotalSeconds < (collision ? 31 : 271))
+            {
+                double elapsed = clock.Elapsed.TotalSeconds;
+                Vector3 p = flight.Body.position;
+                Vector3 velocity = flight.Body.linearVelocity;
+                float step = Vector3.Distance(previous, p);
+                distance += step;
+                longestStep = Mathf.Max(longestStep, step);
+                fastest = Mathf.Max(fastest, velocity.magnitude);
+                previous = p;
+                int active = region.ActiveSectors;
+                if (active != lastActive) { changes++; lastActive = active; }
+                bool landed = flight.Airborne && flight.Landed;
+                TourLeg destination = legs[leg];
+                Vector3 displacement = destination.Target - p;
+                Quaternion heading = Quaternion.Euler(0, flight.Body.rotation.eulerAngles.y, 0);
+                Vector3 local = Quaternion.Inverse(heading) * displacement;
+                bool last = !collision && leg == legs.Length - 1;
+                float horizontal = new Vector2(displacement.x, displacement.z).magnitude;
+                bool near = last ? landed && horizontal < 5
+                    : horizontal < (destination.Speed > 5 ? 2 : 1.05f) && Mathf.Abs(displacement.y) < (destination.Speed > 5 ? 1.8f : .65f);
+                if (collision && destination.Name == "collision" && flight.Damage.Impacts > 0) near = true;
+                if (near && nearSince < 0) nearSince = elapsed;
+                if (!near) nearSince = -1;
+                if (nearSince >= 0 && elapsed - nearSince >= destination.Hold)
+                {
+                    Debug.Log(FormattableString.Invariant($"REGION LEG id={destination.Name} seconds={elapsed:F2} at={p.x:F2}/{p.y:F2}/{p.z:F2}"));
+                    if (leg < legs.Length - 1)
+                    { leg++; nearSince = -1; legStart = elapsed; }
+                    else tourFinished = true;
+                }
+                if (elapsed - legStart > 31 && !tourFinished)
+                {
+                    Debug.LogWarning(FormattableString.Invariant($"REGION LEG TIMEOUT id={destination.Name} p={p.x:F2}/{p.y:F2}/{p.z:F2}"));
+                    break;
+                }
+
+                float yaw = Mathf.DeltaAngle(flight.Body.rotation.eulerAngles.y, destination.Heading);
+                Vector2 stick = Vector2.ClampMagnitude(new Vector2(local.x, local.z) * .19f, destination.Speed / flight.tuning.maximumSpeed);
+                float rise = Mathf.Clamp(displacement.y * .38f, -.68f, .84f);
+                if (last && horizontal > 2.6f && p.y < 3.3f) rise = .02f;
+                if (last && horizontal < 1.35f) rise = -.56f;
+                if (elapsed > .1 && !tourFinished && !flight.Damage.Critical)
+                    InputSystem.QueueStateEvent(pad, new GamepadState
+                    {
+                        leftStick = new Vector2(ShapeAxis(yaw * .016f), ShapeAxis(rise)),
+                        rightStick = new Vector2(ShapeAxis(stick.x), ShapeAxis(stick.y))
+                    });
+                else if (tourFinished || flight.Damage.Critical)
+                    InputSystem.QueueStateEvent(pad, new GamepadState());
+
+                if (!capture)
+                {
+                    frames.Add(Time.unscaledDeltaTime * 1000);
+                    FrameTimingManager.CaptureFrameTimings();
+                    if (FrameTimingManager.GetLatestTimings(1, frameInfo) > 0)
+                    {
+                        if (frameInfo[0].cpuFrameTime > 0) { cpu += frameInfo[0].cpuFrameTime; cpuCount++; }
+                        if (frameInfo[0].gpuFrameTime > 0) { gpu += frameInfo[0].gpuFrameTime; gpuCount++; }
+                    }
+                }
+                if (elapsed >= nextSample)
+                {
+                    nextSample += .5;
+                    process.Refresh();
+                    track.WriteLine(FormattableString.Invariant(
+                        $"{elapsed:F2},{destination.Name},{p.x:F2},{p.y:F2},{p.z:F2},{velocity.magnitude:F2},{flight.Charge:F2},{flight.Damage.Impacts},{flight.Damage.Lift:F3},{landed},{active},{process.PrivateMemorySize64 / 1048576f:F1},{UnityEngine.Profiling.Profiler.GetAllocatedMemoryForGraphicsDriver() / 1048576f:F1}"));
+                    track.Flush();
+                }
+                if (capture && elapsed >= nextImage)
+                {
+                    nextImage = elapsed + .093;
+                    yield return new WaitForEndOfFrame();
+                    ScreenCapture.CaptureScreenshot(Path.Combine(folder, $"{image++:00000}-{elapsed:F3}.png".Replace(',', '.')));
+                }
+                else yield return null;
+
+                if (!collision && tourFinished && elapsed >= (capture ? 185 : 1)) break;
+                if (collision && tourFinished && elapsed >= 20) break;
+                if (flight.Damage.Critical && elapsed > legStart + 6) break;
+            }
+
+            InputSystem.RemoveDevice(pad);
+            frames.Sort();
+            float p99 = frames.Count == 0 ? 0 : frames[Mathf.Clamp(Mathf.CeilToInt(.99f * frames.Count) - 1, 0, frames.Count - 1)];
+            bool passed = collision ? flight.Damage.Impacts > 0 && flight.Damage.Lift < .999f : tourFinished;
+            Debug.Log(FormattableString.Invariant(
+                $"REGION EVIDENCE mode={tag} passed={passed} captured={capture} frames={image} seconds={clock.Elapsed.TotalSeconds:F2} distance_m={distance:F2} max_speed={fastest:F2} max_frame_step_m={longestStep:F2} sector_changes={changes} impacts={flight.Damage.Impacts} lift={flight.Damage.Lift:F3} landed={flight.Landed} p99_ms={p99:F2} cpu_ms={cpu / Mathf.Max(1, cpuCount):F2} gpu_ms={gpu / Mathf.Max(1, gpuCount):F2} world_ready_ms={worldLoadingMs:F0}"));
+            yield return null;
+            Application.Quit(passed ? 0 : 35);
+        }
+
+        static float ShapeAxis(float value)
+        {
+            if (Mathf.Abs(value) < .02f) return 0;
+            return Mathf.Sign(value) * Mathf.Lerp(.233f, 1, Mathf.Clamp01(Mathf.Abs(value)));
+        }
+
+        IEnumerator CaptureRegionComparison()
+        {
+            string output = Path.Combine(EvidenceFolder, "Comparison");
+            Directory.CreateDirectory(output);
+            flightPause = true;
+            Time.timeScale = 0;
+            canvas.enabled = false;
+            ChangePilotCamera(1);
+            yield return new WaitForSecondsRealtime(1.3f);
+            var views = ComparisonPoses(FlightSite.Training).Concat(new[]
+            {
+                ("ContainerYard", new Vector3(193, 2.4f, 96), new Vector3(193, 2.3f, 114)),
+                ("HangarInterior", new Vector3(224, 3.3f, 123), new Vector3(225, 2.2f, 131)),
+                ("UrbanStreet", new Vector3(-159, 4, 88), new Vector3(-156, 3.2f, 119)),
+                ("Woodland", new Vector3(34, 28, 220), new Vector3(43, 25.1f, 240)),
+                ("River", new Vector3(96, 7.7f, 173), new Vector3(100, 1.2f, 192)),
+                ("Region", new Vector3(31, 120, -70), new Vector3(72, 0, 149)),
+                ("SecondHangar", new Vector3(254, 3.2f, 128), new Vector3(253, 2.3f, 138)),
+                ("Farm", new Vector3(-194, 20, -123), new Vector3(-213, 2, -162))
+            });
+            if (pilot.Weather is 3 or 4 or 7)
+            {
+                string name = pilot.Weather == 3 ? "Sunset" : pilot.Weather == 4 ? "Rain" : "Night";
+                views = new[] { (name, new Vector3(24, 4.5f, 10), new Vector3(26, 3.5f, 30)),
+                    (name + "-Industry", new Vector3(218, 9.5f, 101), new Vector3(231, 2.6f, 132)) };
+            }
+            foreach (var (id, eye, aim) in views)
+            {
+                onboard.transform.SetPositionAndRotation(eye, Quaternion.LookRotation(aim - eye));
+                onboard.fieldOfView = 72;
+                yield return null;
+                yield return new WaitForEndOfFrame();
+                ScreenCapture.CaptureScreenshot(Path.Combine(output, id + ".png"));
+                Debug.Log(FormattableString.Invariant($"REGION FRAME name={id} eye={eye.x:F2}/{eye.y:F2}/{eye.z:F2} aim={aim.x:F2}/{aim.y:F2}/{aim.z:F2} size={Screen.width}x{Screen.height} weather={pilot.Weather}"));
+                yield return null;
+            }
+            Application.Quit();
+        }
+    }
+}

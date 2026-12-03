@@ -57,7 +57,7 @@ namespace AeroTrain
                 if (InputModeManager.QaRequested && Environment.GetCommandLineArgs().Contains("--world-menu-shot"))
                 { ShowPilotSetup(); StartCoroutine(CaptureWorldMenu()); return; }
                 if (InputModeManager.QaRequested && Environment.GetCommandLineArgs().Contains("--pilot-smoke"))
-                { LaunchPilot(new PilotLaunch { Site = ReadQaSite(), Start = ReadQaNumber("--world-start="), Weather = Mathf.Clamp(ReadQaNumber("--world-weather="), 0, 7), Quality = ReadQaQuality() }); return; }
+                { LaunchPilot(new PilotLaunch { Site = ReadQaSite(), Start = ReadQaNumber("--world-start="), Weather = Mathf.Clamp(ReadQaNumber("--world-weather="), 0, 7), Quality = ReadQaQuality(), Exploration = Environment.GetCommandLineArgs().Contains("--region-tour") }); return; }
                 if (InputModeManager.QaRequested && Environment.GetCommandLineArgs().Contains("--benchmark-validation"))
                 {
                     BenchmarkValidation();
@@ -264,6 +264,12 @@ namespace AeroTrain
             Action("Результаты подготовки", 864, 605, 223, OpenHistory);
             Action("Панель обучаемого", 1101, 605, 223, OpenDashboard);
             Action("Выход", 864, 680, 223, Application.Quit);
+            Action("Открытый регион", 1101, 680, 223, () =>
+            {
+                configurator.Site = FlightSite.OpenRegion;
+                configurator.Start = 0;
+                ShowPilotSetup();
+            });
             if (InputModeManager.Notice != null) Label(InputModeManager.Notice, 864, 738, 458, 45, 16, Accent);
             Action("Начать обучение", 76, 787, 206, () => BeginBriefing(scenario, TrainingPath.Practice));
             Action("Практические сценарии", 292, 787, 224, OpenScenarioCatalog);

@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace AeroTrain
 {
-    public enum FlightSite { Training, Industrial, Urban, Natural }
+    public enum FlightSite { Training, Industrial, Urban, Natural, OpenRegion }
     public enum FlightSurface { Concrete, Metal, Asphalt, Soil, Grass, Wood, Rubber, Water }
 
     public sealed class FlightWorld : IDisposable
@@ -29,7 +29,8 @@ namespace AeroTrain
             new("Расширенный полигон", "Учебная площадка", "TrainingGround", "Кольца, створы, тоннель и точная посадка."),
             new("Логистический комплекс", "Промышленная площадка", "IndustrialLogistics", "Контейнерный коридор, открытый ангар и погрузочный двор."),
             new("Городской район · прототип", "Гражданская застройка", "TrainingGround", "Вымышленные дворы, улица и жилые здания."),
-            new("Природный рельеф · прототип", "Сельская местность", "TrainingGround", "Склоны, деревья, посадочные площадки и водная зона.")
+            new("Природный рельеф · прототип", "Сельская местность", "TrainingGround", "Склоны, деревья, посадочные площадки и водная зона."),
+            new("AeroTrain Open Region", "1 км² · пять стартов", "TrainingGround", "Полигон, ангары, город, лес, река и ферма на одной карте.")
         };
 
         public readonly struct Point
@@ -55,6 +56,7 @@ namespace AeroTrain
                 new Start("course", "Старт полосы", new(27, 0, 8), 0), new Start("precision", "Точная посадка", new(30, 0, 38), 65) },
             FlightSite.Industrial => new[] { new Start("loading", "Операторская", new(-3.45f, 0, -3.35f), 0),
                 new Start("corridor", "Контейнерный двор", new(23, 0, 4), 0), new Start("interior", "Перед открытым ангаром", new(34, 0, 29), 0) },
+            FlightSite.OpenRegion => OpenRegion.Starts,
             FlightSite.Urban => new[] { new Start("square", "Въезд в квартал", new(107, 0, -11), 0) },
             _ => new[] { new Start("ridge", "Долина", new(111, 0, -11), 0), new Start("field", "Лесная поляна", new(145, 0, 11), 0) }
         };

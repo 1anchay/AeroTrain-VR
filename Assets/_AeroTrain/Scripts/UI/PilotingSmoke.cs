@@ -23,7 +23,7 @@ namespace AeroTrain
         static int ReadQaQuality() => System.Environment.GetCommandLineArgs().Any(a => a.StartsWith("--world-quality=", System.StringComparison.Ordinal))
             ? Mathf.Clamp(ReadQaNumber("--world-quality="), 0, 4) : 2;
 
-        static FlightSite ReadQaSite() => (FlightSite)Mathf.Clamp(ReadQaNumber("--world-site="), 0, 3);
+        static FlightSite ReadQaSite() => (FlightSite)Mathf.Clamp(ReadQaNumber("--world-site="), 0, FlightWorld.Sites.Length - 1);
 
         IEnumerator CaptureWorldMenu()
         {
