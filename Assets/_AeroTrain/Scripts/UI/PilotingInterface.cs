@@ -36,7 +36,7 @@ namespace AeroTrain
         Vector3 home, originalObserver, originalAngle;
         Transform inspectionTarget;
         bool examFlight;
-        ParticleSystem smoke;
+        ParticleSystem smoke, contactDust;
         RawImage cockpitScreen;
         RectTransform leftDot, rightDot;
         Image fpvLoss;
@@ -192,6 +192,8 @@ namespace AeroTrain
             if (region != null) regionGraphics = new OpenRegionGraphics(xr != null ? 4 : pilot.Quality);
             var environment = EnvironmentProfile.Find(pilotEnvironment[pilot.Weather]);
             if (environment != null) gameObject.AddComponent<EnvironmentView>().Apply(environment, pilot.Quality >= 2);
+            if (region != null)
+                RenderSettings.fogDensity *= pilot.Weather switch { 0 or 5 or 6 => .19f, 2 => .46f, 4 => .39f, _ => .28f };
             if (pilot.Weather == 5 && RenderSettings.sun != null)
                 RenderSettings.sun.transform.rotation = Quaternion.Euler(20, 100, 0);
             observer.allowMSAA = onboard.allowMSAA = pilot.Quality is 1 or 2 or 3 or 4;
@@ -200,6 +202,7 @@ namespace AeroTrain
                 var urp = camera.GetComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>();
                 if (urp == null) continue;
                 urp.renderShadows = pilot.Quality >= 1;
+                if (region != null) urp.requiresDepthTexture = true;
                 urp.renderPostProcessing = pilot.Quality is 2 or 3;
             }
             if (flightWorld != null)
@@ -519,6 +522,7 @@ namespace AeroTrain
 
         void PlayFlightImpact(float speed)
         {
+            if (region != null && pilot.Quality > 0) EmitRegionContact(speed);
             if (smoke == null && (flight.Damage.Critical || flight.Damage.Lift < .76f))
                 smoke = CreatePilotParticles(flight.transform, false);
             if (impactAudio != null) flightAudio.PlayOneShot(impactAudio, Mathf.Clamp01(speed / 9) * OperatorPreferences.InterfaceVolume);
@@ -681,8 +685,48 @@ namespace AeroTrain
             }
             else Action("Продолжить", 411, 418, 610, () => SetPilotPause(false), true);
             Action("Повторить", 411, 508, 243, () => LaunchPilot(pilot));
+            if (region != null && !flightEnded && flight.Landed && flight.Damage.Impacts > 0)
+                Action("Ремонт на месте", 680, 508, 338, () =>
+                {
+                    if (!flight.RepairOnGround()) return;
+                    if (smoke != null) { Destroy(smoke.gameObject); smoke = null; }
+                    ShowPilotHud();
+                });
             Action("В меню", 411, 572, 610, ReturnFromPilot);
             if (flightEnded) Action("Свободный полёт", 411, 630, 610, () => LaunchPilot(new PilotLaunch { Industrial = pilot.Industrial }));
+        }
+
+        void EmitRegionContact(float speed)
+        {
+            if (markerMaterial == null) return;
+            Vector3 at = flight.ContactPosition;
+            if (contactDust == null)
+            {
+                var dust = new GameObject("Частицы контакта");
+                dust.transform.SetParent(transform, false);
+                contactDust = dust.AddComponent<ParticleSystem>();
+                contactDust.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                var main = contactDust.main;
+                main.loop = false;
+                main.simulationSpace = ParticleSystemSimulationSpace.World;
+                main.startLifetime = new ParticleSystem.MinMaxCurve(.25f, .52f);
+                main.startSize = new ParticleSystem.MinMaxCurve(.027f, .072f);
+                main.startSpeed = new ParticleSystem.MinMaxCurve(.55f, 1.65f);
+                main.gravityModifier = .48f;
+                main.maxParticles = 50;
+                var emission = contactDust.emission;
+                emission.enabled = false;
+                var shape = contactDust.shape;
+                shape.shapeType = ParticleSystemShapeType.Cone;
+                shape.radius = .065f;
+                shape.angle = 49;
+                contactDust.GetComponent<ParticleSystemRenderer>().sharedMaterial = markerMaterial;
+            }
+            contactDust.transform.SetPositionAndRotation(at, Quaternion.LookRotation(flight.ContactNormal));
+            var color = at.y < OpenRegionLayout.WaterHeight + .12f
+                ? new Color(.71f, .84f, .90f, .55f) : new Color(.67f, .57f, .44f, .48f);
+            contactDust.Emit(new ParticleSystem.EmitParams { startColor = color, applyShapeToPosition = true },
+                Mathf.RoundToInt(Mathf.Clamp(speed * 2.7f, 4, 23)));
         }
 
         ParticleSystem CreatePilotParticles(Transform owner, bool precipitation)

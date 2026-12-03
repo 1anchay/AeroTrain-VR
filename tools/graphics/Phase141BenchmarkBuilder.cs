@@ -60,9 +60,7 @@ public static class Phase141BenchmarkBuilder
         RenderSettings.ambientEquatorColor = new Color(.28f, .32f, .37f);
         RenderSettings.ambientGroundColor = new Color(.18f, .16f, .13f);
 
-        Material sky = Load<Material>("Sky.mat");
-        if (!hdrp && sky != null) RenderSettings.skybox = sky;
-        else if (hdrp) ConfigureHDRPVolume();
+        ConfigureSky(hdrp);
 
         var observer = new GameObject("Review Camera").AddComponent<Camera>();
         observer.transform.SetPositionAndRotation(new Vector3(7.5f, 3.2f, -13.1f), Quaternion.LookRotation(new Vector3(-8.1f, -1.8f, 14f)));
@@ -104,6 +102,14 @@ public static class Phase141BenchmarkBuilder
         if (hdrp) QualitySettings.SetQualityLevel(1, true);
         else QualitySettings.SetQualityLevel(5, true);
 
+        var xrPackage = FindType("UnityEditor.XR.OpenXR.OpenXRPackageSettings");
+        if (xrPackage != null)
+        {
+            var package = xrPackage.GetMethod("GetOrCreateInstance").Invoke(null, null);
+            var standalone = xrPackage.GetMethod("GetSettingsForBuildTargetGroup").Invoke(package, new object[] { BuildTargetGroup.Standalone });
+            Debug.Log("OpenXR Standalone settings loaded " + (standalone != null));
+            AssetDatabase.SaveAssets();
+        }
         string scenePath = $"{Generated}/{pipeline} Photorealistic Benchmark.unity";
         EditorSceneManager.SaveScene(scene, scenePath);
         var build = BuildPipeline.BuildPlayer(new[] { scenePath }, Environment.GetEnvironmentVariable("AEROTRAIN_BENCH_EXE"), BuildTarget.StandaloneWindows64, BuildOptions.None);
@@ -121,13 +127,53 @@ public static class Phase141BenchmarkBuilder
     static Type FindType(string fullName) =>
         AppDomain.CurrentDomain.GetAssemblies().Select(assembly => assembly.GetType(fullName)).FirstOrDefault(type => type != null);
 
-    static void ConfigureHDRPVolume()
+    static void ConfigureSky(bool hdrp)
     {
-        var template = AssetDatabase.LoadAssetAtPath<VolumeProfile>("Assets/Settings/SkyandFogSettingsProfile.asset");
-        if (template == null) return;
-        var volume = new GameObject("HDRP Sky and Fog").AddComponent<Volume>();
-        volume.sharedProfile = template;
+        const string hdri = "kloofendal_48d_partly_cloudy_puresky_2k.hdr";
+        var importer = (TextureImporter)AssetImporter.GetAtPath($"{Assets}/{hdri}");
+        if (importer.textureShape != TextureImporterShape.TextureCube)
+        {
+            importer.textureShape = TextureImporterShape.TextureCube;
+            importer.SaveAndReimport();
+        }
+        var sky = Load<Cubemap>(hdri);
+        if (!hdrp)
+        {
+            var material = new Material(Shader.Find("Skybox/Cubemap"));
+            material.SetTexture("_Tex", sky);
+            material.SetFloat("_Rotation", 82);
+            AssetDatabase.CreateAsset(material, $"{Generated}/Comparison Sky.mat");
+            RenderSettings.skybox = material;
+            return;
+        }
+
+        const string ns = "UnityEngine.Rendering.HighDefinition.";
+        var profile = ScriptableObject.CreateInstance<VolumeProfile>();
+        AssetDatabase.CreateAsset(profile, $"{Generated}/Comparison Sky.asset");
+        var environment = profile.Add(FindType(ns + "VisualEnvironment"));
+        Set(environment, "skyType", 1);
+        var hdriSky = profile.Add(FindType(ns + "HDRISky"));
+        Set(hdriSky, "hdriSky", sky);
+        Set(hdriSky, "rotation", 82f);
+        var exposure = profile.Add(FindType(ns + "Exposure"));
+        Set(exposure, "fixedExposure", 12.8f);
+        var tone = profile.Add(FindType(ns + "Tonemapping"));
+        var parameter = tone.GetType().GetField("mode").GetValue(tone);
+        var type = parameter.GetType().GetProperty("value").PropertyType;
+        Set(tone, "mode", Enum.Parse(type, "ACES"));
+        foreach (var component in profile.components) AssetDatabase.AddObjectToAsset(component, profile);
+        EditorUtility.SetDirty(profile);
+        AssetDatabase.SaveAssets();
+        var volume = new GameObject("HDRP Sky and Exposure").AddComponent<Volume>();
+        volume.sharedProfile = profile;
         volume.isGlobal = true;
+
+        static void Set(VolumeComponent component, string field, object value)
+        {
+            var parameter = (VolumeParameter)component.GetType().GetField(field).GetValue(component);
+            parameter.overrideState = true;
+            parameter.GetType().GetProperty("value").SetValue(parameter, value);
+        }
     }
 
     static T Load<T>(string file) where T : Object => AssetDatabase.LoadAssetAtPath<T>($"{Assets}/{file}");

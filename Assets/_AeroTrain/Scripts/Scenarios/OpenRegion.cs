@@ -49,7 +49,7 @@ namespace AeroTrain
             ground = MaterialCopy(Resources.Load<Material>(Art + "Ground"));
             asphalt = MaterialCopy(Resources.Load<Material>("Visual14/asphalt_track"));
             concrete = MaterialCopy(Resources.Load<Material>("Visual14/concrete_floor_02"));
-            water = MaterialCopy(Resources.Load<Material>("Visual14/River"));
+            water = MaterialCopy(Resources.Load<Material>(Art + "River"));
             var wet = weather == 4 ? .88f : weather == 2 ? .27f : .07f;
             ground.SetFloat("_Wet", wet);
             water.SetFloat("_Wet", weather == 4 ? 1 : 0);
@@ -77,11 +77,12 @@ namespace AeroTrain
             return copy;
         }
 
-        public void Tick(bool force = false)
+        public void Tick(bool force = false, Vector3? view = null)
         {
             if (!force && Time.unscaledTime < refresh) return;
             refresh = Time.unscaledTime + .32f;
-            var at = new Vector2(focus.position.x, focus.position.z);
+            Vector3 position = view ?? focus.position;
+            var at = new Vector2(position.x, position.z);
             float near = quality switch { 0 => 78, 3 => 170, 4 => 92, _ => 121 };
             ActiveSectors = 0;
             foreach (var sector in sectors)
@@ -188,6 +189,16 @@ namespace AeroTrain
                 Place("WorldKit/tree", point, Range(rng, 0, 360), Range(rng, .62f, 1.48f));
             }
             if (details == null) return;
+            var grove = new Vector2(32, 235);
+            if (Vector2.Distance(new Vector2(x, z) + Vector2.one * (size * .5f), grove) < 225)
+            {
+                for (int i = 0; i < (quality == 0 ? 52 : 108); i++)
+                {
+                    var p = new Vector2(x + Range(rng, 3, size - 3), z + Range(rng, 3, size - 3));
+                    if (Vector2.Distance(p, grove) > 125 || !AllowsPlants(p, 9.5f)) continue;
+                    Place("tree_small_02", p, Range(rng, 0, 360), Range(rng, .76f, 1.3f));
+                }
+            }
             string[] shrubs = { "fern_02", "dead_tree_trunk", "tree_stump_01", "Visual14/dandelion_01", "Visual14/namaqualand_boulder_05" };
             for (int i = 0; i < (quality == 0 ? 55 : 118); i++)
             {

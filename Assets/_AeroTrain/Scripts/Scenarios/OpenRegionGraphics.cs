@@ -18,6 +18,7 @@ namespace AeroTrain
             if (GraphicsSettings.currentRenderPipeline is not UniversalRenderPipelineAsset original) return;
             settings = Object.Instantiate(original);
             settings.name = "AeroTrain Open Region Graphics";
+            settings.supportsCameraDepthTexture = true;
             settings.renderScale = quality switch { 0 => .78f, 1 => .9f, 4 => .95f, _ => 1 };
             settings.shadowDistance = quality switch { 0 => 20, 1 => 42, 3 => 112, 4 => 41, _ => 69 };
             settings.msaaSampleCount = quality switch { 0 => 1, 3 or 4 => 4, _ => 2 };

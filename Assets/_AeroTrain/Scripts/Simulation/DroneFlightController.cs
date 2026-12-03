@@ -54,6 +54,16 @@ namespace AeroTrain
             }
         }
 
+        internal void Restore()
+        {
+            Array.Fill(health, 1);
+            LastPart = 0;
+            LastImpact = 0;
+            Impacts = 0;
+            Lift = 1;
+            Imbalance = Vector2.zero;
+        }
+
         void Reduce(int part, float amount) => health[part] = Mathf.Max(0, health[part] - amount * (1 + (1 - health[part]) * .35f));
     }
 
@@ -85,15 +95,18 @@ namespace AeroTrain
         public float EstimatedDrain { get; private set; } = .16f;
         public float LastLandingSpeed { get; private set; }
         public Rigidbody Body { get; private set; }
+        public Vector3 ContactPosition { get; private set; }
+        public Vector3 ContactNormal { get; private set; }
         public DroneDamageSystem Damage { get; } = new();
         public event Action<float> Hit;
-        float yaw, lastSpeed, groundTime;
+        float yaw, lastSpeed, groundTime, initialDamping;
         Vector4 appliedCommand;
         readonly RaycastHit[] groundHits = new RaycastHit[12];
 
         void Awake()
         {
             Body = GetComponent<Rigidbody>();
+            initialDamping = Body.linearDamping;
             Body.mass = tuning.mass;
             Body.useGravity = true;
             Body.interpolation = RigidbodyInterpolation.Interpolate;
@@ -109,9 +122,21 @@ namespace AeroTrain
             yaw = transform.eulerAngles.y;
         }
 
+        public bool RepairOnGround()
+        {
+            if (!Landed || Motors && !Paused) return false;
+            Motors = false;
+            Damage.Restore();
+            Body.linearDamping = initialDamping;
+            appliedCommand = Vector4.zero;
+            return true;
+        }
+
         public void EnterWater()
         {
             if (Damage.Critical) return;
+            ContactPosition = Body.position;
+            ContactNormal = Vector3.up;
             Damage.Impact(11, Vector3.down);
             Motors = false;
             Body.linearDamping = 2;
@@ -182,6 +207,8 @@ namespace AeroTrain
             ContactPoint contact = hit.GetContact(0);
             float normalSpeed = Mathf.Abs(Vector3.Dot(hit.relativeVelocity, contact.normal));
             if (contact.normal.y > .55f) LastLandingSpeed = Mathf.Max(normalSpeed, lastSpeed);
+            ContactPosition = contact.point;
+            ContactNormal = contact.normal;
             int old = Damage.Impacts;
             Damage.Impact(normalSpeed, transform.InverseTransformPoint(contact.point));
             if (Damage.Impacts == old) return;

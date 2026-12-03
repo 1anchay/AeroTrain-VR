@@ -15,7 +15,7 @@ namespace AeroTrain
 {
     public sealed partial class TrainingInterface
     {
-        static readonly string EvidenceFolder = Path.Combine(Application.persistentDataPath, "QA", "Phase141");
+        static string EvidenceFolder => Path.Combine(Application.persistentDataPath, "QA", "Phase141");
 
         readonly struct TourLeg
         {
@@ -57,10 +57,10 @@ namespace AeroTrain
             Directory.CreateDirectory(capture ? folder : EvidenceFolder);
             var legs = collision ? new[]
             {
-                new TourLeg("lift", -3.45f, 5.2f, -3.35f, 23, 3, 1.5f),
-                new TourLeg("collision-approach", 25.13f, 2.55f, 8, 0, 7),
-                new TourLeg("collision", 25.13f, 2.55f, 17.4f, 0, 8, 2),
-                new TourLeg("after-contact", 28, 3.25f, 12, 0, 4, 4)
+                new TourLeg("lift", 221, 2.65f, 105, 5, 2.6f, 1.0f),
+                new TourLeg("collision-approach", 224, 2.7f, 123, 0, 4.7f),
+                new TourLeg("collision", 224, 2.6f, 150, 0, 8.8f, .8f),
+                new TourLeg("after-contact", 224, 2.8f, 128, 180, 3, 4)
             } : RegionRoute;
             var pad = InputSystem.AddDevice<Gamepad>();
             var clock = Stopwatch.StartNew();
@@ -72,6 +72,7 @@ namespace AeroTrain
             double nearSince = -1, nextSample = 0, legStart = 0, nextImage = 0;
             float distance = 0, fastest = 0, longestStep = 0;
             Vector3 previous = flight.Body.position;
+            int initialCollision = flight.Damage.Impacts;
             bool tourFinished = false;
             using var track = new StreamWriter(Path.Combine(EvidenceFolder, tag + ".csv"));
             track.WriteLine("real_seconds,leg,x,y,z,speed,charge,impacts,rotor_lift,landed,active_sectors,private_mib,unity_graphics_mib");
@@ -95,17 +96,23 @@ namespace AeroTrain
                 TourLeg destination = legs[leg];
                 Vector3 displacement = destination.Target - p;
                 Quaternion heading = Quaternion.Euler(0, flight.Body.rotation.eulerAngles.y, 0);
-                Vector3 local = Quaternion.Inverse(heading) * displacement;
+                Vector3 requested = displacement * .88f - velocity * .33f;
+                Vector3 local = Quaternion.Inverse(heading) * requested;
                 bool last = !collision && leg == legs.Length - 1;
                 float horizontal = new Vector2(displacement.x, displacement.z).magnitude;
                 bool near = last ? landed && horizontal < 5
-                    : horizontal < (destination.Speed > 5 ? 2 : 1.05f) && Mathf.Abs(displacement.y) < (destination.Speed > 5 ? 1.8f : .65f);
+                    : horizontal < (destination.Speed > 5 ? 2.4f : 1.3f) && Mathf.Abs(displacement.y) < (destination.Speed > 5 ? 1.8f : .65f);
                 if (collision && destination.Name == "collision" && flight.Damage.Impacts > 0) near = true;
                 if (near && nearSince < 0) nearSince = elapsed;
-                if (!near) nearSince = -1;
+                if (!near && horizontal > 2.45f && destination.Name != "collision") nearSince = -1;
                 if (nearSince >= 0 && elapsed - nearSince >= destination.Hold)
                 {
                     Debug.Log(FormattableString.Invariant($"REGION LEG id={destination.Name} seconds={elapsed:F2} at={p.x:F2}/{p.y:F2}/{p.z:F2}"));
+                    if (collision && destination.Name == "collision" && flight.Damage.Impacts > initialCollision)
+                    {
+                        ChangePilotCamera(0);
+                        ShowPilotHud();
+                    }
                     if (leg < legs.Length - 1)
                     { leg++; nearSince = -1; legStart = elapsed; }
                     else tourFinished = true;
@@ -117,7 +124,7 @@ namespace AeroTrain
                 }
 
                 float yaw = Mathf.DeltaAngle(flight.Body.rotation.eulerAngles.y, destination.Heading);
-                Vector2 stick = Vector2.ClampMagnitude(new Vector2(local.x, local.z) * .19f, destination.Speed / flight.tuning.maximumSpeed);
+                Vector2 stick = Vector2.ClampMagnitude(new Vector2(local.x, local.z) / flight.tuning.maximumSpeed, destination.Speed / flight.tuning.maximumSpeed);
                 float rise = Mathf.Clamp(displacement.y * .38f, -.68f, .84f);
                 if (last && horizontal > 2.6f && p.y < 3.3f) rise = .02f;
                 if (last && horizontal < 1.35f) rise = -.56f;
@@ -125,7 +132,7 @@ namespace AeroTrain
                     InputSystem.QueueStateEvent(pad, new GamepadState
                     {
                         leftStick = new Vector2(ShapeAxis(yaw * .016f), ShapeAxis(rise)),
-                        rightStick = new Vector2(ShapeAxis(stick.x), ShapeAxis(stick.y))
+                        rightStick = ShapeStick(stick)
                     });
                 else if (tourFinished || flight.Damage.Critical)
                     InputSystem.QueueStateEvent(pad, new GamepadState());
@@ -171,10 +178,19 @@ namespace AeroTrain
             Application.Quit(passed ? 0 : 35);
         }
 
+        static Vector2 ShapeStick(Vector2 value)
+        {
+            float magnitude = value.magnitude;
+            if (magnitude < .015f) return Vector2.zero;
+            float input = Mathf.Lerp(.12f, 1, magnitude);
+            return value / magnitude * Mathf.Lerp(InputSystem.settings.defaultDeadzoneMin,
+                InputSystem.settings.defaultDeadzoneMax, input);
+        }
+
         static float ShapeAxis(float value)
         {
             if (Mathf.Abs(value) < .02f) return 0;
-            return Mathf.Sign(value) * Mathf.Lerp(.233f, 1, Mathf.Clamp01(Mathf.Abs(value)));
+            return Mathf.Sign(value) * Mathf.Lerp(.12f, 1, Mathf.Clamp01(Mathf.Abs(value)));
         }
 
         IEnumerator CaptureRegionComparison()
@@ -191,8 +207,8 @@ namespace AeroTrain
                 ("ContainerYard", new Vector3(193, 2.4f, 96), new Vector3(193, 2.3f, 114)),
                 ("HangarInterior", new Vector3(224, 3.3f, 123), new Vector3(225, 2.2f, 131)),
                 ("UrbanStreet", new Vector3(-159, 4, 88), new Vector3(-156, 3.2f, 119)),
-                ("Woodland", new Vector3(34, 28, 220), new Vector3(43, 25.1f, 240)),
-                ("River", new Vector3(96, 7.7f, 173), new Vector3(100, 1.2f, 192)),
+                ("Woodland", new Vector3(34, 31, 220), new Vector3(48, 23.8f, 240)),
+                ("River", new Vector3(133, 5.7f, 173), new Vector3(141, .3f, 201)),
                 ("Region", new Vector3(31, 120, -70), new Vector3(72, 0, 149)),
                 ("SecondHangar", new Vector3(254, 3.2f, 128), new Vector3(253, 2.3f, 138)),
                 ("Farm", new Vector3(-194, 20, -123), new Vector3(-213, 2, -162))
@@ -205,6 +221,7 @@ namespace AeroTrain
             }
             foreach (var (id, eye, aim) in views)
             {
+                region.Tick(true, eye);
                 onboard.transform.SetPositionAndRotation(eye, Quaternion.LookRotation(aim - eye));
                 onboard.fieldOfView = 72;
                 yield return null;

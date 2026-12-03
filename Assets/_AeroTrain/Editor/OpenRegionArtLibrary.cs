@@ -64,6 +64,10 @@ namespace AeroTrain.Editor
             ground.SetTexture("_Bank", Texture("gravelly_sand", "Base.jpg") ?? Texture("forrest_ground_03", "Base.jpg"));
             ground.SetTexture("_BankNormal", Texture("gravelly_sand", "Normal.jpg") ?? Texture("forrest_ground_03", "Normal.jpg"));
             EditorUtility.SetDirty(ground);
+            CreateMaterial("River", "AeroTrain/Open Region Water");
+            SaveGrouped("tree_small_02", "Tree", new[] { "base", "branch", "leaves" }, true);
+            foreach (string part in new[] { "pipe03", "pipe04", "pipe06" })
+                SaveGrouped("modular_industrial_pipes_01", part, new[] { "group01", "group02" }, false);
             AssetDatabase.SaveAssets();
         }
 
@@ -92,6 +96,52 @@ namespace AeroTrain.Editor
             importer.textureCompression = TextureImporterCompression.CompressedHQ;
             importer.maxTextureSize = 1024;
             importer.SaveAndReimport();
+        }
+
+        static void SaveGrouped(string id, string part, string[] groups, bool tree)
+        {
+            var root = new GameObject(tree ? id : part);
+            try
+            {
+                Transform high = AddDetail("High", out Renderer[] fine);
+                if (fine.Length == 0) return;
+                Transform low = AddDetail("Low", out Renderer[] far);
+                Bounds bounds = fine[0].bounds;
+                foreach (Renderer renderer in fine) bounds.Encapsulate(renderer.bounds);
+                var pivot = new Vector3(bounds.center.x, bounds.min.y, bounds.center.z);
+                high.localPosition = low.localPosition = -pivot;
+                var lod = root.AddComponent<LODGroup>();
+                lod.SetLODs(new[] { new LOD(tree ? .07f : .083f, fine), new LOD(tree ? .009f : .018f, far) });
+                lod.RecalculateBounds();
+                if (tree)
+                {
+                    var collider = root.AddComponent<CapsuleCollider>();
+                    collider.height = bounds.size.y * .38f;
+                    collider.radius = .19f;
+                    collider.center = Vector3.up * (collider.height * .5f);
+                }
+                PrefabUtility.SaveAsPrefabAsset(root, $"{Output}/{root.name}.prefab");
+
+                Transform AddDetail(string detail, out Renderer[] renderers)
+                {
+                    var pivotObject = new GameObject("LOD " + detail).transform;
+                    pivotObject.SetParent(root.transform, false);
+                    foreach (string group in groups)
+                    {
+                        string key = $"{id}_{group}";
+                        var model = AssetDatabase.LoadAssetAtPath<GameObject>($"{Art}/{key}/{part}{detail}.obj");
+                        if (model == null) continue;
+                        var piece = (GameObject)PrefabUtility.InstantiatePrefab(model);
+                        piece.transform.SetParent(pivotObject, false);
+                        var material = AssetDatabase.LoadAssetAtPath<Material>($"{Output}/{key}.mat");
+                        foreach (var renderer in piece.GetComponentsInChildren<Renderer>())
+                            renderer.sharedMaterials = renderer.sharedMaterials.Select(_ => material).ToArray();
+                    }
+                    renderers = pivotObject.GetComponentsInChildren<Renderer>();
+                    return pivotObject;
+                }
+            }
+            finally { Object.DestroyImmediate(root); }
         }
 
         static void SaveModel(string id, Material material, bool foliage)

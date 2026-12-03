@@ -22,8 +22,12 @@ namespace AeroTrain
                 Place("WorldKit/rail", new Vector2(x, crossing + 4.9f), 90, .77f, y: 0);
             }
             // The continuous paved deck stays collidable above the river trigger.
+            var deck = new GameObject("Коллайдер пролёта моста");
+            deck.transform.SetParent(root, false);
+            deck.transform.position = new Vector3(center, -.20f, crossing);
+            deck.AddComponent<BoxCollider>().size = new Vector3(32, .36f, 8.2f);
             Ribbon("Нижняя поверхность моста", new[] { new Vector2(center - 16, crossing), new Vector2(center + 16, crossing) },
-                4.5f, -.38f, concrete, true);
+                4.5f, -.38f, concrete, false);
         }
 
         void Ribbon(string name, Vector2[] path, float halfWidth, float y, Material material, bool solid)
@@ -152,6 +156,12 @@ namespace AeroTrain
                 Place(i == 0 ? "portable_welding_cart" : "wooden_crate_01", new Vector2(point.x + 5.3f, z), 30, y: .045f);
             }
             Place("WorldKit/forklift", point + new Vector2(-5.4f, 3), 148, y: .045f);
+            for (int i = 0; i < 4; i++)
+            {
+                Place("pipe03", point + new Vector2(-6.48f, -5.3f + i * 3.1f), 90, .86f, y: 3.75f);
+                Place("pipe04", point + new Vector2(6.38f, -5.3f + i * 3.1f), -90, .82f, y: 3.06f);
+            }
+            Place("pipe06", point + new Vector2(-6.4f, 6.3f), 180, .94f, y: 2.1f);
             AddLight(point + new Vector2(0, -4), 4.5f, weather == 7 ? 8f : 3.2f, 14);
             AddLight(point + new Vector2(0, 4), 4.5f, weather == 7 ? 8f : 3.2f, 12);
             if (quality is 2 or 3)

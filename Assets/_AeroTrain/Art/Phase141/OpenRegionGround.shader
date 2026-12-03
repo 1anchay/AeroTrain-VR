@@ -78,7 +78,7 @@ Shader "AeroTrain/Open Region Ground"
                 half3 up = normalize(i.n);
                 half patch = Noise(p*.16);
                 half fine = Noise(p*.75);
-                half soil = saturate(smoothstep(.42,.70,patch*.7+fine*.3)+(1-up.y)*1.8);
+                half soil = saturate(smoothstep(.49,.81,patch*.7+fine*.3)+(1-up.y)*1.8);
                 half macro = Noise(p*.017);
                 float2 drift = float2(Noise(p*.061), Noise(p*.067+31))*1.6;
                 half rows = smoothstep(.40,.81,sin((p.x+p.y*.145)*4.7)*.5+.5);
@@ -97,7 +97,7 @@ Shader "AeroTrain/Open Region Ground"
                 half3 normal = normalize(up + half3(bump.x,0,bump.y));
                 half wet = _Wet * smoothstep(.25,.7,Noise(p*.4));
                 half puddle = smoothstep(.68,.81,Noise(p*.29)) * saturate((up.y-.98)*50) * _Wet;
-                half3 cover = lerp(lerp(grass,earth,soil),gravel,bank);
+                half3 cover = lerp(lerp(grass*half3(.80,.98,.71),earth,soil),gravel,bank);
                 cover = lerp(cover, lerp(earth*.82,grass*half3(.87,.86,.54),rows),crop);
                 half3 color = cover * (.76+patch*.2+macro*.29) * (.85+micro*.32) * (1-wet*.34-puddle*.15);
                 wet = saturate(wet+puddle*.69+bank*.09);
