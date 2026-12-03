@@ -31,8 +31,9 @@ namespace AeroTrain
             new("takeoff", -3.45f, 4, -3.35f, 38, 2, 4),
             new("apron", 26.8f, 2.7f, 10, 0, 5, 2),
             new("ring", 27, 2.5f, 16, 0, 2.7f),
-            new("raised-ring", 29, 4, 22.8f, 6, 2.8f),
-            new("tunnel", 28, 2.9f, 33, 0, 2.9f),
+            new("ring-climb", 27, 8.3f, 17.5f, 0, 2.4f),
+            new("raised-ring", 29, 8.6f, 23.8f, 6, 2.8f),
+            new("tunnel", 28, 8.3f, 33, 0, 2.9f, 3),
             new("training-exit", 44, 13, 61, 25, 5),
             new("west-bank", 61, 29, 132, 15, 6, 5),
             new("forest", 53, 38, 210, 351, 6, 5),
@@ -45,15 +46,23 @@ namespace AeroTrain
             new("hangar-exit", 224, 2.8f, 117, 180, 2.5f),
             new("yard-exit", 225, 12, 93, 262, 4, 4),
             new("bridge", 104, 14, 92, 267, 6, 5),
-            new("landing-approach", 58, 12, 95, 270, 5, 3),
-            new("landing", 58, .02f, 94, 270, 2)
+            new("west-crossing", 13, 24, 92, 267, 7),
+            new("town-approach", -118, 29, 120, 310, 7),
+            new("town", -158, 9.5f, 102, 3, 5, 12),
+            new("street", -158, 7.8f, 140, 180, 4.3f, 5),
+            new("farm-road", -153, 27, -46, 183, 8, 3),
+            new("farm-approach", -186, 14, -119, 213, 6),
+            new("farm", -196, 8.1f, -155, 202, 4, 8),
+            new("landing", -195, -.03f, -155, 190, 2)
         };
 
         IEnumerator RecordRegionFlight(bool collision)
         {
             string tag = collision ? "Collision" : "Tour";
             string folder = Path.Combine(EvidenceFolder, tag);
-            bool capture = !Environment.GetCommandLineArgs().Contains("--region-no-capture");
+            bool profile = Environment.GetCommandLineArgs().Contains("--region-profile");
+            bool capture = !profile && !Environment.GetCommandLineArgs().Contains("--region-no-capture");
+            if (profile) tag = "Profile-" + pilot.Quality + "-" + pilot.Weather;
             Directory.CreateDirectory(capture ? folder : EvidenceFolder);
             var legs = collision ? new[]
             {
@@ -61,7 +70,7 @@ namespace AeroTrain
                 new TourLeg("collision-approach", 224, 2.7f, 123, 0, 4.7f),
                 new TourLeg("collision", 224, 2.6f, 150, 0, 8.8f, .8f),
                 new TourLeg("after-contact", 224, 2.8f, 128, 180, 3, 4)
-            } : RegionRoute;
+            } : profile ? RegionRoute.Take(16).ToArray() : RegionRoute;
             var pad = InputSystem.AddDevice<Gamepad>();
             var clock = Stopwatch.StartNew();
             var frames = new List<float>(18000);
@@ -80,7 +89,7 @@ namespace AeroTrain
             yield return null;
             InputSystem.QueueStateEvent(pad, new GamepadState { leftStick = Vector2.up * .72f }.WithButton(GamepadButton.North));
 
-            while (clock.Elapsed.TotalSeconds < (collision ? 31 : 271))
+            while (clock.Elapsed.TotalSeconds < (collision ? 57 : profile ? 205 : 480))
             {
                 double elapsed = clock.Elapsed.TotalSeconds;
                 Vector3 p = flight.Body.position;
@@ -98,7 +107,7 @@ namespace AeroTrain
                 Quaternion heading = Quaternion.Euler(0, flight.Body.rotation.eulerAngles.y, 0);
                 Vector3 requested = displacement * .88f - velocity * .33f;
                 Vector3 local = Quaternion.Inverse(heading) * requested;
-                bool last = !collision && leg == legs.Length - 1;
+                bool last = !collision && !profile && leg == legs.Length - 1;
                 float horizontal = new Vector2(displacement.x, displacement.z).magnitude;
                 bool near = last ? landed && horizontal < 5
                     : horizontal < (destination.Speed > 5 ? 2.4f : 1.3f) && Mathf.Abs(displacement.y) < (destination.Speed > 5 ? 1.8f : .65f);
@@ -117,7 +126,7 @@ namespace AeroTrain
                     { leg++; nearSince = -1; legStart = elapsed; }
                     else tourFinished = true;
                 }
-                if (elapsed - legStart > 31 && !tourFinished)
+                if (elapsed - legStart > 53 && !tourFinished)
                 {
                     Debug.LogWarning(FormattableString.Invariant($"REGION LEG TIMEOUT id={destination.Name} p={p.x:F2}/{p.y:F2}/{p.z:F2}"));
                     break;
@@ -143,8 +152,8 @@ namespace AeroTrain
                     FrameTimingManager.CaptureFrameTimings();
                     if (FrameTimingManager.GetLatestTimings(1, frameInfo) > 0)
                     {
-                        if (frameInfo[0].cpuFrameTime > 0) { cpu += frameInfo[0].cpuFrameTime; cpuCount++; }
-                        if (frameInfo[0].gpuFrameTime > 0) { gpu += frameInfo[0].gpuFrameTime; gpuCount++; }
+                        if (frameInfo[0].cpuFrameTime is > 0 and < 500) { cpu += frameInfo[0].cpuFrameTime; cpuCount++; }
+                        if (frameInfo[0].gpuFrameTime is > 0 and < 500) { gpu += frameInfo[0].gpuFrameTime; gpuCount++; }
                     }
                 }
                 if (elapsed >= nextSample)
@@ -163,7 +172,7 @@ namespace AeroTrain
                 }
                 else yield return null;
 
-                if (!collision && tourFinished && elapsed >= (capture ? 185 : 1)) break;
+                if (!collision && tourFinished && elapsed >= (capture ? 304 : 1)) break;
                 if (collision && tourFinished && elapsed >= 20) break;
                 if (flight.Damage.Critical && elapsed > legStart + 6) break;
             }
@@ -171,9 +180,10 @@ namespace AeroTrain
             InputSystem.RemoveDevice(pad);
             frames.Sort();
             float p99 = frames.Count == 0 ? 0 : frames[Mathf.Clamp(Mathf.CeilToInt(.99f * frames.Count) - 1, 0, frames.Count - 1)];
+            float onePercentLow = frames.Count == 0 ? 0 : 1000 / frames.Skip(frames.Count - Mathf.Max(1, Mathf.CeilToInt(.01f * frames.Count))).Average();
             bool passed = collision ? flight.Damage.Impacts > 0 && flight.Damage.Lift < .999f : tourFinished;
             Debug.Log(FormattableString.Invariant(
-                $"REGION EVIDENCE mode={tag} passed={passed} captured={capture} frames={image} seconds={clock.Elapsed.TotalSeconds:F2} distance_m={distance:F2} max_speed={fastest:F2} max_frame_step_m={longestStep:F2} sector_changes={changes} impacts={flight.Damage.Impacts} lift={flight.Damage.Lift:F3} landed={flight.Landed} p99_ms={p99:F2} cpu_ms={cpu / Mathf.Max(1, cpuCount):F2} gpu_ms={gpu / Mathf.Max(1, gpuCount):F2} world_ready_ms={worldLoadingMs:F0}"));
+                $"REGION EVIDENCE mode={tag} passed={passed} captured={capture} frames={image} seconds={clock.Elapsed.TotalSeconds:F2} distance_m={distance:F2} max_speed={fastest:F2} max_frame_step_m={longestStep:F2} sector_changes={changes} impacts={flight.Damage.Impacts} lift={flight.Damage.Lift:F3} landed={flight.Landed} p99_ms={p99:F2} low_1pct_fps={onePercentLow:F2} avg_fps={(frames.Count > 0 ? 1000 / frames.Average() : 0):F2} cpu_ms={cpu / Mathf.Max(1, cpuCount):F2} gpu_ms={gpu / Mathf.Max(1, gpuCount):F2} world_ready_ms={worldLoadingMs:F0}"));
             yield return null;
             Application.Quit(passed ? 0 : 35);
         }
@@ -211,7 +221,13 @@ namespace AeroTrain
                 ("River", new Vector3(133, 5.7f, 173), new Vector3(141, .3f, 201)),
                 ("Region", new Vector3(31, 120, -70), new Vector3(72, 0, 149)),
                 ("SecondHangar", new Vector3(254, 3.2f, 128), new Vector3(253, 2.3f, 138)),
-                ("Farm", new Vector3(-194, 20, -123), new Vector3(-213, 2, -162))
+                ("Farm", new Vector3(-194, 20, -123), new Vector3(-213, 2, -162)),
+                ("Bridge", new Vector3(72, 10.1f, 80), new Vector3(106, 0, 92)),
+                ("WorkshopDetail", new Vector3(218.9f, 1.32f, 126.6f), new Vector3(217.2f, .52f, 130.4f)),
+                ("MetalDetail", new Vector3(249, 3.2f, 130), new Vector3(247.45f, 3.5f, 135)),
+                ("AsphaltDetail", new Vector3(-65, .56f, 99.3f), new Vector3(-63.5f, -.01f, 101.9f)),
+                ("FacadeDetail", new Vector3(-168, 3.3f, 126), new Vector3(-164, 3.6f, 113)),
+                ("ForestFloor", new Vector3(45, 28.5f, 231), new Vector3(38, 27, 237))
             });
             if (pilot.Weather is 3 or 4 or 7)
             {

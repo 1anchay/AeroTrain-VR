@@ -68,6 +68,7 @@ namespace AeroTrain.Editor
             SaveGrouped("tree_small_02", "Tree", new[] { "base", "branch", "leaves" }, true);
             foreach (string part in new[] { "pipe03", "pipe04", "pipe06" })
                 SaveGrouped("modular_industrial_pipes_01", part, new[] { "group01", "group02" }, false);
+            OpenRegionBirdLibrary.Build();
             AssetDatabase.SaveAssets();
         }
 
@@ -159,6 +160,23 @@ namespace AeroTrain.Editor
                     ? new[] { new LOD(foliage ? .045f : .07f, fine), new LOD(foliage ? .012f : .009f, far) }
                     : new[] { new LOD(.012f, fine) });
                 group.RecalculateBounds();
+                if (id == "ceiling_fan")
+                {
+                    var rotor = AssetDatabase.LoadAssetAtPath<GameObject>($"{Art}/ceiling_fan/Rotor.obj");
+                    if (rotor != null)
+                    {
+                        var part = (GameObject)PrefabUtility.InstantiatePrefab(rotor);
+                        part.name = "Rotor";
+                        part.transform.SetParent(root.transform, false);
+                        part.transform.localPosition = -pivot;
+                        var blades = part.GetComponentsInChildren<MeshRenderer>();
+                        foreach (var renderer in blades) renderer.sharedMaterial = material;
+                        var lods = group.GetLODs();
+                        for (int i = 0; i < lods.Length; i++) lods[i].renderers = lods[i].renderers.Concat(blades).ToArray();
+                        group.SetLODs(lods);
+                        group.RecalculateBounds();
+                    }
+                }
                 if (id is "plastic_crate_02" or "wooden_crate_01" or "metal_tool_chest" or "industrial_storage_cart" or "concrete_road_barrier")
                 {
                     var collider = root.AddComponent<BoxCollider>();

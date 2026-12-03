@@ -47,6 +47,12 @@ namespace AeroTrain.Tests
             }
 
             var hangars = root.GetComponentsInChildren<MeshCollider>().Where(c => c.transform.parent?.parent?.name == "open-hangar").ToArray();
+            var lighting = Resources.Load<OpenRegionProbeLighting>("OpenRegion/HangarIndirect");
+            Assert.That(lighting != null && lighting.Valid, Is.True);
+            Assert.That(lighting.Sample(new Vector3(0, 1, 0), 0)[0, 0],
+                Is.GreaterThan(lighting.Sample(new Vector3(0, 1, 0), 7)[0, 0]));
+            Assert.That(root.GetComponentsInChildren<MeshRenderer>().Count(r =>
+                r.lightProbeUsage == UnityEngine.Rendering.LightProbeUsage.CustomProvided), Is.GreaterThan(30));
             Assert.That(hangars.Length, Is.EqualTo(2));
             foreach (var hall in hangars)
             {

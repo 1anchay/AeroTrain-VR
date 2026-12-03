@@ -132,11 +132,15 @@ namespace AeroTrain
             }
 
             DressApron();
+            DressRegionDetails(yard, town, farm);
             if (quality != 0)
             {
                 AddTraffic(yard + new Vector2(-15, -20), yard + new Vector2(48, -20), "WorldKit/suv");
                 AddTraffic(town + new Vector2(-2, -46), town + new Vector2(-2, 14), "WorldKit/suv");
                 AddAmbience(new Vector3(66, 3, 170), "Birds", 80);
+                AddAmbience(new Vector3(OpenRegionLayout.River(105), 1, 105), "RiverBank", 42);
+                AddAmbience(new Vector3(OpenRegionLayout.River(204), 1, 204), "RiverBank", 42);
+                AddTraffic(yard + new Vector2(-26, -5), yard + new Vector2(-9, -5), "WorldKit/forklift");
                 AddAmbience(new Vector3(yard.x, 3, yard.y + 9), "Equipment", 50);
                 AddAmbience(new Vector3(-2, 2, 26), "Wind", 68);
             }
@@ -144,6 +148,10 @@ namespace AeroTrain
 
         void BuildHall(Vector2 point, float yaw)
         {
+            var hall = new GameObject("Освещение ангара").transform;
+            hall.SetPositionAndRotation(new Vector3(point.x, 0, point.y), Quaternion.identity);
+            hall.SetParent(root, true);
+            int first = root.childCount;
             Place("WorldKit/open-hangar", point, yaw, y: 0);
             Place("street_lamp_02", point + new Vector2(-4.3f, -8.8f), 180, .62f, y: 4.4f);
             Place("street_lamp_02", point + new Vector2(4.3f, -8.8f), 180, .62f, y: 4.4f);
@@ -162,6 +170,9 @@ namespace AeroTrain
                 Place("pipe04", point + new Vector2(6.38f, -5.3f + i * 3.1f), -90, .82f, y: 3.06f);
             }
             Place("pipe06", point + new Vector2(-6.4f, 6.3f), 180, .94f, y: 2.1f);
+            DressWorkshop(point);
+            while (root.childCount > first) root.GetChild(first).SetParent(hall, true);
+            ApplyHallProbes(hall);
             AddLight(point + new Vector2(0, -4), 4.5f, weather == 7 ? 8f : 3.2f, 14);
             AddLight(point + new Vector2(0, 4), 4.5f, weather == 7 ? 8f : 3.2f, 12);
             if (quality is 2 or 3)
@@ -238,6 +249,7 @@ namespace AeroTrain
             body.interpolation = RigidbodyInterpolation.Interpolate;
             var motion = item.AddComponent<OpenRegionTraffic>();
             motion.Begin(body, body.position, new Vector3(end.x, body.position.y, end.y));
+            if (asset.EndsWith("forklift", System.StringComparison.Ordinal)) AddVehicleSound(item);
         }
 
         void AddAmbience(Vector3 at, string clip, float range)

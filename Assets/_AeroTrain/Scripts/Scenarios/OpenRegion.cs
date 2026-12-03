@@ -33,6 +33,7 @@ namespace AeroTrain
         readonly int quality, weather;
         readonly int worldSize;
         Material ground, asphalt, concrete, water, paint;
+        readonly OpenRegionWildlife wildlife;
         float refresh;
         public int ActiveSectors { get; private set; }
 
@@ -61,6 +62,11 @@ namespace AeroTrain
             paint = MaterialCopy(concrete);
             paint.SetColor("_BaseColor", new Color(.98f, .93f, .77f));
 
+            if (quality > 0)
+            {
+                wildlife = root.gameObject.AddComponent<OpenRegionWildlife>();
+                wildlife.SetViewer(focus, new Vector3(69, 45, 196));
+            }
             BuildLand();
             BuildRoads();
             BuildWater();
@@ -210,7 +216,8 @@ namespace AeroTrain
                     float height = OpenRegionLayout.Elevation(point.x, point.y);
                     if (Mathf.Abs(height - OpenRegionLayout.Elevation(point.x + 1, point.y + 1)) > .83f) continue;
                     int type = p == 0 ? rng.Next(shrubs.Length) : rng.NextDouble() > .38 ? 0 : 3;
-                    Place(shrubs[type], point, Range(rng, 0, 360), Range(rng, .45f, 1.3f), details, height);
+                    var plant = Place(shrubs[type], point, Range(rng, 0, 360), Range(rng, .45f, 1.3f), details, height);
+                    if (p == 0 && type == 0 && plant != null) wildlife?.AddPlant(plant.transform, i * .79f);
                 }
             }
             details.gameObject.SetActive(false);
