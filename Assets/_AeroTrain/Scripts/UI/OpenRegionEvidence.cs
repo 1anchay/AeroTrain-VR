@@ -118,9 +118,11 @@ namespace AeroTrain
                 Vector3 local = Quaternion.Inverse(heading) * requested;
                 bool last = !weatherFlight && !profile && leg == legs.Length - 1;
                 float horizontal = new Vector2(displacement.x, displacement.z).magnitude;
-                bool near = last ? landed && horizontal < 5
+                bool near = last ? landed && (collision || horizontal < 5)
                     : horizontal < (destination.Speed > 5 ? 2.4f : 1.3f) && Mathf.Abs(displacement.y) < (destination.Speed > 5 ? 1.8f : .65f);
                 if (collision && destination.Name == "collision" && flight.Damage.Impacts > 0) near = true;
+                if (collision && destination.Name == "after-contact")
+                    near = elapsed - legStart > 10 && velocity.magnitude < 1 && p.z < 135;
                 if (near && nearSince < 0) nearSince = elapsed;
                 if (!near && horizontal > 2.45f && destination.Name != "collision") nearSince = -1;
                 if (!tourFinished && nearSince >= 0 && elapsed - nearSince >= destination.Hold)
@@ -146,6 +148,11 @@ namespace AeroTrain
                 float rise = Mathf.Clamp(displacement.y * .38f, -.68f, .84f);
                 if (last && horizontal > 2.6f && p.y < 3.3f) rise = .02f;
                 if (last && horizontal < 1.35f) rise = -.56f;
+                if (collision && last)
+                {
+                    stick = Vector2.zero;
+                    rise = -.42f;
+                }
                 if (elapsed > .1 && !tourFinished && !flight.Damage.Critical)
                     InputSystem.QueueStateEvent(pad, new GamepadState
                     {
