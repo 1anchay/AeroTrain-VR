@@ -243,7 +243,7 @@ namespace AeroTrain
         {
             var item = Place(asset, start, 0, y: .04f);
             if (item == null) return;
-            var body = item.GetComponent<Rigidbody>() ?? item.AddComponent<Rigidbody>();
+            if (!item.TryGetComponent(out Rigidbody body)) body = item.AddComponent<Rigidbody>();
             body.isKinematic = true;
             body.useGravity = false;
             body.interpolation = RigidbodyInterpolation.Interpolate;

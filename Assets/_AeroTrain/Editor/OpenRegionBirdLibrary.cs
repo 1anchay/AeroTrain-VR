@@ -36,7 +36,7 @@ namespace AeroTrain.Editor
                 {
                     var renderer = root.GetComponentInChildren<SkinnedMeshRenderer>();
                     renderer.sharedMaterial = Feathers();
-                    var animation = root.GetComponent<Animation>() ?? root.AddComponent<Animation>();
+                    if (!root.TryGetComponent(out Animation animation)) animation = root.AddComponent<Animation>();
                     animation.AddClip(motion, motion.name);
                     animation.clip = motion;
                     animation.playAutomatically = true;
