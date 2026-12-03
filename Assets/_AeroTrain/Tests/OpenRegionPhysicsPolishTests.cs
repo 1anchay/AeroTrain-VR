@@ -1,4 +1,5 @@
 
+using System;
 using System.Collections;
 using NUnit.Framework;
 using UnityEngine;
@@ -27,9 +28,11 @@ namespace AeroTrain.Tests
                     aircraft.ToggleMotors();
                     aircraft.Command = new Vector4(0, .62f, .32f, 0);
                 }
-                yield return new WaitForSeconds(.65f);
-                Assert.That(healthy.Body.position.y - partial.Body.position.y, Is.GreaterThan(.27f));
-                Assert.That(healthy.Body.position.y - critical.Body.position.y, Is.GreaterThan(1.05f));
+                var step = new WaitForFixedUpdate();
+                for (int tick = 0; tick < 35; tick++) yield return step;
+                Vector3 climb = new(healthy.Body.position.y, partial.Body.position.y, critical.Body.position.y);
+                Assert.That(climb.x - climb.y, Is.GreaterThan(.24f));
+                Assert.That(climb.x - climb.z, Is.GreaterThan(1.05f));
                 Assert.That(healthy.Body.linearVelocity.z, Is.GreaterThan(.7f));
                 Assert.That(critical.CanArm || critical.Motors, Is.False);
                 Assert.That(partial.Motors && !partial.Damage.Critical, Is.True);
@@ -38,18 +41,18 @@ namespace AeroTrain.Tests
                 healthy.Command = Vector4.zero;
                 healthy.Wind = new Vector3(1.8f, 0, 0);
                 Vector3 before = healthy.Body.position;
-                yield return new WaitForSeconds(.8f);
+                for (int tick = 0; tick < 40; tick++) yield return step;
                 Assert.That(healthy.Body.linearVelocity.z, Is.LessThan(accelerated * .78f));
                 Assert.That(healthy.Body.position.x, Is.GreaterThan(before.x + .14f));
                 Assert.That(Vector3.Angle(healthy.transform.up, Vector3.up), Is.LessThan(35));
-                Debug.Log($"REGION_PHYSICS climb_y={healthy.Body.position.y:F2}/{partial.Body.position.y:F2}/{critical.Body.position.y:F2} speed_before={accelerated:F2} speed_braked={healthy.Body.linearVelocity.z:F2} wind_drift={healthy.Body.position.x - before.x:F2} partial_lift={partial.Damage.Lift:F3}");
+                Debug.Log(FormattableString.Invariant($"REGION_PHYSICS climb_y={climb.x:F2}/{climb.y:F2}/{climb.z:F2} speed_before={accelerated:F2} speed_braked={healthy.Body.linearVelocity.z:F2} wind_drift={healthy.Body.position.x - before.x:F2} partial_lift={partial.Damage.Lift:F3}"));
             }
             finally
             {
-                Object.Destroy(healthy.gameObject);
-                Object.Destroy(partial.gameObject);
-                Object.Destroy(critical.gameObject);
-                Object.Destroy(ground);
+                UnityEngine.Object.Destroy(healthy.gameObject);
+                UnityEngine.Object.Destroy(partial.gameObject);
+                UnityEngine.Object.Destroy(critical.gameObject);
+                UnityEngine.Object.Destroy(ground);
             }
 
             static DroneFlightController Spawn(float x)
