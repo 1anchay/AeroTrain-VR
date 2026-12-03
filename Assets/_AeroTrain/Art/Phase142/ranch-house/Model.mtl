@@ -1,0 +1,36 @@
+newmtl ranch-house_blossom_x
+Kd 0.921582 0.64448 0.168269
+newmtl ranch-house_body_pbr
+Kd 1 1 1
+newmtl ranch-house_brass_x
+Kd 0.863157 0.545724 0.102242
+newmtl ranch-house_dark_x
+Kd 0.045186 0.049707 0.068478
+newmtl ranch-house_deck_wood_x
+Kd 0.768151 0.496933 0.238398
+newmtl ranch-house_door_coral_x
+Kd 0.854993 0.198069 0.14996
+newmtl ranch-house_glint_x
+Kd 0.62396 0.806952 0.871367
+newmtl ranch-house_iron_x
+Kd 0.045186 0.049707 0.068478
+newmtl ranch-house_lamp_glow_x
+Kd 0.921582 0.64448 0.168269
+newmtl ranch-house_leaves_x
+Kd 0.238398 0.48515 0.254152
+newmtl ranch-house_mat_rim_x
+Kd 0.262251 0.102242 0.045186
+newmtl ranch-house_mat_x
+Kd 0.391572 0.162029 0.072272
+newmtl ranch-house_post_wood_x
+Kd 0.262251 0.102242 0.045186
+newmtl ranch-house_pot_x
+Kd 0.584078 0.162029 0.111932
+newmtl ranch-house_shutter_wood_x
+Kd 0.651406 0.327778 0.114435
+newmtl ranch-house_stone_grey_x
+Kd 0.48515 0.456411 0.423268
+newmtl ranch-house_trim_white_x
+Kd 0.964686 0.938686 0.896269
+newmtl ranch-house_window_glass_x
+Kd 0.212231 0.381326 0.584078

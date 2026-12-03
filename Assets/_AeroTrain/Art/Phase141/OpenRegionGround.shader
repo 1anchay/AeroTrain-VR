@@ -9,6 +9,8 @@ Shader "AeroTrain/Open Region Ground"
         _EarthMask("Metal / AO / smoothness", 2D) = "white" {}
         _Bank("River gravel", 2D) = "white" {}
         [Normal] _BankNormal("River gravel normals", 2D) = "bump" {}
+        _RegionIrradiance("Baked regional diffuse radiance", 2D) = "white" {}
+        _RegionProbeWeight("Baked light weight", Range(0,1)) = 0
         _Wet("Wetness", Range(0,1)) = 0
     }
     SubShader
@@ -34,8 +36,10 @@ Shader "AeroTrain/Open Region Ground"
             TEXTURE2D(_EarthMask); SAMPLER(sampler_EarthMask);
             TEXTURE2D(_Bank); SAMPLER(sampler_Bank);
             TEXTURE2D(_BankNormal); SAMPLER(sampler_BankNormal);
+            TEXTURE2D(_RegionIrradiance); SAMPLER(sampler_RegionIrradiance);
             CBUFFER_START(UnityPerMaterial)
             float _Wet;
+            float _RegionProbeWeight;
             CBUFFER_END
 
             struct In { float3 p: POSITION; float3 n: NORMAL; half4 color: COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
@@ -111,7 +115,10 @@ Shader "AeroTrain/Open Region Ground"
                 half3 view = GetWorldSpaceNormalizeViewDir(i.world);
                 half3 h = SafeNormalize(view+light.direction);
                 half specular = pow(saturate(dot(normal,h)),lerp(22,62,wet))*lerp(.02,.12,wet);
-                half3 lit = color*(max(.12,SampleSH(normal))*lerp(1,orm.g,soil*.45)+light.color*diffuse*light.shadowAttenuation);
+                float2 grid = ((p + 450) / 25 + .5) / 41;
+                half3 baked = SAMPLE_TEXTURE2D(_RegionIrradiance,sampler_RegionIrradiance,grid).rgb;
+                half3 diffuseGI = lerp(max(.07,SampleSH(normal)), max(.014,baked), _RegionProbeWeight);
+                half3 lit = color*(diffuseGI*lerp(1,orm.g,soil*.45)+light.color*diffuse*light.shadowAttenuation);
                 half fresnel = pow(1-saturate(dot(view,normal)),4);
                 lit += GlossyEnvironmentReflection(reflect(-view,normal),i.world,.24,1,GetNormalizedScreenSpaceUV(i.clip)) * puddle * fresnel * .26;
                 lit += light.color*specular*light.shadowAttenuation;

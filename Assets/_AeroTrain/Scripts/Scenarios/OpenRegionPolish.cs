@@ -1,0 +1,127 @@
+
+using UnityEngine;
+using UnityEngine.Rendering;
+using Rng = System.Random;
+
+namespace AeroTrain
+{
+    internal sealed partial class OpenRegion
+    {
+        Transform DetailCell(Vector2 point)
+        {
+            var key = new Vector2Int(Mathf.FloorToInt(point.x / DetailSize), Mathf.FloorToInt(point.y / DetailSize));
+            if (detailCells.TryGetValue(key, out var existing)) return existing;
+            var cell = new GameObject($"Подлесок {key.x}, {key.y}").transform;
+            cell.SetParent(root, false);
+            cell.gameObject.SetActive(false);
+            detailCells.Add(key, cell);
+            sectors.Add(new Sector { Minimum = new Vector2(key.x * DetailSize, key.y * DetailSize), Details = cell });
+            return cell;
+        }
+
+        static readonly Vector2[] Groves = { new(-21, 233), new(10, 274), new(-64, 174), new(163, 280), new(188, 236) };
+
+        void BuildForestGrove(int x, int z, Rng random)
+        {
+            for (int grove = 0; grove < Groves.Length; grove++)
+            {
+                Vector2 center = Groves[grove];
+                Vector2 minimum = new(x, z);
+                Vector2 nearest = Vector2.Max(minimum, Vector2.Min(center, minimum + Vector2.one * OpenRegionLayout.SectorSize));
+                if ((nearest - center).sqrMagnitude > 55 * 55) continue;
+                for (int i = 0; i < (quality == 0 ? 70 : 104); i++)
+                {
+                    float heading = Range(random, 0, Mathf.PI * 2);
+                    float radius = Mathf.Sqrt(Range(random, 0, 1)) * (grove % 2 == 0 ? 49 : 42);
+                    Vector2 point = center + new Vector2(Mathf.Cos(heading), Mathf.Sin(heading)) * radius;
+                    if (point.x < x || point.x >= x + OpenRegionLayout.SectorSize || point.y < z || point.y >= z + OpenRegionLayout.SectorSize) continue;
+                    if (!AllowsPlants(point, 11) || point.x is > 40 and < 66 && point.y is > 143 and < 237) continue;
+                    if (Vector2.Distance(point, new Vector2(18, 211)) < 14 || Vector2.Distance(point, new Vector2(-32, 259)) < 12) continue;
+                    string tree = radius < 34 && (i % 5 is 1 or 2 or 3) ? "Polish/spruce-tree" :
+                        i % 3 == 0 ? "tree_small_02" : "WorldKit/tree";
+                    Place(tree, point, heading * Mathf.Rad2Deg, Range(random, .64f, 1.37f));
+                }
+            }
+
+            var close = new Vector2(43, 232);
+            if (close.x < x || close.x >= x + OpenRegionLayout.SectorSize || close.y < z || close.y >= z + OpenRegionLayout.SectorSize) return;
+            for (int i = 0; i < 140; i++)
+            {
+                var point = close + new Vector2(Range(random, -24, 21), Range(random, -19, 22));
+                if (!AllowsPlants(point, 6)) continue;
+                string detail = (i % 9) switch
+                {
+                    0 => "Polish/shrub_02", 1 => "dead_tree_trunk", 2 => "tree_stump_01",
+                    3 => "Visual14/namaqualand_boulder_05", 4 => "Visual14/dandelion_01",
+                    5 => "Polish/grass_bermuda_01", 6 => "Polish/weed_plant_02",
+                    _ => "fern_02"
+                };
+                var item = Place(detail, point, Range(random, 0, 360), Range(random, .38f, 1.32f), DetailCell(point));
+                if (i % 7 == 0 && item != null) wildlife?.AddPlant(item.transform, i * .41f);
+            }
+        }
+
+        void DressPolish(Vector2 yard, Vector2 town, Vector2 farm)
+        {
+            for (int side = 0; side < 2; side++)
+            for (int i = 0; i < 4; i++)
+            {
+                Vector2 mail = town + new Vector2(side == 0 ? -6.8f : 4.8f, -39 + 18 * i);
+                Place("Polish/mailbox", mail, side == 0 ? 90 : -90, .89f, y: 0);
+                Place("Polish/planter_box_01", mail + new Vector2(side == 0 ? -1.6f : 1.6f, -3), 90, .88f, y: 0);
+                if (i % 2 == 0) Place("Polish/planter_pot_clay", mail + new Vector2(side == 0 ? -3.2f : 3.2f, -3.4f), 4, .82f, y: 0);
+                if (i % 2 == 1) Place("Polish/farm-gate", mail + new Vector2(side == 0 ? -4 : 4, 4), 90, .8f, y: 0);
+            }
+
+            for (int i = 0; i < 4; i++)
+            {
+                Place("Polish/hay-bale-stack", farm + new Vector2(-28 - i * 5, 14 - 2 * i), 69 + 51 * i, .84f + .07f * i);
+                Place("Polish/farm-gate", farm + new Vector2(-36 + i * 5, -12.9f), 90, 1);
+                Place("Polish/wooden-pallet", farm + new Vector2(-7 + 1.35f * i, 9.5f), i * 16);
+                Place("Polish/traffic-cone", yard + new Vector2(-26 + i * 3.8f, -16), i * 46, .8f, y: .045f);
+            }
+
+            Place("Polish/planter_pot_clay", farm + new Vector2(6.6f, 4.5f), 70, .83f);
+            Place("Polish/farm-trailer", farm + new Vector2(-13.1f, 12.5f), 162, .86f);
+            AddLooseProp("Polish/traffic-cone", new Vector2(21.3f, 15.1f), .37f);
+            AddLooseProp("Polish/cardboard_box_01", new Vector2(36.8f, 38.6f), .51f);
+            Place("Polish/power_box_01", new Vector2(22.8f, 36.3f), 165, .86f, y: .04f);
+            if (wildlife == null) return;
+            foreach (Vector2 center in new[] { town + new Vector2(4, -26), farm + new Vector2(-8, -4), new Vector2(39, 222) })
+                for (int i = 0; i < 3; i++)
+                {
+                    Vector2 loc = center + new Vector2(i * .83f, i * .51f);
+                    var butterfly = Place("Polish/butterfly", loc, scale: .13f);
+                    if (butterfly != null) wildlife.AddButterfly(butterfly.transform);
+                }
+        }
+
+        void DressWorkshopPolish(Vector2 center)
+        {
+            bool maintenance = center.x < OpenRegionLayout.Yard.x + 10;
+            for (int i = 0; i < 3; i++)
+            {
+                Vector2 station = center + new Vector2(maintenance ? 6.14f : -5.8f, -3.4f + i * 3.4f);
+                Place("Polish/wooden-pallet", station, 90 + 8 * i, .86f, y: .053f);
+                Place("Polish/cardboard_box_01", station + new Vector2(.1f, .52f), i * 35, .9f, y: .20f);
+                Place("Polish/power_box_01", station + new Vector2(maintenance ? 1.12f : -1.35f, .3f),
+                    maintenance ? -90 : 90, .82f, y: 1.14f);
+                Place("Polish/bolt_cutters_01", station + new Vector2(-.33f, -.3f), -47, .78f, y: .20f);
+            }
+        }
+
+        void AddLooseProp(string id, Vector2 point, float mass)
+        {
+            var item = Place(id, point, 19, .9f, y: .12f);
+            if (item == null || !item.TryGetComponent(out Collider contact)) return;
+            var prop = item.AddComponent<Rigidbody>();
+            prop.mass = mass;
+            prop.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
+            prop.interpolation = RigidbodyInterpolation.Interpolate;
+            var rubber = new PhysicsMaterial("Лёгкие учебные обозначения")
+            { staticFriction = .62f, dynamicFriction = .54f, bounciness = .22f };
+            owned.Add(rubber);
+            contact.sharedMaterial = rubber;
+        }
+    }
+}

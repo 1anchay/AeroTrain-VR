@@ -50,6 +50,10 @@ namespace AeroTrain.Tests
             var hangars = root.GetComponentsInChildren<MeshCollider>().Where(c => c.transform.parent?.parent?.name == "open-hangar").ToArray();
             var lighting = Resources.Load<OpenRegionProbeLighting>("OpenRegion/HangarIndirect");
             Assert.That(lighting != null && lighting.Valid, Is.True);
+            var outdoor = Resources.Load<OpenRegionOutdoorLighting>("OpenRegion/Polish/OutdoorLight");
+            Assert.That(outdoor != null && outdoor.Valid, Is.True);
+            Vector3 bridgeProbe = new(104, 1, 92);
+            Assert.That(outdoor.Sample(bridgeProbe, 0)[0, 0], Is.GreaterThan(outdoor.Sample(bridgeProbe, 2)[0, 0]));
             float day = lighting.Sample(new Vector3(0, 1, 0), 0)[0, 0];
             float night = lighting.Sample(new Vector3(0, 1, 0), 7)[0, 0];
             Assert.That(Mathf.Abs(day - night), Is.GreaterThan(.02f));

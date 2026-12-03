@@ -1,0 +1,26 @@
+{
+  "materials": [
+    {
+      "name": "farm-gate_body_pbr",
+      "r": 1,
+      "g": 1,
+      "b": 1,
+      "roughness": 0.48,
+      "metallic": 0,
+      "texture": "paint-0.jpg",
+      "normal": "normal-0.jpg",
+      "mask": "mask-0.png"
+    },
+    {
+      "name": "farm-gate_swing_pbr",
+      "r": 1,
+      "g": 1,
+      "b": 1,
+      "roughness": 0.48,
+      "metallic": 0,
+      "texture": "paint-1.jpg",
+      "normal": "normal-1.jpg",
+      "mask": "mask-1.png"
+    }
+  ]
+}

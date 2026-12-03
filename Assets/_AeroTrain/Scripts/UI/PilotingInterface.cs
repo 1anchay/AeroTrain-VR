@@ -190,7 +190,8 @@ namespace AeroTrain
             pilot = pendingPilot;
             pendingPilot = null;
             if (region != null) regionGraphics = new OpenRegionGraphics(xr != null ? 4 : pilot.Quality);
-            var environment = EnvironmentProfile.Find(pilotEnvironment[pilot.Weather]);
+            string weatherId = pilotEnvironment[pilot.Weather];
+            var environment = EnvironmentProfile.Find(region != null && weatherId == "clear" ? EnvironmentProfile.Clear : weatherId);
             if (environment != null) gameObject.AddComponent<EnvironmentView>().Apply(environment, pilot.Quality >= 2);
             if (region != null)
                 RenderSettings.fogDensity *= pilot.Weather switch { 0 or 5 or 6 => .19f, 2 => .46f, 4 => .39f, _ => .28f };
@@ -233,6 +234,7 @@ namespace AeroTrain
             flight.Charge = pilot.LowBattery ? 16 : 100;
             flight.Wind = pilot.Weather is 0 or 5 ? Vector3.zero : new Vector3(.26f, 0, -.12f) * (pilot.Weather == 6 ? 5 : pilot.Weather);
             flight.Hit += PlayFlightImpact;
+            if (region != null && pilot.Quality > 0) flight.SoilTouchdown += EmitRegionContact;
             physicalAircraft = new TrainingAircraftView(craft);
             home = craft.position;
             originalObserver = observer.transform.position;
@@ -272,6 +274,7 @@ namespace AeroTrain
                         UnityEngine.InputSystem.InputSettings.BackgroundBehavior.IgnoreFocus;
                     StartCoroutine(RecordRegionFlight(args.Contains("--region-collision")));
                 }
+                else if (region != null && args.Contains("--region-zones")) StartCoroutine(SampleRegionZones());
                 else if (region != null && args.Contains("--region-comparison")) StartCoroutine(CaptureRegionComparison());
                 else if (args.Contains("--pilot-smoke")) StartCoroutine(VerifyWindowsFlight());
             }
@@ -460,7 +463,7 @@ namespace AeroTrain
 
         void TickPiloting()
         {
-            region?.Tick();
+            if (!flightPause) region?.Tick();
             if (focused)
             {
                 if (pilotInput.Pause.WasPressedThisFrame() && !flightEnded) SetPilotPause(!flightPause);
@@ -577,6 +580,7 @@ namespace AeroTrain
         {
             if (flight == null) return;
             if (!flightPause) gimbal.Render(Time.unscaledDeltaTime, Time.unscaledTime);
+            regionCamera?.Adapt(onboard.transform.position, Time.unscaledDeltaTime);
             if (xr != null || pilot.View == 1) return;
             var eye = observer.transform;
             if (pilot.View is 2 or 4)

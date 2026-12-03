@@ -111,8 +111,10 @@ namespace AeroTrain
             for (int i = 0; i < 4; i++)
             {
                 Vector2 street = town + new Vector2(-12, -47 + i * 18);
-                Place(i % 2 == 0 ? "WorldKit/house" : "WorldKit/hangar", street, 90, i % 2 == 0 ? .98f : .63f);
-                Place("WorldKit/house", street + new Vector2(22, 4), 270, i % 2 == 0 ? .83f : 1.10f);
+                string west = i switch { 0 => "Polish/cottage-house", 1 => "Polish/ranch-house", 2 => "WorldKit/house", _ => "Polish/cottage-house" };
+                string east = i switch { 0 => "WorldKit/house", 1 => "Polish/cottage-house", 2 => "Polish/ranch-house", _ => "WorldKit/house" };
+                Place(west, street + new Vector2(-1.5f, 0), 90, i == 1 ? .75f : .94f);
+                Place(east, street + new Vector2(24, 4), 270, i == 2 ? .72f : .92f);
                 StreetLamp(street + new Vector2(7, 8), 90);
                 Place("painted_wooden_bench", street + new Vector2(7, 3), 90);
                 Place("Visual14/utility_box_02", street + new Vector2(8, -4), 90);
@@ -122,7 +124,8 @@ namespace AeroTrain
             Place("WorldKit/house", town + new Vector2(30, 6), 204, 1.18f);
             Place("WorldKit/tree", town + new Vector2(14, 11), 230, .83f);
 
-            Place("WorldKit/hangar", farm + new Vector2(-18, 8), 139, 1.24f);
+            Place("Polish/barn", farm + new Vector2(-20, 7), 139, .96f);
+            Place("Polish/farm-stand", farm + new Vector2(8, 8), 195, .85f);
             Place("WorldKit/house", farm + new Vector2(12, 3), -12, .91f);
             Place("WorldKit/container", farm + new Vector2(-11, -7), 40);
             for (int i = 0; i < 5; i++)
@@ -133,6 +136,7 @@ namespace AeroTrain
 
             DressApron();
             DressRegionDetails(yard, town, farm);
+            DressPolish(yard, town, farm);
             if (quality != 0)
             {
                 AddTraffic(yard + new Vector2(-15, -20), yard + new Vector2(48, -20), "WorldKit/suv");
@@ -171,8 +175,18 @@ namespace AeroTrain
             }
             Place("pipe06", point + new Vector2(-6.4f, 6.3f), 180, .94f, y: 2.1f);
             DressWorkshop(point);
+            DressWorkshopPolish(point);
             while (root.childCount > first) root.GetChild(first).SetParent(hall, true);
             ApplyHallProbes(hall);
+            if (quality > 0)
+            {
+                var acoustic = new GameObject("Акустика ангара").AddComponent<AudioReverbZone>();
+                acoustic.transform.SetParent(hall, false);
+                acoustic.transform.localPosition = new Vector3(0, 1.5f, 1.3f);
+                acoustic.minDistance = 5.1f;
+                acoustic.maxDistance = 10.1f;
+                acoustic.reverbPreset = AudioReverbPreset.Hangar;
+            }
             AddLight(point + new Vector2(0, -4), 4.5f, weather == 7 ? 8f : 3.2f, 14);
             AddLight(point + new Vector2(0, 4), 4.5f, weather == 7 ? 8f : 3.2f, 12);
             if (quality is 2 or 3)

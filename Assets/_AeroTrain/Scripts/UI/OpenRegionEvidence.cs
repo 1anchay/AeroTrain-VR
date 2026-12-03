@@ -15,7 +15,7 @@ namespace AeroTrain
 {
     public sealed partial class TrainingInterface
     {
-        static string EvidenceFolder => Path.Combine(Application.persistentDataPath, "QA", "Phase141");
+        static string EvidenceFolder => Path.Combine(Application.persistentDataPath, "QA", "Phase142");
 
         readonly struct TourLeg
         {
@@ -44,6 +44,10 @@ namespace AeroTrain
             new("hangar-entry", 224, 2.8f, 118, 0, 2, 3),
             new("interior", 224, 2.7f, 131, 0, 1.8f, 8),
             new("hangar-exit", 224, 2.8f, 117, 180, 2.5f),
+            new("second-hall-approach", 249, 10, 112.6f, 20, 4),
+            new("second-hall-entry", 254, 2.8f, 123, 0, 2.3f, 2),
+            new("second-hall-interior", 254, 2.8f, 136.1f, 0, 2.0f, 3),
+            new("second-hall-exit", 254, 2.8f, 121, 180, 2.3f),
             new("yard-exit", 225, 12, 93, 262, 4, 4),
             new("bridge", 104, 14, 92, 267, 6, 5),
             new("west-crossing", 13, 24, 92, 267, 7),
@@ -75,6 +79,8 @@ namespace AeroTrain
             var clock = Stopwatch.StartNew();
             var frames = new List<float>(18000);
             var frameInfo = new FrameTiming[1];
+            using var gc = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Memory, "GC Allocated In Frame");
+            var trace = new List<(double time, string zone, float frame, int cells, long gc)>(22000);
             double cpu = 0, gpu = 0;
             int cpuCount = 0, gpuCount = 0;
             int leg = 0, image = 0, changes = 0, lastActive = region.ActiveSectors;
@@ -89,7 +95,7 @@ namespace AeroTrain
             yield return null;
             InputSystem.QueueStateEvent(pad, new GamepadState { leftStick = Vector2.up * .72f }.WithButton(GamepadButton.North));
 
-            while (clock.Elapsed.TotalSeconds < (collision ? 57 : profile ? 205 : 480))
+            while (clock.Elapsed.TotalSeconds < (collision ? 57 : profile ? 225 : 490))
             {
                 double elapsed = clock.Elapsed.TotalSeconds;
                 Vector3 p = flight.Body.position;
@@ -114,7 +120,7 @@ namespace AeroTrain
                 if (collision && destination.Name == "collision" && flight.Damage.Impacts > 0) near = true;
                 if (near && nearSince < 0) nearSince = elapsed;
                 if (!near && horizontal > 2.45f && destination.Name != "collision") nearSince = -1;
-                if (nearSince >= 0 && elapsed - nearSince >= destination.Hold)
+                if (!tourFinished && nearSince >= 0 && elapsed - nearSince >= destination.Hold)
                 {
                     Debug.Log(FormattableString.Invariant($"REGION LEG id={destination.Name} seconds={elapsed:F2} at={p.x:F2}/{p.y:F2}/{p.z:F2}"));
                     if (collision && destination.Name == "collision" && flight.Damage.Impacts > initialCollision)
@@ -149,6 +155,8 @@ namespace AeroTrain
                 if (!capture)
                 {
                     frames.Add(Time.unscaledDeltaTime * 1000);
+                    if (profile)
+                        trace.Add((elapsed, destination.Name, Time.unscaledDeltaTime * 1000, region.ChangedDetailCells, gc.Valid ? gc.LastValue : -1));
                     FrameTimingManager.CaptureFrameTimings();
                     if (FrameTimingManager.GetLatestTimings(1, frameInfo) > 0)
                     {
@@ -172,11 +180,18 @@ namespace AeroTrain
                 }
                 else yield return null;
 
-                if (!collision && tourFinished && elapsed >= (capture ? 304 : 1)) break;
+                if (!collision && tourFinished && elapsed >= (capture ? 365 : 1)) break;
                 if (collision && tourFinished && elapsed >= 20) break;
                 if (flight.Damage.Critical && elapsed > legStart + 6) break;
             }
 
+            if (profile)
+            {
+                using var frameOutput = new StreamWriter(Path.Combine(EvidenceFolder, tag + "-frame.csv"));
+                frameOutput.WriteLine("sec,leg,frame_ms,activated_cells,gc_bytes");
+                foreach (var value in trace)
+                    frameOutput.WriteLine(FormattableString.Invariant($"{value.time:F4},{value.zone},{value.frame:F4},{value.cells},{value.gc}"));
+            }
             InputSystem.RemoveDevice(pad);
             frames.Sort();
             float p99 = frames.Count == 0 ? 0 : frames[Mathf.Clamp(Mathf.CeilToInt(.99f * frames.Count) - 1, 0, frames.Count - 1)];

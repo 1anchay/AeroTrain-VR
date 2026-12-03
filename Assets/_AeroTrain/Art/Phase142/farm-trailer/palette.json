@@ -1,0 +1,122 @@
+{
+  "materials": [
+    {
+      "name": "farm-trailer_body_pbr",
+      "r": 1,
+      "g": 1,
+      "b": 1,
+      "roughness": 0.48,
+      "metallic": 0,
+      "texture": "paint-0.jpg",
+      "normal": "normal-0.jpg",
+      "mask": "mask-0.png"
+    },
+    {
+      "name": "farm-trailer_hubcap_x",
+      "r": 0.887923,
+      "g": 0.806952,
+      "b": 0.651406,
+      "roughness": 0.4,
+      "metallic": 0.0
+    },
+    {
+      "name": "farm-trailer_hubcap_x.001",
+      "r": 0.887923,
+      "g": 0.806952,
+      "b": 0.651406,
+      "roughness": 0.4,
+      "metallic": 0.0
+    },
+    {
+      "name": "farm-trailer_hubcap_x.002",
+      "r": 0.887923,
+      "g": 0.806952,
+      "b": 0.651406,
+      "roughness": 0.4,
+      "metallic": 0.0
+    },
+    {
+      "name": "farm-trailer_hubcap_x.003",
+      "r": 0.887923,
+      "g": 0.806952,
+      "b": 0.651406,
+      "roughness": 0.4,
+      "metallic": 0.0
+    },
+    {
+      "name": "farm-trailer_rim_x",
+      "r": 0.887923,
+      "g": 0.806952,
+      "b": 0.651406,
+      "roughness": 0.42,
+      "metallic": 0.0
+    },
+    {
+      "name": "farm-trailer_rim_x.001",
+      "r": 0.887923,
+      "g": 0.806952,
+      "b": 0.651406,
+      "roughness": 0.42,
+      "metallic": 0.0
+    },
+    {
+      "name": "farm-trailer_rim_x.002",
+      "r": 0.887923,
+      "g": 0.806952,
+      "b": 0.651406,
+      "roughness": 0.42,
+      "metallic": 0.0
+    },
+    {
+      "name": "farm-trailer_rim_x.003",
+      "r": 0.887923,
+      "g": 0.806952,
+      "b": 0.651406,
+      "roughness": 0.42,
+      "metallic": 0.0
+    },
+    {
+      "name": "farm-trailer_tailboard_pbr",
+      "r": 1,
+      "g": 1,
+      "b": 1,
+      "roughness": 0.48,
+      "metallic": 0,
+      "texture": "paint-9.jpg",
+      "normal": "normal-9.jpg",
+      "mask": "mask-9.png"
+    },
+    {
+      "name": "farm-trailer_tire_x",
+      "r": 0.045186,
+      "g": 0.049707,
+      "b": 0.068478,
+      "roughness": 0.82,
+      "metallic": 0.0
+    },
+    {
+      "name": "farm-trailer_tire_x.001",
+      "r": 0.045186,
+      "g": 0.049707,
+      "b": 0.068478,
+      "roughness": 0.82,
+      "metallic": 0.0
+    },
+    {
+      "name": "farm-trailer_tire_x.002",
+      "r": 0.045186,
+      "g": 0.049707,
+      "b": 0.068478,
+      "roughness": 0.82,
+      "metallic": 0.0
+    },
+    {
+      "name": "farm-trailer_tire_x.003",
+      "r": 0.045186,
+      "g": 0.049707,
+      "b": 0.068478,
+      "roughness": 0.82,
+      "metallic": 0.0
+    }
+  ]
+}

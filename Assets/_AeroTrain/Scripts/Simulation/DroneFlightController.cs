@@ -99,6 +99,7 @@ namespace AeroTrain
         public Vector3 ContactNormal { get; private set; }
         public DroneDamageSystem Damage { get; } = new();
         public event Action<float> Hit;
+        public event Action<float> SoilTouchdown;
         float yaw, lastSpeed, groundTime, initialDamping;
         Vector4 appliedCommand;
         readonly RaycastHit[] groundHits = new RaycastHit[12];
@@ -209,6 +210,8 @@ namespace AeroTrain
             if (contact.normal.y > .55f) LastLandingSpeed = Mathf.Max(normalSpeed, lastSpeed);
             ContactPosition = contact.point;
             ContactNormal = contact.normal;
+            if (Airborne && contact.normal.y > .7f && normalSpeed > .35f && hit.collider.name.StartsWith("Рельеф ", StringComparison.Ordinal))
+                SoilTouchdown?.Invoke(normalSpeed);
             int old = Damage.Impacts;
             Damage.Impact(normalSpeed, transform.InverseTransformPoint(contact.point));
             if (Damage.Impacts == old) return;

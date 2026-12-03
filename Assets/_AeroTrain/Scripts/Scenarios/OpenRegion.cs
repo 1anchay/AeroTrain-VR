@@ -24,10 +24,16 @@ namespace AeroTrain
         {
             public Vector2 Minimum;
             public Transform Details;
+            public bool Desired;
         }
 
         readonly Transform root, focus;
+        const int DetailSize = 50;
         readonly List<Sector> sectors = new();
+        readonly List<Sector> pending = new();
+        readonly Dictionary<Vector2Int, Transform> detailCells = new();
+        int nextPending;
+        static readonly Unity.Profiling.ProfilerMarker ToggleDetails = new("AeroTrain.Region.Decor.Activate");
         readonly List<Object> owned = new();
         readonly Dictionary<string, GameObject> prefabs = new();
         readonly int quality, weather;
@@ -36,6 +42,9 @@ namespace AeroTrain
         readonly OpenRegionWildlife wildlife;
         float refresh;
         public int ActiveSectors { get; private set; }
+        public int ChangedDetailCells { get; private set; }
+        public static GameObject CreateLightingGeometry(Transform anchor) =>
+            new OpenRegion(anchor, anchor, 0, 0).root.gameObject;
 
         public OpenRegion(Transform parent, Transform focus, int quality, int weather, int size = OpenRegionLayout.Size)
         {
@@ -71,6 +80,7 @@ namespace AeroTrain
             BuildRoads();
             BuildWater();
             BuildSettlements();
+            RenderOutdoorProbes();
             Physics.SyncTransforms();
             Tick(true);
         }
@@ -93,20 +103,36 @@ namespace AeroTrain
 
         public void Tick(bool force = false, Vector3? view = null)
         {
-            if (!force && Time.unscaledTime < refresh) return;
-            refresh = Time.unscaledTime + .32f;
-            Vector3 position = view ?? focus.position;
-            var at = new Vector2(position.x, position.z);
-            float near = quality switch { 0 => 78, 3 => 170, 4 => 92, _ => 121 };
-            ActiveSectors = 0;
-            foreach (var sector in sectors)
+            ChangedDetailCells = 0;
+            if (force || Time.unscaledTime >= refresh)
             {
-                Vector2 closest = Vector2.Max(sector.Minimum, Vector2.Min(at, sector.Minimum + Vector2.one * OpenRegionLayout.SectorSize));
-                float reach = sector.Details.gameObject.activeSelf ? near + 30 : near;
-                bool active = (at - closest).sqrMagnitude <= reach * reach;
-                if (active != sector.Details.gameObject.activeSelf) sector.Details.gameObject.SetActive(active);
-                if (active) ActiveSectors++;
+                refresh = Time.unscaledTime + .22f;
+                Vector3 position = view ?? focus.position;
+                var at = new Vector2(position.x, position.z);
+                float near = quality switch { 0 => 72, 3 => 152, 4 => 86, _ => 106 };
+                pending.Clear();
+                nextPending = 0;
+                foreach (var sector in sectors)
+                {
+                    Vector2 closest = Vector2.Max(sector.Minimum, Vector2.Min(at, sector.Minimum + Vector2.one * DetailSize));
+                    bool active = sector.Details.gameObject.activeSelf;
+                    float reach = active ? near + 31 : near;
+                    sector.Desired = (at - closest).sqrMagnitude <= reach * reach;
+                    if (sector.Desired != active) pending.Add(sector);
+                }
             }
+
+            // Batch work over frames so crossing a tile edge cannot enable a whole sector at once.
+            int budget = force ? pending.Count : 2;
+            if (nextPending >= pending.Count) return;
+            using (ToggleDetails.Auto())
+                while (nextPending < pending.Count && budget-- > 0)
+                {
+                    var sector = pending[nextPending++];
+                    sector.Details.gameObject.SetActive(sector.Desired);
+                    ActiveSectors += sector.Desired ? 1 : -1;
+                    ChangedDetailCells++;
+                }
         }
 
         void BuildLand()
@@ -173,7 +199,7 @@ namespace AeroTrain
         {
             if (!prefabs.TryGetValue(id, out var prefab))
             {
-                string key = id.Contains("/") ? id : Art + id;
+                string key = id.StartsWith("Polish/", StringComparison.Ordinal) || !id.Contains("/") ? Art + id : id;
                 prefabs.Add(id, prefab = Resources.Load<GameObject>(key));
             }
             if (prefab == null) return null;
@@ -188,13 +214,6 @@ namespace AeroTrain
         {
             var rng = new Rng(unchecked(x * 33013 + z * 13007 + 1401));
             const int size = OpenRegionLayout.SectorSize;
-            Transform details = null;
-            if (playable)
-            {
-                details = new GameObject($"Подлесок {x}, {z}").transform;
-                details.SetParent(root, false);
-                sectors.Add(new Sector { Minimum = new Vector2(x, z), Details = details });
-            }
             int treeAttempts = playable ? 104 : 13;
             for (int i = 0; i < treeAttempts; i++)
             {
@@ -202,7 +221,8 @@ namespace AeroTrain
                 if (!AllowsPlants(point, 11) || Mathf.PerlinNoise(point.x / 47 + 20, point.y / 63 + 13) < .41f) continue;
                 Place("WorldKit/tree", point, Range(rng, 0, 360), Range(rng, .62f, 1.48f));
             }
-            if (details == null) return;
+            if (!playable) return;
+            BuildForestGrove(x, z, rng);
             var grove = new Vector2(32, 235);
             if (Vector2.Distance(new Vector2(x, z) + Vector2.one * (size * .5f), grove) < 225)
             {
@@ -213,7 +233,7 @@ namespace AeroTrain
                     Place("tree_small_02", p, Range(rng, 0, 360), Range(rng, .76f, 1.3f));
                 }
             }
-            string[] shrubs = { "fern_02", "dead_tree_trunk", "tree_stump_01", "Visual14/dandelion_01", "Visual14/namaqualand_boulder_05" };
+            string[] shrubs = { "Polish/shrub_02", "Polish/grass_medium_01", "Polish/nettle_plant", "fern_02", "dead_tree_trunk", "tree_stump_01", "Visual14/dandelion_01", "Visual14/namaqualand_boulder_05" };
             for (int i = 0; i < (quality == 0 ? 55 : 118); i++)
             {
                 var patch = new Vector2(x + Range(rng, 6, size - 6), z + Range(rng, 6, size - 6));
@@ -223,12 +243,11 @@ namespace AeroTrain
                     if (!AllowsPlants(point, 4.8f)) continue;
                     float height = OpenRegionLayout.Elevation(point.x, point.y);
                     if (Mathf.Abs(height - OpenRegionLayout.Elevation(point.x + 1, point.y + 1)) > .83f) continue;
-                    int type = p == 0 ? rng.Next(shrubs.Length) : rng.NextDouble() > .38 ? 0 : 3;
-                    var plant = Place(shrubs[type], point, Range(rng, 0, 360), Range(rng, .45f, 1.3f), details, height);
-                    if (p == 0 && type == 0 && plant != null) wildlife?.AddPlant(plant.transform, i * .79f);
+                    int type = p == 0 ? rng.Next(shrubs.Length) : rng.NextDouble() > .38 ? 3 : 1;
+                    var plant = Place(shrubs[type], point, Range(rng, 0, 360), Range(rng, .45f, 1.3f), DetailCell(point), height);
+                    if (p == 0 && type is 1 or 3 && plant != null) wildlife?.AddPlant(plant.transform, i * .79f);
                 }
             }
-            details.gameObject.SetActive(false);
         }
 
         static bool AllowsPlants(Vector2 p, float roadClearance) =>
