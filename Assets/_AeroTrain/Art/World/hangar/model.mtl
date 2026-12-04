@@ -1,0 +1,20 @@
+newmtl hangar_body_pbr
+Kd 1 1 1
+newmtl hangar_door_inner_blue_x
+Kd 0.158961 0.366253 0.745404
+newmtl hangar_door_inner_glass_x
+Kd 0.62396 0.791298 0.887923
+newmtl hangar_door_inner_grey_x
+Kd 0.47932 0.527115 0.584078
+newmtl hangar_door_inner_white_x
+Kd 0.896269 0.913099 0.930111
+newmtl hangar_door_outer_blue_x
+Kd 0.158961 0.366253 0.745404
+newmtl hangar_door_outer_glass_x
+Kd 0.62396 0.791298 0.887923
+newmtl hangar_door_outer_grey_x
+Kd 0.47932 0.527115 0.584078
+newmtl hangar_door_outer_white_x
+Kd 0.896269 0.913099 0.930111
+newmtl hangar_glow_lamp_x
+Kd 0.904661 0.62396 0.102242

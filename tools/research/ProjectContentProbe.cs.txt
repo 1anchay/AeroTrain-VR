@@ -1,0 +1,52 @@
+using System;
+using System.IO;
+using UnityEditor;
+using UnityEditor.Build.Reporting;
+using UnityEditor.SceneManagement;
+using UnityEditor.XR.Management;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+public static class ProjectContentProbe
+{
+    public static void EmptySceneWithoutStandaloneXr()
+    {
+        const string key = "com.unity.xr.management.loader_settings";
+        if (!EditorBuildSettings.TryGetConfigObject<XRGeneralSettingsPerBuildTarget>(key, out var config))
+            throw new InvalidOperationException("Standalone XR settings are required for this control.");
+        var original = config.SettingsForBuildTarget(BuildTargetGroup.Standalone);
+        if (original == null) throw new InvalidOperationException("Standalone XR settings are absent.");
+        config.SetSettingsForBuildTarget(BuildTargetGroup.Standalone, null);
+        try { EmptyScene(); }
+        finally { config.SetSettingsForBuildTarget(BuildTargetGroup.Standalone, original); }
+    }
+
+    public static void EmptyScene()
+    {
+        foreach (string path in EditorBuildSettingsScene.GetActiveSceneList(EditorBuildSettings.scenes))
+        {
+            var source = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
+            int count = 0;
+            foreach (var root in source.GetRootGameObjects())
+                foreach (var item in root.GetComponentsInChildren<Transform>(true))
+                    count += GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(item.gameObject);
+            Debug.Log($"QA CONTENT {path}: missing scene components={count}");
+        }
+
+        const string empty = "Assets/Phase11Empty.unity";
+        var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+        EditorSceneManager.SaveScene(scene, empty);
+        try
+        {
+            var result = BuildPipeline.BuildPlayer(new[] { empty },
+                Environment.GetEnvironmentVariable("AEROTRAIN_PROBE_OUTPUT"),
+                BuildTarget.StandaloneWindows64, BuildOptions.None);
+            if (result.summary.result != BuildResult.Succeeded) throw new IOException("Empty-scene probe build failed.");
+        }
+        finally
+        {
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            AssetDatabase.DeleteAsset(empty);
+        }
+    }
+}

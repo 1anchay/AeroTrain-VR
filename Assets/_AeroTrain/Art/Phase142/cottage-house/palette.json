@@ -1,0 +1,15 @@
+{
+  "materials": [
+    {
+      "name": "cottage-house_body_pbr",
+      "r": 1,
+      "g": 1,
+      "b": 1,
+      "roughness": 0.48,
+      "metallic": 0,
+      "texture": "paint-0.jpg",
+      "normal": "normal-0.jpg",
+      "mask": "mask-0.png"
+    }
+  ]
+}

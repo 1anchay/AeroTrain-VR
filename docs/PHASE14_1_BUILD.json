@@ -1,0 +1,535 @@
+{
+  "product": "AeroTrain VR",
+  "phase": "14.1",
+  "date": "2026-12-03",
+  "status": [
+    "PARTIAL",
+    "VISUAL REVIEW REQUIRED"
+  ],
+  "unity": "6000.4.1f1",
+  "urp": "17.4.0",
+  "target": "StandaloneWindows64",
+  "build_revision": "1bc559c250f53fab647a67e2a42200bae6ab87c2",
+  "extended_route_build_revision": "65737dd818c0d147efed928f96cf0ad99ee3638a",
+  "build_path": "Builds/Phase14.1/AeroTrainVR.exe",
+  "manifest_sha_in_resources": true,
+  "archive_baseline_revision": "4952b2abb643cb5c62c459b4666d17c1b3d51d88",
+  "region": {
+    "playable_ground_m": [
+      1000,
+      1000
+    ],
+    "sector_count": 16,
+    "start_count": 5,
+    "lighting": "Unity Progressive CPU, two 168-probe scenarios for each hangar"
+  },
+  "sha256": {
+    "AeroTrainVR.exe": "43eb56e1eaa1fbb73e3176576ddab0ee9dd661ef99ee985c0fd7ce77d6566293",
+    "AeroTrainVR_Data/Managed/AeroTrain.Runtime.dll": "33f7a059f8f2229287cabe869d2687e4c47eaa15e0c265b1394645906c97a155",
+    "AeroTrainVR_Data/resources.assets": "d66253929364b81e952fdc11b6f86e6c1ff39dff02f8b9a7dba6960f8e9e24c6",
+    "OpenRegion-ContinuousFlight.mp4": "341146da39fa62beda0b7564c130f49ee6552bce6d1d2d26820b43d41107628a",
+    "OpenRegion-Collision.mp4": "ee076ee3b7007804ec877afdcbe79d32a3b03bd7deab597110755e9405e4816a"
+  },
+  "EditMode": {
+    "total": 28,
+    "passed": 28,
+    "failed": 0,
+    "skipped": 0,
+    "inconclusive": 0
+  },
+  "PlayMode": {
+    "total": 28,
+    "passed": 28,
+    "failed": 0,
+    "skipped": 0,
+    "inconclusive": 0
+  },
+  "Python": {
+    "total": 6,
+    "passed": 6
+  },
+  "software_desktop": {
+    "site": "OpenRegion",
+    "quality": "2",
+    "start": "0",
+    "software_input": "true",
+    "passed": "True",
+    "default_fpv": "True",
+    "photo_saved": "True",
+    "landed": "False",
+    "height_m": "5.67",
+    "moved_m": "3.30",
+    "heading_deg": "6.9",
+    "rendered_fps": "21.0",
+    "p95_ms": "10.0",
+    "cpu_ms": "48.11",
+    "gpu_ms": "3.23",
+    "world_ready_ms": "5306",
+    "unity_alloc_mib": "206.6"
+  },
+  "desktop_release_recheck": {
+    "site": "OpenRegion",
+    "quality": "2",
+    "start": "0",
+    "software_input": "true",
+    "passed": "True",
+    "default_fpv": "True",
+    "photo_saved": "True",
+    "landed": "False",
+    "height_m": "4.85",
+    "moved_m": "2.72",
+    "heading_deg": "5.9",
+    "rendered_fps": "22.6",
+    "p95_ms": "10.0",
+    "cpu_ms": "44.59",
+    "gpu_ms": "2.61",
+    "world_ready_ms": "4146",
+    "unity_alloc_mib": "206.5"
+  },
+  "extended_route": {
+    "mode": "Tour",
+    "passed": "True",
+    "captured": "True",
+    "frames": "3244",
+    "seconds": "381.62",
+    "distance_m": "1393.45",
+    "max_speed": "8.23",
+    "max_frame_step_m": "1.49",
+    "sector_changes": "17",
+    "impacts": "0",
+    "lift": "1.000",
+    "landed": "True",
+    "p99_ms": "0.00",
+    "low_1pct_fps": "0.00",
+    "avg_fps": "0.00",
+    "cpu_ms": "0.00",
+    "gpu_ms": "0.00",
+    "world_ready_ms": "3228"
+  },
+  "waypoints": [
+    {
+      "name": "takeoff",
+      "seconds": 5.45,
+      "position_m": [
+        -3.43,
+        4.16,
+        -3.36
+      ]
+    },
+    {
+      "name": "apron",
+      "seconds": 16.37,
+      "position_m": [
+        26.38,
+        2.63,
+        9.51
+      ]
+    },
+    {
+      "name": "ring",
+      "seconds": 19.57,
+      "position_m": [
+        26.22,
+        2.64,
+        14.98
+      ]
+    },
+    {
+      "name": "ring-climb",
+      "seconds": 21.31,
+      "position_m": [
+        26.34,
+        8.0,
+        16.82
+      ]
+    },
+    {
+      "name": "raised-ring",
+      "seconds": 24.91,
+      "position_m": [
+        28.11,
+        8.89,
+        22.87
+      ]
+    },
+    {
+      "name": "tunnel",
+      "seconds": 32.02,
+      "position_m": [
+        28.37,
+        8.53,
+        32.62
+      ]
+    },
+    {
+      "name": "training-exit",
+      "seconds": 40.16,
+      "position_m": [
+        42.81,
+        13.23,
+        60.51
+      ]
+    },
+    {
+      "name": "west-bank",
+      "seconds": 59.95,
+      "position_m": [
+        61.18,
+        29.24,
+        131.59
+      ]
+    },
+    {
+      "name": "forest",
+      "seconds": 80.77,
+      "position_m": [
+        52.76,
+        38.15,
+        209.61
+      ]
+    },
+    {
+      "name": "river",
+      "seconds": 99.75,
+      "position_m": [
+        116.55,
+        46.15,
+        246.59
+      ]
+    },
+    {
+      "name": "east-bank",
+      "seconds": 115.64,
+      "position_m": [
+        165.43,
+        41.78,
+        212.14
+      ]
+    },
+    {
+      "name": "approach",
+      "seconds": 131.6,
+      "position_m": [
+        208.02,
+        23.79,
+        148.85
+      ]
+    },
+    {
+      "name": "yard",
+      "seconds": 154.13,
+      "position_m": [
+        225.63,
+        10.78,
+        104.37
+      ]
+    },
+    {
+      "name": "hangar-entry",
+      "seconds": 165.53,
+      "position_m": [
+        224.41,
+        2.57,
+        117.59
+      ]
+    },
+    {
+      "name": "interior",
+      "seconds": 181.45,
+      "position_m": [
+        224.33,
+        2.57,
+        130.65
+      ]
+    },
+    {
+      "name": "hangar-exit",
+      "seconds": 188.72,
+      "position_m": [
+        224.81,
+        2.57,
+        117.82
+      ]
+    },
+    {
+      "name": "yard-exit",
+      "seconds": 200.67,
+      "position_m": [
+        224.73,
+        12.14,
+        93.2
+      ]
+    },
+    {
+      "name": "bridge",
+      "seconds": 229.65,
+      "position_m": [
+        104.37,
+        14.27,
+        91.72
+      ]
+    },
+    {
+      "name": "west-crossing",
+      "seconds": 245.55,
+      "position_m": [
+        14.75,
+        24.17,
+        90.89
+      ]
+    },
+    {
+      "name": "town-approach",
+      "seconds": 269.29,
+      "position_m": [
+        -115.73,
+        29.16,
+        119.98
+      ]
+    },
+    {
+      "name": "town",
+      "seconds": 293.14,
+      "position_m": [
+        -157.58,
+        9.29,
+        102.33
+      ]
+    },
+    {
+      "name": "street",
+      "seconds": 310.21,
+      "position_m": [
+        -157.67,
+        7.56,
+        139.67
+      ]
+    },
+    {
+      "name": "farm-road",
+      "seconds": 340.61,
+      "position_m": [
+        -153.45,
+        27.28,
+        -45.55
+      ]
+    },
+    {
+      "name": "farm-approach",
+      "seconds": 356.98,
+      "position_m": [
+        -186.18,
+        13.97,
+        -116.62
+      ]
+    },
+    {
+      "name": "farm",
+      "seconds": 377.38,
+      "position_m": [
+        -196.17,
+        7.85,
+        -154.45
+      ]
+    },
+    {
+      "name": "landing",
+      "seconds": 381.61,
+      "position_m": [
+        -195.19,
+        0.08,
+        -154.78
+      ]
+    }
+  ],
+  "collision": {
+    "mode": "Collision",
+    "passed": "True",
+    "captured": "True",
+    "frames": "559",
+    "seconds": "57.01",
+    "distance_m": "51.13",
+    "max_speed": "7.91",
+    "max_frame_step_m": "0.93",
+    "sector_changes": "0",
+    "impacts": "1",
+    "lift": "0.756",
+    "landed": "False",
+    "p99_ms": "0.00",
+    "low_1pct_fps": "0.00",
+    "avg_fps": "0.00",
+    "cpu_ms": "0.00",
+    "gpu_ms": "0.00",
+    "world_ready_ms": "3619"
+  },
+  "collision_build_revision": "1bc559c250f53fab647a67e2a42200bae6ab87c2",
+  "gpu": "NVIDIA GeForce RTX 3060 Ti",
+  "profile_size_px": [
+    1600,
+    900
+  ],
+  "hdrp_urp_experiment": {
+    "URP": {
+      "name": "URP",
+      "size": "1600x900",
+      "frame_samples": "10421",
+      "fps": "1157.55",
+      "p99_ms": "3.18",
+      "cpu_ms": "0.86",
+      "gpu_ms": "0.59",
+      "unity_graphics_mib": "0.0",
+      "process_private_mib": "0.0",
+      "render_texture": "720x405",
+      "signal_range": "14-255",
+      "jpeg_bytes": "65829",
+      "openxr_hardware": "false",
+      "peak_private_mib": 529.57,
+      "peak_working_set_mib": 264.62,
+      "peak_dedicated_mib": 207.13,
+      "peak_shared_mib": 5.33
+    },
+    "HDRP": {
+      "name": "HDRP",
+      "size": "1600x900",
+      "frame_samples": "2602",
+      "fps": "288.97",
+      "p99_ms": "6.70",
+      "cpu_ms": "3.46",
+      "gpu_ms": "3.35",
+      "unity_graphics_mib": "0.0",
+      "process_private_mib": "0.0",
+      "render_texture": "720x405",
+      "signal_range": "9-252",
+      "jpeg_bytes": "69534",
+      "openxr_hardware": "false",
+      "peak_private_mib": 1342.19,
+      "peak_working_set_mib": 508.43,
+      "peak_dedicated_mib": 571.64,
+      "peak_shared_mib": 7.24
+    }
+  },
+  "regional_profiles": {
+    "Q2-W0": {
+      "mode": "Profile-2-0",
+      "passed": "True",
+      "captured": "False",
+      "frames": "0",
+      "seconds": "186.60",
+      "distance_m": "581.18",
+      "max_speed": "6.76",
+      "max_frame_step_m": "0.36",
+      "sector_changes": "8",
+      "impacts": "0",
+      "lift": "1.000",
+      "landed": "False",
+      "p99_ms": "10.02",
+      "low_1pct_fps": "32.87",
+      "avg_fps": "98.00",
+      "cpu_ms": "10.03",
+      "gpu_ms": "2.15",
+      "world_ready_ms": "3403",
+      "peak_private_mib": 1321.09,
+      "peak_working_set_mib": 782.04,
+      "peak_dedicated_mib": 521.95,
+      "peak_shared_mib": 260.29
+    },
+    "Q0-W0": {
+      "mode": "Profile-0-0",
+      "passed": "True",
+      "captured": "False",
+      "frames": "0",
+      "seconds": "186.48",
+      "distance_m": "581.20",
+      "max_speed": "6.76",
+      "max_frame_step_m": "0.36",
+      "sector_changes": "6",
+      "impacts": "0",
+      "lift": "1.000",
+      "landed": "False",
+      "p99_ms": "10.02",
+      "low_1pct_fps": "39.50",
+      "avg_fps": "98.49",
+      "cpu_ms": "10.02",
+      "gpu_ms": "1.51",
+      "world_ready_ms": "2608",
+      "peak_private_mib": 1155.61,
+      "peak_working_set_mib": 688.59,
+      "peak_dedicated_mib": 397.63,
+      "peak_shared_mib": 232.31
+    },
+    "Q3-W4": {
+      "mode": "Profile-3-4",
+      "passed": "False",
+      "captured": "False",
+      "frames": "0",
+      "seconds": "205.01",
+      "distance_m": "580.03",
+      "max_speed": "7.09",
+      "max_frame_step_m": "0.32",
+      "sector_changes": "8",
+      "impacts": "0",
+      "lift": "1.000",
+      "landed": "False",
+      "p99_ms": "10.01",
+      "low_1pct_fps": "32.68",
+      "avg_fps": "97.98",
+      "cpu_ms": "10.03",
+      "gpu_ms": "2.63",
+      "world_ready_ms": "3712",
+      "peak_private_mib": 1406.96,
+      "peak_working_set_mib": 820.0,
+      "peak_dedicated_mib": 504.41,
+      "peak_shared_mib": 261.29
+    },
+    "Q4-W0": {
+      "mode": "Profile-4-0",
+      "passed": "True",
+      "captured": "False",
+      "frames": "0",
+      "seconds": "186.55",
+      "distance_m": "581.18",
+      "max_speed": "6.76",
+      "max_frame_step_m": "0.36",
+      "sector_changes": "7",
+      "impacts": "0",
+      "lift": "1.000",
+      "landed": "False",
+      "p99_ms": "10.01",
+      "low_1pct_fps": "32.17",
+      "avg_fps": "97.93",
+      "cpu_ms": "10.03",
+      "gpu_ms": "2.06",
+      "world_ready_ms": "3606",
+      "peak_private_mib": 1285.97,
+      "peak_working_set_mib": 753.53,
+      "peak_dedicated_mib": 464.87,
+      "peak_shared_mib": 242.29
+    }
+  },
+  "vr_software_fallback": {
+    "site": "OpenRegion",
+    "quality": "4",
+    "start": "0",
+    "software_input": "true",
+    "passed": "True",
+    "default_fpv": "True",
+    "photo_saved": "True",
+    "landed": "False",
+    "height_m": "5.67",
+    "moved_m": "3.30",
+    "heading_deg": "6.9",
+    "rendered_fps": "27.6",
+    "p95_ms": "10.0",
+    "cpu_ms": "36.40",
+    "gpu_ms": "2.29",
+    "world_ready_ms": "3418",
+    "unity_alloc_mib": "205.0"
+  },
+  "hardware_validated": false,
+  "limitations": [
+    "Baked indirect diffuse lighting covers the hangar grids. Outdoor radiance uses the HDRI environment and local reflection probes.",
+    "Physical OpenXR, controller and keyboard tests require attached hardware.",
+    "The benchmark compares the configured scene and feed. It does not isolate SSGI, SSR, volumetric fog or APV.",
+    "Report maintains PARTIAL pending the remaining environmental art and user acceptance."
+  ]
+}

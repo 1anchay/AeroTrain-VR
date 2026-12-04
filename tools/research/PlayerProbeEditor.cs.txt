@@ -1,0 +1,35 @@
+using System;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+public static class PlayerProbeEditor
+{
+    public static void Build()
+    {
+        var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
+        var camera = new GameObject("Probe camera").AddComponent<Camera>();
+        camera.clearFlags = CameraClearFlags.SolidColor;
+        camera.backgroundColor = new Color(.06f,.09f,.14f);
+        var probe = Type.GetType("DeviceProbe, Assembly-CSharp");
+        if (probe != null)
+        {
+            var playerSettings = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/ProjectSettings.asset")[0]);
+            playerSettings.FindProperty("activeInputHandler").intValue = 1;
+            playerSettings.ApplyModifiedPropertiesWithoutUndo();
+            new GameObject("Input monitor").AddComponent(probe);
+        }
+        const string scenePath = "Assets/Probe.unity";
+        EditorSceneManager.SaveScene(scene, scenePath);
+        var xrSettings = AppDomain.CurrentDomain.GetAssemblies()
+            .Select(assembly => assembly.GetType("UnityEditor.XR.OpenXR.OpenXRPackageSettings"))
+            .FirstOrDefault(type => type != null);
+        xrSettings?.GetMethod("GetOrCreateInstance")?.Invoke(null, null);
+        AssetDatabase.SaveAssets();
+        var target = Environment.GetEnvironmentVariable("AEROTRAIN_PROBE_OUTPUT");
+        var result = BuildPipeline.BuildPlayer(new[] { scenePath }, target, BuildTarget.StandaloneWindows64, BuildOptions.None);
+        if (result.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded)
+            throw new InvalidOperationException(result.summary.result.ToString());
+    }
+}

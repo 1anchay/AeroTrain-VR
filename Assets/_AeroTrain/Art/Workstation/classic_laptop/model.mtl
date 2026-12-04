@@ -1,0 +1,5 @@
+newmtl classic_laptop
+Kd 0.7 0.7 0.7
+
+newmtl classic_laptop_screen
+Kd 0.7 0.7 0.7

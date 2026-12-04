@@ -1,0 +1,46 @@
+{
+  "materials": [
+    {
+      "name": "warehouse_body_pbr",
+      "r": 1,
+      "g": 1,
+      "b": 1,
+      "roughness": 0.45,
+      "metallic": 0,
+      "texture": "body.jpg"
+    },
+    {
+      "name": "warehouse_concrete_x",
+      "r": 0.62396,
+      "g": 0.590619,
+      "b": 0.539479,
+      "roughness": 0.85,
+      "metallic": 0.0
+    },
+    {
+      "name": "warehouse_glass_x.001",
+      "r": 0.093059,
+      "g": 0.158961,
+      "b": 0.262251,
+      "roughness": 0.12,
+      "metallic": 0.0
+    },
+    {
+      "name": "warehouse_hall_pbr",
+      "r": 1,
+      "g": 1,
+      "b": 1,
+      "roughness": 0.45,
+      "metallic": 0,
+      "texture": "hall.jpg"
+    },
+    {
+      "name": "warehouse_trim_white_x.001",
+      "r": 0.964686,
+      "g": 0.938686,
+      "b": 0.896269,
+      "roughness": 0.5,
+      "metallic": 0.0
+    }
+  ]
+}

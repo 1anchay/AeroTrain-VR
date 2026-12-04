@@ -1,0 +1,37 @@
+{
+  "product": "AeroTrain VR",
+  "application": "0.12.0",
+  "phase_status": "PARTIAL",
+  "unity": "6000.4.1f1 (8535861f39e1)",
+  "build_target": "StandaloneWindows64",
+  "configuration": "Release, Mono, URP, Desktop/OpenXR",
+  "build_revision": "53385dc1d7bf75a6c714a50735aa8d94dcad2e0e",
+  "sha256": {
+    "AeroTrainVR.exe": "43eb56e1eaa1fbb73e3176576ddab0ee9dd661ef99ee985c0fd7ce77d6566293",
+    "AeroTrainVR_Data/Managed/AeroTrain.Runtime.dll": "22dffd823b9f7a0cc8bd414ef2674090c4c7d9060e6b69ac8839c65935032cb6",
+    "AeroTrainVR_Data/resources.assets": "c654a94072782fbd581eb927f4e4577f458d06dccdfe23a5c33dd7b2923fece0"
+  },
+  "EditMode": {
+    "total": 28,
+    "passed": 28,
+    "failed": 0,
+    "skipped": 0
+  },
+  "PlayMode": {
+    "total": 24,
+    "passed": 24,
+    "failed": 0,
+    "skipped": 0
+  },
+  "python": {
+    "total": 6,
+    "passed": 6
+  },
+  "WindowsPlayer": [
+    "run=1 wall_ms=14278 exit=0 QA PILOT software_input=true passed=True default_fpv=True photo_saved=True height_m=5.32 moved_m=3.50 heading_deg=6.9 rendered_fps=74.3 unity_alloc_mib=109.7",
+    "run=2 wall_ms=7129 exit=0 QA PILOT software_input=true passed=True default_fpv=True photo_saved=True height_m=5.32 moved_m=3.50 heading_deg=6.9 rendered_fps=74.9 unity_alloc_mib=109.9",
+    "run=3 wall_ms=7132 exit=0 QA PILOT software_input=true passed=True default_fpv=True photo_saved=True height_m=5.32 moved_m=3.50 heading_deg=6.9 rendered_fps=73.5 unity_alloc_mib=109.8"
+  ],
+  "hardware": "NOT RUN",
+  "campaign_1_regression": "Passed"
+}

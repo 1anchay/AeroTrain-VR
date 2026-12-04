@@ -1,0 +1,14 @@
+{
+  "id": "synthetic-demo-1",
+  "format_version": "measurements-1",
+  "source": "synthetic",
+  "provenance": "Hand-authored import fixture",
+  "conditions": "80%; 20 degC; medium; sample fixture",
+  "units": "s,V,A,degC",
+  "missing_policy": "reject incomplete observations",
+  "permission": "Project test fixture",
+  "purpose": "verification",
+  "sha256": "b3de777c5b7bedff78f61c00e8b711394ea97d0a1456729960792734aebbe394",
+  "frequency_hz": 1,
+  "synthetic": true
+}

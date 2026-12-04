@@ -1,0 +1,8 @@
+newmtl cone_inside
+Kd 0.584078 0.056128 0.004391
+newmtl cone_orange
+Kd 1.0 0.102242 0.006995
+newmtl reflective_band
+Kd 1 1 1
+newmtl rubber_base
+Kd 0.01096 0.011612 0.012983
