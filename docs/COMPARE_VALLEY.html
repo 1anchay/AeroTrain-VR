@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AeroTrain VR · Сравнение кадров</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#f4f7f8;background:#0b1216;font:16px/1.4 "Segoe UI",sans-serif}main{max-width:1600px;width:min(96vw,145vh);margin:auto;padding:16px 0}
+h1{font-size:clamp(20px,2.1vw,30px);margin:0}b{color:#ffc461}header,nav,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header,footer{justify-content:space-between}header{margin:0 0 14px}
+select,button{font:inherit;color:#fff;background:#192830;border:1px solid #43555c;border-radius:6px;padding:8px 12px;cursor:pointer}
+figure{margin:0;isolation:isolate;position:relative;aspect-ratio:16/9;overflow:hidden;background:#162229;--pos:50%;border-radius:8px}
+img,figure input{position:absolute;inset:0;margin:0;width:100%;height:100%}img{object-fit:contain;user-select:none;pointer-events:none}
+#before{clip-path:inset(0 calc(100% - var(--pos)) 0 0)}figure input{opacity:0;cursor:ew-resize;z-index:3;touch-action:pan-y}
+figure:focus-within{outline:2px solid #ffc461}i{position:absolute;height:100%;width:2px;left:var(--pos);transform:translateX(-50%);background:#ffc461}
+i:before{position:absolute;content:"‹   ›";top:50%;left:50%;transform:translate(-50%,-50%);background:#ffc461;color:#111;font:700 26px/44px Arial;border-radius:50%;width:44px;text-align:center}
+a{color:#ffcb78;text-decoration:none}footer{padding:12px 0 4px;color:#c5d1d8}small{color:#9fb0b9}
+@media(max-width:700px){footer{font-size:14px}select{max-width:62vw}}
+</style>
+<main>
+<header><h1>AeroTrain <b>VR</b> · Сравнение кадров</h1>
+<nav><button id="prev" aria-label="Назад">‹</button><select id="scene" aria-label="Ракурс"></select><button id="next" aria-label="Вперёд">›</button></nav></header>
+<figure id="view"><img id="after" alt="Valley"><img id="before" alt="Phase 14.2"><i></i>
+<input id="split" type="range" min="0" max="100" value="50" aria-label="Доля изображения Phase 14.2"></figure>
+<footer><a id="oldLink" target="_blank">Слева · Phase 14.2 ↗</a><span id="count"></span><a id="newLink" target="_blank">Справа · Valley ↗</a></footer>
+<small>Перетаскивайте границу мышью или коснитесь кадра. Клавиши ↑ и ↓ меняют ракурс, ← и → двигают границу. Windows Player · 1600 × 900 · 72°</small>
+</main>
+<script>
+const poses={River:'Река',Bridge:'Мост',Region:'Долина',Woodland:'Лес',ForestFloor:'Подлесок',UrbanStreet:'Жилая улица',FacadeDetail:'Фасад',AsphaltDetail:'Асфальт',Farm:'Ферма',Apron:'Перрон',GroundDetail:'Поверхность земли',Gates:'Ворота',Tunnel:'Тоннель',ContainerYard:'Контейнерный двор',HangarInterior:'Первый ангар',SecondHangar:'Второй ангар',WorkshopDetail:'Верстак',MetalDetail:'Металл',Sunset:'Закат','Sunset-Industry':'Промзона на закате',Rain:'Дождь','Rain-Industry':'Промзона в дождь',Night:'Ночной полигон','Night-Industry':'Ночные ангары'};
+const keys=Object.keys(poses),get=id=>document.getElementById(id),scene=get('scene'),split=get('split');
+for(const name of keys)scene.add(new Option(poses[name],name));
+function render(index){
+ const i=(index+keys.length)%keys.length;
+ scene.selectedIndex=i;
+ get('before').src=get('oldLink').href='screenshots/phase-14.2/phase-14.2/'+keys[i]+'.jpg';
+ get('after').src=get('newLink').href='screenshots/landscape/'+keys[i]+'.jpg';
+ get('count').textContent=(i+1)+' / '+keys.length;
+}
+get('prev').onclick=()=>render(scene.selectedIndex-1);
+get('next').onclick=()=>render(scene.selectedIndex+1);
+scene.onchange=()=>render(scene.selectedIndex);
+split.oninput=()=>get('view').style.setProperty('--pos',split.value+'%');
+document.onkeydown=e=>{
+ if(e.target===scene)return;
+ if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();render(scene.selectedIndex+(e.key==='ArrowUp'?-1:1))}
+ if(e.target!==split&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){e.preventDefault();split.value=Number(split.value)+(e.key==='ArrowLeft'?-3:3);split.oninput()}
+};
+render(0);
+</script>
+</html>
