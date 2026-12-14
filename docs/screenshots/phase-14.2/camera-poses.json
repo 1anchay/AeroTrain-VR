@@ -1,0 +1,325 @@
+{
+  "builds": [
+    "1bc559c250f53fab647a67e2a42200bae6ab87c2",
+    "9af255d300167130132ce1ce4a9ded732f91e901"
+  ],
+  "resolution_px": [
+    1600,
+    900
+  ],
+  "fov_deg": 72,
+  "poses": {
+    "Apron": {
+      "eye_m": [
+        25.0,
+        3.0,
+        7.0
+      ],
+      "aim_m": [
+        28.0,
+        2.0,
+        16.0
+      ],
+      "weather_preset": 0
+    },
+    "GroundDetail": {
+      "eye_m": [
+        24.9,
+        1.25,
+        8.9
+      ],
+      "aim_m": [
+        26.4,
+        0.16,
+        13.0
+      ],
+      "weather_preset": 0
+    },
+    "Gates": {
+      "eye_m": [
+        26.8,
+        2.7,
+        10.0
+      ],
+      "aim_m": [
+        28.0,
+        3.2,
+        22.0
+      ],
+      "weather_preset": 0
+    },
+    "Tunnel": {
+      "eye_m": [
+        28.0,
+        3.0,
+        23.0
+      ],
+      "aim_m": [
+        28.0,
+        3.0,
+        33.0
+      ],
+      "weather_preset": 0
+    },
+    "ContainerYard": {
+      "eye_m": [
+        193.0,
+        2.4,
+        96.0
+      ],
+      "aim_m": [
+        193.0,
+        2.3,
+        114.0
+      ],
+      "weather_preset": 0
+    },
+    "HangarInterior": {
+      "eye_m": [
+        224.0,
+        3.3,
+        123.0
+      ],
+      "aim_m": [
+        225.0,
+        2.2,
+        131.0
+      ],
+      "weather_preset": 0
+    },
+    "UrbanStreet": {
+      "eye_m": [
+        -159.0,
+        4.0,
+        88.0
+      ],
+      "aim_m": [
+        -156.0,
+        3.2,
+        119.0
+      ],
+      "weather_preset": 0
+    },
+    "Woodland": {
+      "eye_m": [
+        34.0,
+        31.0,
+        220.0
+      ],
+      "aim_m": [
+        48.0,
+        23.8,
+        240.0
+      ],
+      "weather_preset": 0
+    },
+    "River": {
+      "eye_m": [
+        133.0,
+        5.7,
+        173.0
+      ],
+      "aim_m": [
+        141.0,
+        0.3,
+        201.0
+      ],
+      "weather_preset": 0
+    },
+    "Region": {
+      "eye_m": [
+        31.0,
+        120.0,
+        -70.0
+      ],
+      "aim_m": [
+        72.0,
+        0.0,
+        149.0
+      ],
+      "weather_preset": 0
+    },
+    "SecondHangar": {
+      "eye_m": [
+        254.0,
+        3.2,
+        128.0
+      ],
+      "aim_m": [
+        253.0,
+        2.3,
+        138.0
+      ],
+      "weather_preset": 0
+    },
+    "Farm": {
+      "eye_m": [
+        -194.0,
+        20.0,
+        -123.0
+      ],
+      "aim_m": [
+        -213.0,
+        2.0,
+        -162.0
+      ],
+      "weather_preset": 0
+    },
+    "Bridge": {
+      "eye_m": [
+        72.0,
+        10.1,
+        80.0
+      ],
+      "aim_m": [
+        106.0,
+        0.0,
+        92.0
+      ],
+      "weather_preset": 0
+    },
+    "WorkshopDetail": {
+      "eye_m": [
+        218.9,
+        1.32,
+        126.6
+      ],
+      "aim_m": [
+        217.2,
+        0.52,
+        130.4
+      ],
+      "weather_preset": 0
+    },
+    "MetalDetail": {
+      "eye_m": [
+        249.0,
+        3.2,
+        130.0
+      ],
+      "aim_m": [
+        247.45,
+        3.5,
+        135.0
+      ],
+      "weather_preset": 0
+    },
+    "AsphaltDetail": {
+      "eye_m": [
+        -65.0,
+        0.56,
+        99.3
+      ],
+      "aim_m": [
+        -63.5,
+        -0.01,
+        101.9
+      ],
+      "weather_preset": 0
+    },
+    "FacadeDetail": {
+      "eye_m": [
+        -168.0,
+        3.3,
+        126.0
+      ],
+      "aim_m": [
+        -164.0,
+        3.6,
+        113.0
+      ],
+      "weather_preset": 0
+    },
+    "ForestFloor": {
+      "eye_m": [
+        45.0,
+        28.5,
+        231.0
+      ],
+      "aim_m": [
+        38.0,
+        27.0,
+        237.0
+      ],
+      "weather_preset": 0
+    },
+    "Sunset": {
+      "eye_m": [
+        24.0,
+        4.5,
+        10.0
+      ],
+      "aim_m": [
+        26.0,
+        3.5,
+        30.0
+      ],
+      "weather_preset": 3
+    },
+    "Sunset-Industry": {
+      "eye_m": [
+        218.0,
+        9.5,
+        101.0
+      ],
+      "aim_m": [
+        231.0,
+        2.6,
+        132.0
+      ],
+      "weather_preset": 3
+    },
+    "Rain": {
+      "eye_m": [
+        24.0,
+        4.5,
+        10.0
+      ],
+      "aim_m": [
+        26.0,
+        3.5,
+        30.0
+      ],
+      "weather_preset": 4
+    },
+    "Rain-Industry": {
+      "eye_m": [
+        218.0,
+        9.5,
+        101.0
+      ],
+      "aim_m": [
+        231.0,
+        2.6,
+        132.0
+      ],
+      "weather_preset": 4
+    },
+    "Night": {
+      "eye_m": [
+        24.0,
+        4.5,
+        10.0
+      ],
+      "aim_m": [
+        26.0,
+        3.5,
+        30.0
+      ],
+      "weather_preset": 7
+    },
+    "Night-Industry": {
+      "eye_m": [
+        218.0,
+        9.5,
+        101.0
+      ],
+      "aim_m": [
+        231.0,
+        2.6,
+        132.0
+      ],
+      "weather_preset": 7
+    }
+  }
+}
