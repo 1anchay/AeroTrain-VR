@@ -15,7 +15,7 @@ namespace AeroTrain
 {
     public sealed partial class TrainingInterface
     {
-        static string EvidenceFolder => Path.Combine(Application.persistentDataPath, "QA", "Phase142");
+        static string EvidenceFolder => Path.Combine(Application.persistentDataPath, "QA", "FlightRefresh");
 
         readonly struct TourLeg
         {
@@ -243,6 +243,8 @@ namespace AeroTrain
                 ("HangarInterior", new Vector3(224, 3.3f, 123), new Vector3(225, 2.2f, 131)),
                 ("UrbanStreet", new Vector3(-159, 4, 88), new Vector3(-156, 3.2f, 119)),
                 ("Woodland", new Vector3(34, 31, 220), new Vector3(48, 23.8f, 240)),
+                ("Bank", new Vector3(121, 2.4f, 174), new Vector3(137, .4f, 192)),
+                ("Valley", new Vector3(110, 31, 138), new Vector3(136, 4, 209)),
                 ("River", new Vector3(133, 5.7f, 173), new Vector3(141, .3f, 201)),
                 ("Region", new Vector3(31, 120, -70), new Vector3(72, 0, 149)),
                 ("SecondHangar", new Vector3(254, 3.2f, 128), new Vector3(253, 2.3f, 138)),

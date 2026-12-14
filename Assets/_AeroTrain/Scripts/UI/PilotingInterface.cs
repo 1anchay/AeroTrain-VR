@@ -45,11 +45,16 @@ namespace AeroTrain
         RenderTexture pilotFeed;
         AudioSource flightAudio;
         AudioClip impactAudio;
-        Text flightReadout, flightHint, flightTitle, photoStatus;
+        Text flightReadout, flightHint, flightTitle, photoStatus, flightEnergy, flightBearing, flightHealth;
+        Image batteryFill;
+        CanvasGroup instruments;
+        bool cleanView, climbing, looking;
+        float climbAltitude, pendingYaw;
         DroneCameraGimbal gimbal;
         RectTransform mapDrone, mapGoal;
         int initialImpacts;
         float operatorYaw, operatorPitch, photoUntil;
+        float orbitYaw, orbitPitch, orbitDistance = 5;
         bool photoBusy;
         string photoMessage;
         bool flightPause, flightHelp, extraFlightTelemetry, flightEnded, flightSuccess, pilotCapture;
@@ -68,6 +73,15 @@ namespace AeroTrain
         {
             Time.timeScale = 1;
             pendingPilot = choice;
+            if (choice.Mission == 0 && choice.Site == FlightSite.OpenRegion && !InputModeManager.QaRequested)
+            {
+                NewPage();
+                LaunchBackdrop();
+                Plate(0, 0, 1440, 900, new Color(.012f, .027f, .044f, .40f));
+                Label("ОТКРЫТЫЙ РЕГИОН", 76, 522, 650, 48, 21, FlightGold, true);
+                Label(OpenRegion.Starts[choice.Start].Name, 74, 580, 970, 85, 56, Color.white, true);
+                Label("Подготовка к полёту…", 78, 686, 750, 51, 24, FlightMuted);
+            }
             requestedAt = Time.realtimeSinceStartupAsDouble;
             SceneManager.LoadScene(choice.Mission == 0 ? FlightWorld.Sites[(int)(choice.Industrial ? FlightSite.Industrial : choice.Site)].Scene : choice.Industrial ? "IndustrialLogistics" : "TrainingGround");
         }
@@ -75,66 +89,83 @@ namespace AeroTrain
         void ShowPilotCatalog()
         {
             NewPage();
-            Plate(0, 0, 1440, 900, Ink);
+            LaunchBackdrop();
+            Plate(0, 0, 1440, 900, new Color(.013f, .035f, .05f, .88f));
             Label("Полётные задания", 76, 53, 1220, 87, 55, Color.white, true);
             for (int i = 1; i < pilotMissions.Length; i++)
             {
                 int index = i;
                 int column = (i - 1) % 2, row = (i - 1) / 2;
                 bool passed = PlayerPrefs.GetInt("AeroTrain.Campaign2." + index) != 0;
-                Action(pilotMissions[i] + (passed ? "  ·  пройдено" : ""), 76 + column * 641, 172 + row * 95, 609,
+                FlightButton(pilotMissions[i] + (passed ? "  ·  пройдено" : ""), 76 + column * 641, 172 + row * 95, 609,
                     () => LaunchPilot(new PilotLaunch { Mission = index, Industrial = index == 9, Manual = index == 8,
                         Weather = index == 8 ? 3 : 0, LowBattery = index == 7, Control = examFlight }), index == 1);
             }
-            Label("Лётная программа · campaign-2", 76, 651, 1200, 50, 23, Muted);
-            Action(examFlight ? "Подсказки · выключены" : "Подсказки · включены", 717, 701, 609,
+            Label("Лётная программа   /   10 заданий", 76, 651, 1200, 50, 23, Muted);
+            FlightButton(examFlight ? "Подсказки · выключены" : "Подсказки · включены", 717, 701, 609,
                 () => { examFlight = !examFlight; ShowPilotCatalog(); });
-            Action("Свободный полёт", 76, 701, 398, ShowPilotSetup);
-            Action("В меню", 76, 789, 398, () => ShowMenu(false));
+            FlightButton("Свободный полёт", 76, 701, 398, ShowPilotSetup);
+            FlightButton("В меню", 76, 789, 398, () => ShowMenu(false));
         }
 
         void ShowPilotSetup()
         {
             NewPage();
             var c = configurator;
-            Plate(0, 0, 1440, 900, Ink);
-            Label("Свободный полёт", 76, 55, 1200, 93, 61, Color.white, true);
+            LaunchBackdrop();
+            Plate(0, 0, 1440, 900, new Color(.013f, .035f, .05f, .81f));
+            Label("Свободный полёт", 74, 50, 1250, 85, 57, Color.white, true);
             var info = FlightWorld.Sites[(int)c.Site];
             var starts = FlightWorld.Starts(c.Site);
-            var art = Resources.Load<Texture2D>("WorldKit/Preview-" + c.Site);
+            bool open = c.Site == FlightSite.OpenRegion;
+            var art = Resources.Load<Texture2D>(open ? "OpenRegion/Preview" : "WorldKit/Preview-" + c.Site);
             if (art != null)
             {
-                var preview = Rect(page, "Кадр локации", 76, 175, 690, 387).gameObject.AddComponent<RawImage>();
+                var preview = Rect(page, "Кадр локации", 76, 176, 690, 388).gameObject.AddComponent<RawImage>();
                 preview.texture = art;
                 preview.raycastTarget = false;
             }
-            else LocationImage(TrainingLocation.LoadAvailable().FirstOrDefault(x => x.sceneName == info.Scene), 76, 175, 690, 387);
-            Label(info.Name, 76, 574, 690, 55, 28, Color.white, true);
-            Label(info.Environment + " · " + info.Description, 76, 634, 690, 88, 22, Muted);
-            Action(info.Name, 825, 165, 541, () => { c.Site = (FlightSite)(((int)c.Site + 1) % FlightWorld.Sites.Length); c.Start = 0; ShowPilotSetup(); });
-            Action("Старт · " + starts[c.Start].Name, 825, 222, 541, () => { c.Start = (c.Start + 1) % starts.Length; ShowPilotSetup(); });
-            Action(c.Manual ? "Manual Flight" : "Assisted Flight", 825, 279, 541, () => { c.Manual = !c.Manual; ShowPilotSetup(); });
-            Action(pilotWeather[c.Weather], 825, 336, 541, () => { c.Weather = (c.Weather + 1) % pilotWeather.Length; ShowPilotSetup(); });
-            Action("Камера · " + pilotViews[c.View], 825, 393, 541, () => { c.View = NextPilotView(c.View); ShowPilotSetup(); });
-            string battery = c.Exploration && c.Site == FlightSite.OpenRegion ? "Исследование · без разряда" :
-                c.LowBattery ? "Аккумулятор · 16%" : "Аккумулятор · 100%";
-            Action(battery, 825, 450, 541, () =>
-            {
-                if (c.Site == FlightSite.OpenRegion)
-                {
-                    if (c.Exploration) { c.Exploration = false; c.LowBattery = false; }
-                    else if (c.LowBattery) { c.LowBattery = false; c.Exploration = true; }
-                    else c.LowBattery = true;
-                }
-                else c.LowBattery = !c.LowBattery;
-                ShowPilotSetup();
+            else LocationImage(TrainingLocation.LoadAvailable().FirstOrDefault(x => x.sceneName == info.Scene), 76, 176, 690, 388);
+            Label(info.Environment.ToUpperInvariant(), 76, 585, 690, 37, 16, FlightGold, true);
+            Label(info.Name, 76, 625, 690, 56, 32, Color.white, true);
+            Label(info.Description, 76, 689, 690, 73, 21, FlightMuted);
+            int y = 176;
+            Choice(info.Name, d => {
+                c.Site = (FlightSite)Step((int)c.Site, d, FlightWorld.Sites.Length);
+                c.Start = 0;
+                if (c.Site != FlightSite.OpenRegion) c.Exploration = false;
             });
-            string[] quality = c.Site == FlightSite.OpenRegion
-                ? new[] { "Performance", "Balanced", "Realistic", "Cinematic", "VR" }
+            Choice("Старт · " + starts[c.Start].Name, d => c.Start = Step(c.Start, d, starts.Length), starts.Length > 1);
+            Choice(c.Manual ? "Manual Flight" : "Assisted Flight", d => c.Manual = !c.Manual,
+                title: c.Manual ? "Пилотирование · ручное" : "Пилотирование · стабилизация");
+            Choice(pilotWeather[c.Weather], d => c.Weather = Step(c.Weather, d, pilotWeather.Length),
+                title: "Погода · " + pilotWeather[c.Weather]);
+            Choice("Камера · " + pilotViews[c.View], d => {
+                for (int i = 0; i < (d > 0 ? 1 : pilotViews.Length - 1); i++) c.View = NextPilotView(c.View);
+            });
+            Choice(c.Exploration && open ? "Исследование · без разряда" :
+                c.LowBattery ? "Аккумулятор · 16%" : "Аккумулятор · 100%", d => {
+                int value = Step(c.Exploration ? 2 : c.LowBattery ? 1 : 0, d, open ? 3 : 2);
+                c.LowBattery = value == 1;
+                c.Exploration = value == 2;
+            });
+            string[] quality = open ? new[] { "Performance", "Balanced", "Realistic", "Cinematic", "VR" }
                 : new[] { "Low", "Medium", "High", "Ultra", "VR" };
-            Action("Графика · " + quality[c.Quality], 825, 507, 541, () => { c.Quality = (c.Quality + 1) % quality.Length; ShowPilotSetup(); });
-            Action("Начать полёт", 825, 600, 541, () => LaunchPilot(c), true);
-            Action("В меню", 76, 789, 398, () => ShowMenu(false));
+            Choice("Графика · " + quality[c.Quality], d => c.Quality = Step(c.Quality, d, quality.Length));
+            FlightButton("Начать полёт", 815, 770, 549, () => LaunchPilot(c), true, 63, 23);
+            FlightButton("В меню", 76, 778, 210, () => ShowMenu(false), height: 55);
+
+            static int Step(int value, int delta, int count) => (value + delta + count) % count;
+            void Choice(string name, System.Action<int> update, bool enabled = true, string title = null)
+            {
+                void Change(int delta) { update(delta); ShowPilotSetup(); }
+                var back = FlightButton("‹", 815, y, 55, () => Change(-1), height: 58, size: 31);
+                var select = FlightButton(name, 875, y, 429, () => Change(1), height: 58, size: 20);
+                var next = FlightButton("›", 1309, y, 55, () => Change(1), height: 58, size: 31);
+                if (title != null) select.GetComponentInChildren<Text>().text = title;
+                back.interactable = next.interactable = select.interactable = enabled;
+                y += 77;
+            }
         }
 
         void PrepareFlightWorld()
@@ -163,24 +194,30 @@ namespace AeroTrain
         void ShowPilotSettings()
         {
             NewPage();
-            Plate(0, 0, 1440, 900, Ink);
+            LaunchBackdrop();
+            Plate(0, 0, 1440, 900, new Color(.013f, .035f, .05f, .88f));
             Label("Параметры полёта", 76, 60, 1200, 93, 62, Color.white, true);
+            Label("КЛАВИАТУРА И МЫШЬ", 788, 179, 570, 51, 18, FlightGold, true);
+            Label("T    Взлёт со стабилизацией\nW A S D    Движение     R / F    Высота\nQ / E    Поворот     Пробел    Торможение\nCtrl    Точный ход     Shift    Полная скорость\nПКМ    Обзор     V    Выровнять подвес\nC    Камера     H    Приборы     Tab    Карта", 788, 232, 580, 208, 21, Color.white);
+            Label("ГЕЙМПАД", 788, 474, 580, 51, 18, FlightGold, true);
+            Label("Левый стик    Высота и поворот\nПравый стик    Движение\nA    Взлёт     Y    Двигатели     X    Снимок\nLB    Торможение     RB    Камера", 788, 527, 580, 151, 21, Color.white);
             Slider("AeroTrain.PilotGain", "Чувствительность", .7f, 1.5f, 1, .1f, 188);
             Slider("AeroTrain.PilotDeadzone", "Мёртвая зона", 0, .3f, .12f, .03f, 255);
             Slider("AeroTrain.PilotFov", "Угол обзора", 55, 95, 72, 5, 322);
-            Action(PlayerPrefs.GetInt("AeroTrain.PilotInvert") == 1 ? "Продольная ось · обратная" : "Продольная ось · обычная",
+            FlightButton(PlayerPrefs.GetInt("AeroTrain.PilotInvert") == 1 ? "Продольная ось · обратная" : "Продольная ось · обычная",
                 76, 389, 485, () => { PlayerPrefs.SetInt("AeroTrain.PilotInvert", 1 - PlayerPrefs.GetInt("AeroTrain.PilotInvert")); ShowPilotSettings(); });
             bool photoreal = PlayerPrefs.GetInt("AeroTrain.PilotPhotoreal", 1) == 1;
-            Action(photoreal ? "Цвет бортовой камеры · профиль" : "Цвет бортовой камеры · стандарт",
+            FlightButton(photoreal ? "Цвет бортовой камеры · профиль" : "Цвет бортовой камеры · стандарт",
                 76, 465, 590, () => { PlayerPrefs.SetInt("AeroTrain.PilotPhotoreal", photoreal ? 0 : 1); ShowPilotSettings(); });
-            Action("В меню", 76, 784, 390, () => ShowMenu(false));
+            Slider("AeroTrain.Mouse", "Скорость обзора", .05f, .5f, .15f, .025f, 541);
+            FlightButton("В меню", 76, 784, 390, () => ShowMenu(false));
 
             void Slider(string key, string title, float minimum, float maximum, float fallback, float step, int y)
             {
                 float value = PlayerPrefs.GetFloat(key, fallback);
                 Label(title + "   " + value.ToString("0.##"), 76, y, 427, 50, 23, Color.white);
-                Action("−", 530, y, 70, () => Shift(-step));
-                Action("+", 620, y, 70, () => Shift(step));
+                FlightButton("−", 530, y, 70, () => Shift(-step));
+                FlightButton("+", 620, y, 70, () => Shift(step));
                 void Shift(float delta) { PlayerPrefs.SetFloat(key, Mathf.Clamp(value + delta, minimum, maximum)); ShowPilotSettings(); }
             }
         }
@@ -220,6 +257,8 @@ namespace AeroTrain
             {
                 if (!(InputModeManager.QaRequested && Environment.GetCommandLineArgs().Contains("--visual-baseline")))
                     visualWorld = new FlightWorldArt(transform, region != null ? FlightSite.Training : pilot.Site, pilot.Quality, pilot.Weather);
+                if (region != null && GameObject.Find("Луг")?.GetComponent<MeshRenderer>() is MeshRenderer meadow)
+                    meadow.enabled = false;
                 siteAmbience = gameObject.AddComponent<AudioSource>();
                 siteAmbience.clip = Resources.Load<AudioClip>(pilot.Site == FlightSite.Industrial ? "WorldAudio/IndustrialYard" : "WorldAudio/Wind");
                 siteAmbience.loop = true;
@@ -241,8 +280,9 @@ namespace AeroTrain
             originalAngle = observer.transform.eulerAngles;
             operatorListener = observer.GetComponent<AudioListener>();
             if (operatorListener != null && xr == null) fpvListener = onboard.gameObject.AddComponent<AudioListener>();
-            onboard.transform.localRotation = Quaternion.Euler(12, 0, 0);
+            onboard.transform.localRotation = Quaternion.Euler(region != null ? 3 : 12, 0, 0);
             gimbal = new DroneCameraGimbal(onboard.transform, craft, flight.Damage);
+            if (region != null) gimbal.Aim(-9);
             if (pilot.Mission == 10)
             {
                 flight.Damage.Impact(3.2f, new Vector3(.25f, 0, -.2f));
@@ -469,23 +509,20 @@ namespace AeroTrain
             {
                 if (pilotInput.Pause.WasPressedThisFrame() && !flightEnded) SetPilotPause(!flightPause);
                 if (pilotInput.Restart.WasPressedThisFrame()) { LaunchPilot(pilot); return; }
-                if (pilotInput.View.WasPressedThisFrame()) CyclePilotCamera();
-                if (pilotInput.Help.WasPressedThisFrame()) { flightHelp = !flightHelp; ShowPilotHud(); }
-                if (pilotInput.Telemetry.WasPressedThisFrame()) { extraFlightTelemetry = !extraFlightTelemetry; ShowPilotHud(); }
+                if (!flightPause && pilotInput.View.WasPressedThisFrame()) CyclePilotCamera();
+                if (!flightPause && pilotInput.Help.WasPressedThisFrame()) { cleanView = false; flightHelp = !flightHelp; ShowPilotHud(); }
+                if (!flightPause && pilotInput.Telemetry.WasPressedThisFrame()) { cleanView = false; extraFlightTelemetry = !extraFlightTelemetry; ShowPilotHud(); }
+                if (!flightPause && xr == null && pilotInput.CleanView.WasPressedThisFrame())
+                {
+                    cleanView = !cleanView;
+                    SetInstrumentsVisible(!cleanView);
+                }
             }
             if (!(focused && !flightPause && !flightEnded)) flight.Command = Vector4.zero;
             else
             {
-                if (pilotInput.Motors.WasPressedThisFrame()) flight.ToggleMotors();
-                flight.Command = pilotInput.Brake.IsPressed() && flight.Assisted ? Vector4.zero : pilotInput.Read();
-                gimbal.Aim(pilotInput.Gimbal.ReadValue<float>() * Time.unscaledDeltaTime * 56);
+                ReadFlightControls();
                 if (pilotInput.Capture.WasPressedThisFrame()) RequestPhoto();
-                if (xr == null && pilot.View is 2 or 4 && pilotInput.LookHold.IsPressed())
-                {
-                    Vector2 look = pilotInput.Look.ReadValue<Vector2>();
-                    operatorYaw = Mathf.Clamp(operatorYaw + look.x * .14f, -155, 155);
-                    operatorPitch = Mathf.Clamp(operatorPitch - look.y * .14f, -55, 65);
-                }
             }
             if (!flightPause && !flightEnded)
             {
@@ -512,24 +549,7 @@ namespace AeroTrain
             if (Time.unscaledTime < refreshFlight) return;
             refreshFlight = Time.unscaledTime + .1f;
             UpdateFlightMarkers();
-            var d = flight.Damage;
-            string condition = d.Critical ? "КРИТИЧЕСКИЙ ОТКАЗ" : d.Impacts > 0 ? "Повреждение · " + d.PartName :
-                flight.Charge < 20 ? "Низкий заряд · пора садиться" : flight.Motors ? "Двигатели запущены" : "Двигатели выключены · G";
-            flightTitle.text = pilotMissions[pilot.Mission] + (flightMission.Count == 0 ? "" : $"   {flightMission.Index}/{flightMission.Count}");
-            Vector3 speed = flight.Body.linearVelocity;
-            Vector3 delta = flight.Body.position - home;
-            float draw = flight.EstimatedDrain;
-            float left = draw > 0 ? flight.Charge / draw / 60 : 0;
-            float range = new Vector2(delta.x, delta.z).magnitude;
-            string energy = flight.UnlimitedEnergy ? "Исследование · без разряда" : $"{flight.Charge:F0}%  ·  расчёт {left:F1} мин";
-            flightReadout.text = $"{energy}    H {delta.y:+0.0;-0.0;0.0} м    D {range:F1} м\n" +
-                $"{speed.magnitude:F1} м/с    V/S {speed.y:+0.0;-0.0;0.0}    Курс {flight.Body.rotation.eulerAngles.y:000}°    Подвес {gimbal.Pitch:F0}°\n" +
-                $"{(flight.Motors ? "ДВИГАТЕЛИ ВКЛ" : "ДВИГАТЕЛИ ВЫКЛ")}  ·  {condition}";
-            if (extraFlightTelemetry)
-                flightReadout.text += $"\nТяга {d.Lift:P0}  ·  Камера {d[DroneDamageSystem.Camera]:P0}  ·  Стабилизация {d[DroneDamageSystem.Stabilizer]:P0}";
-            flightReadout.color = d.Impacts > 0 || flight.Charge < 20 ? WarningColor : Color.white;
-            flightHint.text = flightMission.Current == null && !flight.Motors && flight.CanArm
-                ? "G · Запуск двигателей   /   R · Взлёт" : flightMission.Hint;
+            RefreshInstruments();
         }
 
         void PlayFlightImpact(float speed)
@@ -554,7 +574,10 @@ namespace AeroTrain
 
         void ChangePilotCamera(int mode)
         {
+            SetMouseLook(false);
             pilot.View = mode;
+            orbitYaw = orbitPitch = 0;
+            orbitDistance = mode == 3 ? 4.6f : 3.25f;
             if (fpvListener != null)
             {
                 operatorListener.enabled = mode != 1;
@@ -566,7 +589,7 @@ namespace AeroTrain
             onboard.fieldOfView = fov;
             if (xr != null || mode == 4)
             {
-                if (pilotFeed == null) pilotFeed = new RenderTexture(640, 360, 16);
+                if (pilotFeed == null) pilotFeed = new RenderTexture(pilot.Quality >= 2 ? 1024 : 640, pilot.Quality >= 2 ? 576 : 360, 24);
                 onboard.targetTexture = pilotFeed;
                 onboard.enabled = true;
                 observer.enabled = true;
@@ -582,7 +605,7 @@ namespace AeroTrain
             if (flight == null) return;
             if (!flightPause) gimbal.Render(Time.unscaledDeltaTime, Time.unscaledTime);
             regionCamera?.Adapt(onboard.transform.position, Time.unscaledDeltaTime);
-            if (xr != null || pilot.View == 1) return;
+            if (xr != null || pilot.View == 1 || flightPause && !freshCamera) return;
             var eye = observer.transform;
             if (pilot.View is 2 or 4)
             {
@@ -594,6 +617,13 @@ namespace AeroTrain
             Quaternion direction = Quaternion.Euler(0, flight.transform.eulerAngles.y, 0);
             Vector3 desired = pilot.View == 0 ? point + direction * new Vector3(0, 1.8f, -4.7f)
                 : point + new Vector3(4.3f, 3.4f, -3.2f);
+            if (pilot.View is 0 or 3)
+            {
+                Vector3 arm = desired - point;
+                Quaternion orbit = Quaternion.AngleAxis(orbitYaw, Vector3.up) *
+                    Quaternion.AngleAxis(orbitPitch, Vector3.Cross(arm.normalized, Vector3.up).normalized);
+                desired = point + orbit * arm.normalized * orbitDistance;
+            }
             Vector3 offset = desired - point;
             if (Physics.SphereCast(point + Vector3.up * .34f, .18f, offset.normalized, out var hit,
                 offset.magnitude, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) && hit.rigidbody != flight.Body)
@@ -607,6 +637,12 @@ namespace AeroTrain
 
         void SetPilotPause(bool value)
         {
+            if (value)
+            {
+                SetMouseLook(false);
+                pilotInput.ClearKeyboard();
+                climbing = false;
+            }
             flightPause = value;
             flight.Pause(value);
             Time.timeScale = value ? 0 : 1;
@@ -627,29 +663,22 @@ namespace AeroTrain
         {
             NewPage();
             fpvLoss = null; cockpitScreen = null; leftDot = rightDot = null; mapDrone = mapGoal = null;
-            Plate(35, 35, 615, 145, Ink);
-            flightTitle = Label("", 54, 43, 535, 36, 23, Accent, true);
-            flightReadout = Label("", 54, 79, 570, 96, 19, Color.white);
-            photoStatus = Label("", 52, 709, 772, 44, 18, Accent);
-            BuildPilotMap();
-            Plate(35, 765, 924, 48, Ink);
-            flightHint = Label(flightMission.Hint, 52, 768, 890, 42, 20, Color.white);
-            Label((flight.Assisted ? "ASSISTED" : "MANUAL") + "   /   " + (xr != null ? "Пульт OpenXR" : pilotViews[pilot.View]),
-                1029, 40, 372, 49, 22, Color.white, true);
-            Action("Двигатели", 35, 828, 178, () => { if (!flightPause) flight.ToggleMotors(); });
-            Action("Камера", 228, 828, 155, CyclePilotCamera);
-            Action("Снимок", 398, 828, 148, RequestPhoto);
-            Action("Пауза", 562, 828, 156, () => { if (!flightEnded) SetPilotPause(!flightPause); });
-            if (!flightPause)
-                Action("Перезапуск", 735, 828, 204, () => LaunchPilot(pilot));
             if (pilot.View == 1 && xr == null && !flightPause)
             {
-                Label("+", 708, 420, 30, 50, 27, Color.white);
-                fpvLoss = Rect(page, "Потеря видеосигнала", 0, 171, 1440, 585).gameObject.AddComponent<Image>();
+                fpvLoss = Rect(page, "Потеря видеосигнала", 0, 0, 1440, 900).gameObject.AddComponent<Image>();
+                fpvLoss.rectTransform.anchorMin = Vector2.zero;
+                fpvLoss.rectTransform.anchorMax = Vector2.one;
+                fpvLoss.rectTransform.sizeDelta = new Vector2(1600, 900);
+                fpvLoss.rectTransform.pivot = new Vector2(.5f, .5f);
+                fpvLoss.rectTransform.anchoredPosition = Vector2.zero;
                 fpvLoss.color = Ink; fpvLoss.raycastTarget = false;
                 fpvLoss.enabled = flight.Damage[DroneDamageSystem.Camera] < .22f;
             }
-            if (pilot.View == 4 && xr == null || xr != null && vrScreenVisible)
+            BuildInstruments();
+            RefreshInstruments();
+            if (pilot.View == 1 && xr == null && !flightPause)
+                Label("+", 705, 425, 30, 50, 25, Color.white).alignment = TextAnchor.MiddleCenter;
+            if ((pilot.View == 4 && xr == null || xr != null && vrScreenVisible) && !flightPause)
             {
                 Plate(290, 184, 839, 493, Ink);
                 cockpitScreen = Rect(page, "Экран пульта", 308, 208, 802, 451).gameObject.AddComponent<RawImage>();
@@ -660,24 +689,33 @@ namespace AeroTrain
 
                 RectTransform StickAt(int x)
                 {
-                    var plate = Rect(page, "Стик", x, 666, 75, 75);
-                    plate.gameObject.AddComponent<Image>().color = Surface;
+                    var plate = Rect(page, "Стик", x, 607, 75, 75);
+                    plate.gameObject.AddComponent<Image>().color = FlightGlass;
                     var dot = Rect(plate, "Положение стика", 0, 0, 15, 15);
                     dot.anchorMin = dot.anchorMax = new Vector2(.5f, .5f);
-                    dot.gameObject.AddComponent<Image>().color = Accent;
+                    dot.pivot = Vector2.one * .5f;
+                    dot.gameObject.AddComponent<Image>().color = FlightGold;
                     return dot;
                 }
-                Action("Подвес вверх", 1005, 702, 177, () => gimbal.Aim(-12));
-                Action("Подвес вниз", 1193, 702, 180, () => gimbal.Aim(12));
+                FlightButton("Подвес вверх", 1005, 702, 177, () => gimbal.Aim(-12));
+                FlightButton("Подвес вниз", 1193, 702, 180, () => gimbal.Aim(12));
             }
-            if (xr != null) Action("Центрировать", 1040, 828, 220, xr.Recenter);
+            if (xr != null && !flightPause) FlightButton("Центрировать", 752, 704, 211, xr.Recenter);
             if (flightEnded && xr == null)
-                Action("Осмотреть аппарат", 1065, 828, 300, () => { ChangePilotCamera(0); ShowPilotHud(); });
+                FlightButton("Осмотреть аппарат", 1065, 807, 300, () => { ChangePilotCamera(0); ShowPilotHud(); });
             if (flightHelp && !flightPause)
             {
-                Plate(35, 190, 510, 167, Ink);
-                Label("WASD · курс движения   R/F · высота\nQ/E · поворот   C · камера   X · снимок\nSpace · торможение   Tab · телеметрия\nI/K · подвес   Правая кнопка мыши · обзор\nEsc · пауза   Backspace · перезапуск",
-                    54, 204, 475, 132, 19, Color.white);
+                Plate(35, 181, 530, 315, FlightGlass);
+                Label("WASD   Движение     R / F   Высота     Q / E   Поворот\n" +
+                    "G   Двигатели     T   Автовзлёт со стабилизацией\n" +
+                    "Ctrl   Точный ход     Shift   Полная скорость\n" +
+                    "ПКМ + мышь   Поворот и наклон камеры в FPV\n" +
+                    "I / K или колесо   Подвес     V   Горизонт\n" +
+                    "Внешний вид   ПКМ   Облёт     Колесо   Зум\n" +
+                    "Пробел   Торможение со стабилизацией\n" +
+                    "Tab   Карта и данные     H   Скрыть приборы\n" +
+                    "C   Камера     X   Снимок     Esc   Пауза",
+                    54, 194, 494, 287, 18, Color.white);
             }
             if (!flightPause)
             {
@@ -686,27 +724,28 @@ namespace AeroTrain
                 UnityEngine.EventSystems.EventSystem.current?.SetSelectedGameObject(null);
                 return;
             }
-            Plate(371, 223, 692, 461, Ink);
+            Plate(371, 223, 692, 484, Ink);
+            Plate(371, 223, 692, 4, FlightGold);
             Label(flightEnded ? flightSuccess ? "Задание выполнено" : "Полёт завершён" : "Пауза", 410, 255, 620, 71, 42, Color.white, true);
             if (flightEnded)
             {
                 Label($"Цели {flightMission.Index}/{flightMission.Count} · Столкновения {flight.Damage.Impacts}\nЗаряд {flight.Charge:F0}% · Полёт {flightSeconds:F0} с\nПосадка {flight.LastLandingSpeed:F1} м/с",
                     411, 340, 613, 139, 22, Muted);
                 if (flightSuccess && pilot.Mission + 1 < pilotMissions.Length)
-                    Action("Следующее задание", 680, 508, 338, () =>
+                    FlightButton("Следующее задание", 680, 508, 338, () =>
                         LaunchPilot(new PilotLaunch { Mission = pilot.Mission + 1, Industrial = pilot.Mission + 1 == 9, LowBattery = pilot.Mission + 1 == 7 }));
             }
-            else Action("Продолжить", 411, 418, 610, () => SetPilotPause(false), true);
-            Action("Повторить", 411, 508, 243, () => LaunchPilot(pilot));
+            else FlightButton("Продолжить", 411, 418, 610, () => SetPilotPause(false), true);
+            FlightButton("Повторить", 411, 508, 243, () => LaunchPilot(pilot));
             if (region != null && !flightEnded && flight.Landed && flight.Damage.Impacts > 0)
-                Action("Ремонт на месте", 680, 508, 338, () =>
+                FlightButton("Ремонт на месте", 680, 508, 338, () =>
                 {
                     if (!flight.RepairOnGround()) return;
                     if (smoke != null) { Destroy(smoke.gameObject); smoke = null; }
                     ShowPilotHud();
                 });
-            Action("В меню", 411, 572, 610, ReturnFromPilot);
-            if (flightEnded) Action("Свободный полёт", 411, 630, 610, () => LaunchPilot(new PilotLaunch { Industrial = pilot.Industrial }));
+            FlightButton("В меню", 411, 572, 610, ReturnFromPilot);
+            if (flightEnded) FlightButton("Свободный полёт", 411, 630, 610, () => LaunchPilot(new PilotLaunch { Industrial = pilot.Industrial }));
         }
 
         void EmitRegionContact(float speed)
@@ -779,6 +818,8 @@ namespace AeroTrain
 
         void ReleasePilot()
         {
+            SetMouseLook(false);
+            if (mapTexture != null) Destroy(mapTexture);
             pilotInput?.Dispose();
             regionCamera?.Dispose();
             regionGraphics?.Dispose();

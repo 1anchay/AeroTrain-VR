@@ -54,6 +54,8 @@ namespace AeroTrain
             if (onboard != null && pendingPilot != null) { StartPiloting(); return; }
             if (onboard == null)
             {
+                if (InputModeManager.QaRequested && Environment.GetCommandLineArgs().Contains("--flight-home-shot"))
+                { ShowMenu(false); StartCoroutine(CaptureWorldMenu(true)); return; }
                 if (InputModeManager.QaRequested && Environment.GetCommandLineArgs().Contains("--world-menu-shot"))
                 { ShowPilotSetup(); StartCoroutine(CaptureWorldMenu()); return; }
                 if (InputModeManager.QaRequested && Environment.GetCommandLineArgs().Contains("--pilot-smoke"))
@@ -202,78 +204,54 @@ namespace AeroTrain
         void ShowMenu(bool briefing)
         {
             NewPage();
-            var selected = briefing && briefingScenario != null ? briefingScenario : scenario;
+            if (!briefing)
+            {
+                ShowFlightHome();
+                return;
+            }
+            var selected = briefingScenario != null ? briefingScenario : scenario;
             Plate(0, 0, 1440, 900, Ink);
             Plate(72, 68, 42, 4, Accent);
             Label("УЧЕБНЫЙ ТРЕНАЖЁР", 132, 47, 500, 46, 19, Accent);
             Label("AeroTrain VR", 72, 109, 810, 122, 95, Color.white, true);
-            Label(briefing ? "Специализированная система\nподготовки операторов БПЛА" : "Симулятор пилотирования\nгражданских БПЛА",
+            Label("Специализированная система\nподготовки операторов БПЛА",
                 76, 245, 730, 110, 39, Muted);
             Plate(76, 418, 668, 1, Surface);
             var location = LocationFor(selected);
             LocationImage(location, 76, 421, 674, 208);
             Label(location?.title ?? "Учебный полигон", 76, 641, 680, 34, 20, Accent, true);
-            Label(briefing ? selected.title : "Взлетайте, облетайте объекты и садитесь на выбранную площадку.",
+            Label(selected.title,
                 76, 673, 670, 91, 28, Color.white, true);
 
             Plate(828, 108, 532, 677, Surface);
-            if (briefing)
-            {
-                Label("Брифинг", 864, 142, 460, 54, 38, Color.white, true);
-                Label("ЗАДАНИЕ", 864, 207, 454, 29, 16, Accent, true);
-                Label(selected.description, 864, 237, 454, 111, 24, Color.white);
-                Label("УЧЕБНАЯ ЦЕЛЬ", 864, 350, 454, 29, 16, Accent, true);
-                Label(selected.objective, 864, 379, 454, 71, 22, Color.white);
-                Label("УСЛОВИЕ ЗАВЕРШЕНИЯ", 864, 459, 454, 28, 16, Accent, true);
-                Label(selected.completion, 864, 491, 454, 102, 21, Muted);
-                Action("Перейти на полигон", 864, 617, 460, OpenGround, true);
-                Action("Назад", 864, 682, 460, briefingPath == TrainingPath.Practice ? () => ShowMenu(false) : () => ShowProgram(briefingPath));
-                if (selected.selectableSupport && briefingPath == TrainingPath.Practice)
-                    Action(briefingControl ? "Режим контроля" : "Стандартный режим", 864, 735, 460, () =>
-                    {
-                        briefingControl = !briefingControl;
-                        ShowMenu(true);
-                    });
-                if (briefingPath != TrainingPath.Practice)
-                    Label($"{(briefingPath == TrainingPath.Control ? "Контроль" : "Программа")}  ·  Уровень {selected.level}",
-                        864, 735, 455, 42, 19, Accent);
-                if (briefingPath == TrainingPath.Practice && selected.scenarioId != TrainingProgram.Exam)
-                    Action("Условия практики", 411, 790, 327, () =>
-                    {
-                        var profiles = EnvironmentProfile.Load();
-                        int index = Array.FindIndex(profiles, p => p.id == (briefingWeather?.id ?? selected.environmentId));
-                        briefingWeather = profiles[(index + 1) % profiles.Length];
-                        ShowMenu(true);
-                    });
-                if ((briefingWeather ?? EnvironmentProfile.Find(selected.environmentId)) is { } weather)
-                    Label($"{weather.title}  ·  {weather.timeOfDay}", 76, 790, 328, 42, 20, Accent);
-                return;
-            }
-
-            Action("Быстрый полёт", 864, 127, 460, () => LaunchPilot(new PilotLaunch()), true);
-            Action("Свободный полёт", 864, 185, 460, ShowPilotSetup);
-            Action("Первый полёт · обучение", 864, 243, 460, () => LaunchPilot(new PilotLaunch { Mission = 1 }));
-            Action("Миссии", 864, 301, 460, ShowPilotCatalog);
-            Action("Настройки", 864, 359, 223, ShowSettings);
-            Action("Параметры полёта", 1101, 359, 223, ShowPilotSettings);
-            Label("Архив и инструменты", 865, 437, 459, 45, 19, Muted);
-            Action("Программа подготовки", 864, 489, 223, () => ShowProgram(TrainingPath.Campaign));
-            Action("Свободная практика", 1101, 489, 223, OpenScenarioCatalog);
-            Action("Контрольное обучение", 864, 547, 223, () => ShowProgram(TrainingPath.Control));
-            Action("Исследовательский режим", 1101, 547, 223, ShowResearch);
-            Action("Результаты подготовки", 864, 605, 223, OpenHistory);
-            Action("Панель обучаемого", 1101, 605, 223, OpenDashboard);
-            Action("Выход", 864, 680, 223, Application.Quit);
-            Action("Открытый регион", 1101, 680, 223, () =>
-            {
-                configurator.Site = FlightSite.OpenRegion;
-                configurator.Start = 0;
-                ShowPilotSetup();
-            });
-            if (InputModeManager.Notice != null) Label(InputModeManager.Notice, 864, 738, 458, 45, 16, Accent);
-            Action("Начать обучение", 76, 787, 206, () => BeginBriefing(scenario, TrainingPath.Practice));
-            Action("Практические сценарии", 292, 787, 224, OpenScenarioCatalog);
-            Action("Учебные локации", 526, 787, 224, ShowLocations);
+            Label("Брифинг", 864, 142, 460, 54, 38, Color.white, true);
+            Label("ЗАДАНИЕ", 864, 207, 454, 29, 16, Accent, true);
+            Label(selected.description, 864, 237, 454, 111, 24, Color.white);
+            Label("УЧЕБНАЯ ЦЕЛЬ", 864, 350, 454, 29, 16, Accent, true);
+            Label(selected.objective, 864, 379, 454, 71, 22, Color.white);
+            Label("УСЛОВИЕ ЗАВЕРШЕНИЯ", 864, 459, 454, 28, 16, Accent, true);
+            Label(selected.completion, 864, 491, 454, 102, 21, Muted);
+            Action("Перейти на полигон", 864, 617, 460, OpenGround, true);
+            Action("Назад", 864, 682, 460, briefingPath == TrainingPath.Practice ? () => ShowMenu(false) : () => ShowProgram(briefingPath));
+            if (selected.selectableSupport && briefingPath == TrainingPath.Practice)
+                Action(briefingControl ? "Режим контроля" : "Стандартный режим", 864, 735, 460, () =>
+                {
+                    briefingControl = !briefingControl;
+                    ShowMenu(true);
+                });
+            if (briefingPath != TrainingPath.Practice)
+                Label($"{(briefingPath == TrainingPath.Control ? "Контроль" : "Программа")}  ·  Уровень {selected.level}",
+                    864, 735, 455, 42, 19, Accent);
+            if (briefingPath == TrainingPath.Practice && selected.scenarioId != TrainingProgram.Exam)
+                Action("Условия практики", 411, 790, 327, () =>
+                {
+                    var profiles = EnvironmentProfile.Load();
+                    int index = Array.FindIndex(profiles, p => p.id == (briefingWeather?.id ?? selected.environmentId));
+                    briefingWeather = profiles[(index + 1) % profiles.Length];
+                    ShowMenu(true);
+                });
+            if ((briefingWeather ?? EnvironmentProfile.Find(selected.environmentId)) is { } weather)
+                Label($"{weather.title}  ·  {weather.timeOfDay}", 76, 790, 328, 42, 20, Accent);
         }
 
         public void OpenGround()

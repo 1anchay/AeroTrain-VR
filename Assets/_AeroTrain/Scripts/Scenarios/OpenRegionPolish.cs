@@ -29,7 +29,7 @@ namespace AeroTrain
                 Vector2 minimum = new(x, z);
                 Vector2 nearest = Vector2.Max(minimum, Vector2.Min(center, minimum + Vector2.one * OpenRegionLayout.SectorSize));
                 if ((nearest - center).sqrMagnitude > 55 * 55) continue;
-                for (int i = 0; i < (quality == 0 ? 70 : 104); i++)
+                for (int i = 0; i < (quality is 0 or 4 ? 136 : 245); i++)
                 {
                     float heading = Range(random, 0, Mathf.PI * 2);
                     float radius = Mathf.Sqrt(Range(random, 0, 1)) * (grove % 2 == 0 ? 49 : 42);
@@ -40,7 +40,7 @@ namespace AeroTrain
                     string tree = radius < 34 && (i % 5 is 1 or 2 or 3) ?
                         (i % 5 == 1 ? "Polish/fir_sapling" : "Polish/fir_sapling_medium") :
                         i % 3 == 0 ? "tree_small_02" : "WorldKit/tree";
-                    Place(tree, point, heading * Mathf.Rad2Deg, Range(random, .64f, 1.37f));
+                    Place(tree, point, heading * Mathf.Rad2Deg, Range(random, .89f, 1.76f));
                 }
             }
 
@@ -59,6 +59,74 @@ namespace AeroTrain
                 };
                 var item = Place(detail, point, Range(random, 0, 360), Range(random, .38f, 1.32f), DetailCell(point));
                 if (i % 7 == 0 && item != null) wildlife?.AddPlant(item.transform, i * .41f);
+            }
+        }
+
+        void DressValley()
+        {
+            var random = new Rng(711);
+            // Follow the river's actual bends. The bridge approaches stay clear.
+            for (int bank = -1; bank <= 1; bank += 2)
+            for (int z = -264; z < 427; z += 5)
+            {
+                float along = z + Range(random, -2, 2);
+                if (Mathf.Abs(along - OpenRegionLayout.Crossing) < 13) continue;
+                float edge = OpenRegionLayout.River(along) + bank * OpenRegionLayout.HalfRiver(along);
+                var point = new Vector2(edge + bank * Range(random, 4, 12), along);
+                if (OpenRegionLayout.RoadDistance(point) < 8 || !OutsideRiverLaunch(point)) continue;
+                if (random.NextDouble() > .27)
+                {
+                    string species = random.Next(3) == 0 ? "Polish/fir_sapling_medium" : "WorldKit/tree";
+                    Place(species, point, Range(random, 0, 360), Range(random, .72f, 1.42f));
+                }
+                if (quality == 0) continue;
+                for (int k = 0; k < 3; k++)
+                {
+                    var bankPoint = new Vector2(edge + bank * Range(random, 1.3f, 4), along + Range(random, -2, 2));
+                    string model = k == 0 ? "Visual14/namaqualand_boulder_05" :
+                        k == 1 ? "Polish/shrub_02" : "Polish/grass_medium_01";
+                    Place(model, bankPoint, Range(random, 0, 360), Range(random, .75f, 1.45f), DetailCell(bankPoint));
+                }
+            }
+
+            // Grasses, small plants and stone clusters on the low shelves around the bend.
+            if (quality > 0)
+            for (int cluster = 0; cluster < 95; cluster++)
+            {
+                float z = Range(random, 140, 224);
+                int side = cluster % 2 == 0 ? 1 : -1;
+                float offset = Range(random, .7f, 13);
+                for (int k = 0; k < 6; k++)
+                {
+                    float along = z + Range(random, -1.5f, 1.5f);
+                    float edge = OpenRegionLayout.River(along) + side * OpenRegionLayout.HalfRiver(along);
+                    var point = new Vector2(edge + side * (offset + Range(random, -.58f, .58f)), along);
+                    if ((point - new Vector2(121, 174)).sqrMagnitude < 3.5f * 3.5f) continue;
+                    string asset = k == 0 && offset > 6 && OutsideRiverLaunch(point) ? "Polish/shrub_02" :
+                        k == 1 ? "Polish/weed_plant_02" : k == 2 ? "Visual14/dandelion_01" : "Polish/grass_bermuda_01";
+                    Place(asset, point, Range(random, 0, 360), Range(random, .72f, 1.32f), DetailCell(point));
+                }
+            }
+
+            foreach (int side in new[] { -1, 1 })
+            {
+                for (int i = 0; i < 8; i++)
+                {
+                    float z = 87 + i * 9.2f;
+                    var point = new Vector2(-157 + side * (i % 2 == 0 ? 23 : 8.1f), z);
+                    Place(i % 2 == 0 ? "WorldKit/tree" : "tree_small_02", point, 83 * i, Range(random, .75f, 1.25f));
+                    for (int j = 0; j < 4; j++)
+                    {
+                        var shrub = point + new Vector2(side * .6f, j * .83f - 1.25f);
+                        Place("Polish/shrub_02", shrub, i * 97 + j * 11, .56f, DetailCell(shrub));
+                    }
+                }
+                for (int i = 0; i < 18; i++)
+                {
+                    var tree = new Vector2(-47 + i * 6.7f, side > 0 ? 64 + Range(random, -4, 4) : -34 + Range(random, -4, 4));
+                    if (OpenRegionLayout.RoadDistance(tree) < 8) continue;
+                    Place(i % 3 == 0 ? "WorldKit/tree" : "Polish/fir_sapling_medium", tree, i * 77, Range(random, .92f, 1.84f));
+                }
             }
         }
 

@@ -14,6 +14,59 @@ namespace AeroTrain.Tests
     public sealed class Phase12FlightTests
     {
         [UnityTest]
+        public IEnumerator KeyboardClimbPrecisionBrakeAndMouseRelease()
+        {
+            InputModeManager.Select(OperatorMode.Desktop, false);
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            var mouse = InputSystem.AddDevice<Mouse>();
+            try
+            {
+                yield return SceneManager.LoadSceneAsync("MainMenu");
+                yield return null;
+                Click("Свободный полёт");
+                yield return null;
+                Click("Начать полёт");
+                yield return null;
+                yield return null;
+                var craft = Object.FindAnyObjectByType<DroneFlightController>();
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.T));
+                yield return new WaitForSeconds(2.6f);
+                Assert.That(craft.Motors, Is.True);
+                Assert.That(craft.Height, Is.InRange(1.55f, 2.85f));
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.LeftCtrl, Key.W));
+                yield return new WaitForSeconds(.28f);
+                float precision = Mathf.Abs(craft.Command.z);
+                Assert.That(precision, Is.InRange(.14f, .37f));
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.LeftShift, Key.W));
+                yield return new WaitForSeconds(.4f);
+                Assert.That(Mathf.Abs(craft.Command.z), Is.GreaterThan(precision * 2));
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.W, Key.Space));
+                yield return null;
+                yield return null;
+                Assert.That(craft.Command, Is.EqualTo(Vector4.zero));
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+                InputSystem.QueueStateEvent(mouse, new MouseState().WithButton(MouseButton.Right));
+                yield return null;
+                yield return null;
+                Assert.That(Cursor.lockState, Is.EqualTo(CursorLockMode.Locked));
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Escape));
+                yield return null;
+                yield return null;
+                Assert.That(craft.Paused, Is.True);
+                Assert.That(Cursor.lockState, Is.EqualTo(CursorLockMode.None));
+                Assert.That(craft.Damage.Impacts, Is.Zero);
+                Click("В меню");
+                yield return null;
+            }
+            finally
+            {
+                if (mouse.added) InputSystem.RemoveDevice(mouse);
+                if (keyboard.added) InputSystem.RemoveDevice(keyboard);
+                Time.timeScale = 1;
+            }
+        }
+
+        [UnityTest]
         public IEnumerator LiveFreeFlightUsesMappedInputAndChangesCamerasThenRestarts()
         {
             InputModeManager.Select(OperatorMode.Desktop, false);
@@ -41,6 +94,25 @@ namespace AeroTrain.Tests
                     new Vector2(craft.Body.position.x, craft.Body.position.z)), Is.GreaterThan(.15f));
                 InputSystem.QueueStateEvent(pad, new GamepadState());
                 yield return Capture("FPV");
+                var keys = InputSystem.AddDevice<Keyboard>();
+                try
+                {
+                    InputSystem.QueueStateEvent(keys, new KeyboardState(Key.H));
+                    yield return null;
+                    yield return null;
+                    var canvas = Object.FindObjectsByType<Button>().Single(b => b.name == "Камера").GetComponentInParent<CanvasGroup>();
+                    Assert.That(canvas.alpha, Is.Zero);
+                    Assert.That(canvas.blocksRaycasts, Is.False);
+                    yield return Capture("RiverPreview");
+                    InputSystem.QueueStateEvent(keys, new KeyboardState());
+                    yield return null;
+                    InputSystem.QueueStateEvent(keys, new KeyboardState(Key.Tab));
+                    yield return null;
+                    yield return null;
+                    Assert.That(GameObject.Find("Местность")?.GetComponent<RawImage>().texture, Is.Not.Null);
+                    yield return Capture("Map");
+                }
+                finally { if (keys.added) InputSystem.RemoveDevice(keys); }
                 Click("Камера");
                 Assert.That(ui.observer.enabled, Is.True);
                 Assert.That(ui.onboard.enabled, Is.False);

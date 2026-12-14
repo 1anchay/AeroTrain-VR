@@ -17,7 +17,7 @@ namespace AeroTrain
             new("industrial", "Промышленная эстакада", new(221, 0, 105), 0),
             new("town", "Заречный квартал", new(-157, 0, 154), 80),
             new("farm", "Фермерская площадка", new(-195, 0, -155), 90),
-            new("river", "Лесной берег", new(58, 0, 164), 20)
+            new("river", "Лесной берег", new(121, 0, 174), 42)
         };
 
         sealed class Sector
@@ -63,9 +63,13 @@ namespace AeroTrain
             var wet = weather == 4 ? .88f : weather == 2 ? .27f : .07f;
             ground.SetFloat("_Wet", wet);
             water.SetFloat("_Wet", weather == 4 ? 1 : 0);
+            // Lift the dark scanned aggregate into the same exposure range as the apron.
+            asphalt.SetColor("_BaseColor", new Color(1.75f, 1.83f, 1.90f));
+            asphalt.SetFloat("_Smoothness", .48f);
             if (weather == 4)
             {
-                asphalt.SetColor("_BaseColor", new Color(.57f, .60f, .64f));
+                asphalt.SetColor("_BaseColor", new Color(1.23f, 1.30f, 1.37f));
+                asphalt.SetFloat("_Smoothness", .86f);
                 concrete.SetColor("_BaseColor", new Color(.69f, .71f, .73f));
             }
             paint = MaterialCopy(concrete);
@@ -80,6 +84,7 @@ namespace AeroTrain
             BuildRoads();
             BuildWater();
             BuildSettlements();
+            DressValley();
             RenderOutdoorProbes();
             Physics.SyncTransforms();
             Tick(true);
@@ -139,11 +144,18 @@ namespace AeroTrain
         {
             int tileSize = OpenRegionLayout.SectorSize, min = OpenRegionLayout.Minimum;
             int edge = min + worldSize;
+            // Sample shared heights once per tile, including a one-sample halo for seam normals.
+            int stride = OpenRegionLayout.Samples + 3;
+            var heights = new float[stride * stride];
             for (int z = min - tileSize; z < edge + tileSize; z += tileSize)
             for (int x = min - tileSize; x < edge + tileSize; x += tileSize)
             {
                 bool playable = x >= min && x < edge && z >= min && z < edge;
                 int resolution = playable ? OpenRegionLayout.Samples : 32;
+                float step = tileSize / (float)resolution;
+                for (int row = -1; row <= resolution + 1; row++)
+                for (int column = -1; column <= resolution + 1; column++)
+                    heights[(row + 1) * stride + column + 1] = OpenRegionLayout.Elevation(x + column * step, z + row * step);
                 var vertices = new Vector3[(resolution + 1) * (resolution + 1)];
                 var normals = new Vector3[vertices.Length];
                 var colors = new Color[vertices.Length];
@@ -153,10 +165,11 @@ namespace AeroTrain
                 {
                     float wx = x + i * (tileSize / (float)resolution), wz = z + j * (tileSize / (float)resolution);
                     int v = j * (resolution + 1) + i;
-                    float y = OpenRegionLayout.Elevation(wx, wz);
+                    int sample = (j + 1) * stride + i + 1;
+                    float y = heights[sample];
                     vertices[v] = new Vector3(wx, y, wz);
-                    normals[v] = new Vector3(OpenRegionLayout.Elevation(wx - 1, wz) - OpenRegionLayout.Elevation(wx + 1, wz), 2,
-                        OpenRegionLayout.Elevation(wx, wz - 1) - OpenRegionLayout.Elevation(wx, wz + 1)).normalized;
+                    normals[v] = new Vector3(heights[sample - 1] - heights[sample + 1], 2 * step,
+                        heights[sample - stride] - heights[sample + stride]).normalized;
                     float bank = 1 - Mathf.SmoothStep(0, 1, (Mathf.Abs(wx - OpenRegionLayout.River(wz)) - OpenRegionLayout.HalfRiver(wz)) / 9);
                     float crop = 1 - OpenRegionLayout.Weight(new Vector2(wx, wz), new Vector2(-255, -152), 42, 69);
                     colors[v] = new Color(bank, crop, 0);
@@ -214,12 +227,13 @@ namespace AeroTrain
         {
             var rng = new Rng(unchecked(x * 33013 + z * 13007 + 1401));
             const int size = OpenRegionLayout.SectorSize;
-            int treeAttempts = playable ? 104 : 13;
+            int treeAttempts = playable ? 172 : 46;
             for (int i = 0; i < treeAttempts; i++)
             {
                 var point = new Vector2(x + Range(rng, 1, size-1), z + Range(rng, 1, size-1));
                 if (!AllowsPlants(point, 11) || Mathf.PerlinNoise(point.x / 47 + 20, point.y / 63 + 13) < .41f) continue;
-                Place("WorldKit/tree", point, Range(rng, 0, 360), Range(rng, .62f, 1.48f));
+                string species = i % 4 == 0 ? "Polish/fir_sapling_medium" : "WorldKit/tree";
+                Place(species, point, Range(rng, 0, 360), Range(rng, .87f, 1.65f));
             }
             if (!playable) return;
             BuildForestGrove(x, z, rng);
@@ -250,7 +264,14 @@ namespace AeroTrain
             }
         }
 
+        static bool OutsideRiverLaunch(Vector2 p)
+        {
+            Vector3 launch = Starts[4].Position;
+            return (p - new Vector2(launch.x, launch.z)).sqrMagnitude > 7 * 7;
+        }
+
         static bool AllowsPlants(Vector2 p, float roadClearance) =>
+            OutsideRiverLaunch(p) &&
             OpenRegionLayout.Weight(p, new Vector2(0, 20), 73, 100) > .87f &&
             OpenRegionLayout.Weight(p, OpenRegionLayout.Yard, 65, 75) > .87f &&
             OpenRegionLayout.Weight(p, OpenRegionLayout.Town, 68, 80) > .87f &&

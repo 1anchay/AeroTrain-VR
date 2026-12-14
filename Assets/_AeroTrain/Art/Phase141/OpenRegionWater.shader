@@ -104,7 +104,7 @@ Shader "AeroTrain/Open Region Water"
                 float opaqueDepth = LinearEyeDepth(SampleSceneDepth(screen),_ZBufferParams);
                 half depth = saturate((opaqueDepth-waterDepth) / max(.8,2.1 / max(.13,view.y)));
                 half fresnel = .035 + .965 * pow(1-saturate(dot(view,normal)),5);
-                half3 shade = lerp(half3(.09,.16,.12),half3(.018,.064,.052),depth);
+                half3 shade = lerp(half3(.085,.295,.25),half3(.009,.101,.123),depth);
                 half3 reflected = GlossyEnvironmentReflection(reflect(-view,normal),input.world,.16+saturate(rain)*.27,1,screen);
                 Light sun = GetMainLight();
                 half glare = pow(saturate(dot(normal,SafeNormalize(view+sun.direction))),88);

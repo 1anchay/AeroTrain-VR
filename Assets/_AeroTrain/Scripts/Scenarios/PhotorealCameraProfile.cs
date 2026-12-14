@@ -26,10 +26,10 @@ namespace AeroTrain
             volume.sharedProfile = profile;
             profile.Add<Tonemapping>().mode.Override(TonemappingMode.ACES);
             grade = profile.Add<ColorAdjustments>();
-            outdoors = weather == 7 ? .10f : -.18f;
+            outdoors = weather == 7 ? .41f : .14f;
             grade.postExposure.Override(outdoors);
-            grade.contrast.Override(2);
-            grade.saturation.Override(-5);
+            grade.contrast.Override(-4);
+            grade.saturation.Override(-3);
             profile.Add<WhiteBalance>().temperature.Override(weather is 2 or 4 ? -4 : 1);
         }
 
@@ -39,7 +39,7 @@ namespace AeroTrain
             Vector2 first = OpenRegionLayout.Yard + new Vector2(0, 10);
             Vector2 second = OpenRegionLayout.Yard + new Vector2(30, 16);
             float cover = Mathf.Max(Interior(first), Interior(second));
-            float target = outdoors + cover * .75f;
+            float target = outdoors + cover * 1.05f;
             grade.postExposure.value = Mathf.SmoothDamp(grade.postExposure.value, target, ref exposureVelocity, .68f, 1.1f, step);
 
             float Interior(Vector2 center)

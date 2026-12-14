@@ -25,8 +25,24 @@ namespace AeroTrain
 
         static FlightSite ReadQaSite() => (FlightSite)Mathf.Clamp(ReadQaNumber("--world-site="), 0, FlightWorld.Sites.Length - 1);
 
-        IEnumerator CaptureWorldMenu()
+        IEnumerator CaptureWorldMenu(bool homeShot = false)
         {
+            if (homeShot)
+            {
+                Directory.CreateDirectory(EvidenceFolder);
+                yield return null;
+                yield return new WaitForEndOfFrame();
+                ScreenCapture.CaptureScreenshot(Path.Combine(EvidenceFolder, "Home.png"));
+                yield return null;
+                configurator.Site = FlightSite.OpenRegion;
+                ShowPilotSetup();
+                yield return null;
+                yield return new WaitForEndOfFrame();
+                ScreenCapture.CaptureScreenshot(Path.Combine(EvidenceFolder, "Setup.png"));
+                yield return null;
+                Application.Quit();
+                yield break;
+            }
             yield return null;
             yield return new WaitForEndOfFrame();
             string folder = Path.Combine(Application.persistentDataPath, "QA", "Phase14Flight");

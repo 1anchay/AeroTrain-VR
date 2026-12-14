@@ -80,12 +80,13 @@ Shader "AeroTrain/Open Region Ground"
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
                 float2 p = i.world.xz;
                 half3 up = normalize(i.n);
-                half patch = Noise(p*.16);
+                half patch = Noise(p*.093);
                 half fine = Noise(p*.75);
-                half soil = saturate(smoothstep(.49,.81,patch*.7+fine*.3)+(1-up.y)*1.8);
+                half soil = saturate(smoothstep(.61,.90,patch*.61+fine*.23+Noise(p*.043)*.16)+(1-up.y)*1.17);
                 half macro = Noise(p*.017);
                 float2 drift = float2(Noise(p*.061), Noise(p*.067+31))*1.6;
-                half rows = smoothstep(.40,.81,sin((p.x+p.y*.145)*4.7)*.5+.5);
+                float furrow = (p.x+p.y*.145)*4.7;
+                half rows = lerp(smoothstep(.40,.81,sin(furrow)*.5+.5),.5,saturate(fwidth(furrow)*.45));
                 half crop = smoothstep(.42,.81,i.habitat.y);
                 half bank = smoothstep(.2,.86,i.habitat.x);
                 half3 grass = lerp(SAMPLE_TEXTURE2D(_Grass,sampler_Grass,p*.23+drift).rgb,
@@ -101,7 +102,9 @@ Shader "AeroTrain/Open Region Ground"
                 half3 normal = normalize(up + half3(bump.x,0,bump.y));
                 half wet = _Wet * smoothstep(.25,.7,Noise(p*.4));
                 half puddle = smoothstep(.68,.81,Noise(p*.29)) * saturate((up.y-.98)*50) * _Wet;
-                half3 cover = lerp(lerp(grass*half3(.80,.98,.71),earth,soil),gravel,bank);
+                half meadow = smoothstep(.18,.85,Noise(p*.038)*.63+macro*.37);
+                half3 foliage = grass * lerp(half3(.48,1.03,.65), half3(.88,1.18,.71), meadow);
+                half3 cover = lerp(lerp(foliage,earth*half3(.82,.88,.81),soil),gravel,bank);
                 cover = lerp(cover, lerp(earth*.82,grass*half3(.87,.86,.54),rows),crop);
                 half3 color = cover * (.76+patch*.2+macro*.29) * (.85+micro*.32) * (1-wet*.34-puddle*.15);
                 wet = saturate(wet+puddle*.69+bank*.09);
@@ -118,6 +121,7 @@ Shader "AeroTrain/Open Region Ground"
                 float2 grid = ((p + 450) / 25 + .5) / 41;
                 half3 baked = SAMPLE_TEXTURE2D(_RegionIrradiance,sampler_RegionIrradiance,grid).rgb;
                 half3 diffuseGI = lerp(max(.07,SampleSH(normal)), max(.014,baked), _RegionProbeWeight);
+                diffuseGI *= lerp(.72,1,bank);
                 half3 lit = color*(diffuseGI*lerp(1,orm.g,soil*.45)+light.color*diffuse*light.shadowAttenuation);
                 half fresnel = pow(1-saturate(dot(view,normal)),4);
                 lit += GlossyEnvironmentReflection(reflect(-view,normal),i.world,.24,1,GetNormalizedScreenSpaceUV(i.clip)) * puddle * fresnel * .26;

@@ -72,8 +72,9 @@ Shader "AeroTrain/Relief Surface"
                 half3 up = normalize(i.n);
                 half patch = Noise(p*.16);
                 half fine = Noise(p*.75);
-                half soil = saturate(smoothstep(.42,.70,patch*.7+fine*.3)+(1-up.y)*1.8);
+                half soil = saturate(smoothstep(.56,.82,patch*.7+fine*.3)+(1-up.y)*1.8);
                 half3 grass = SAMPLE_TEXTURE2D(_Grass,sampler_Grass,p*.24).rgb;
+                grass *= lerp(half3(.42,.91,.40),half3(.91,1.23,.54),Noise(p*.044));
                 half3 earth = SAMPLE_TEXTURE2D(_Earth,sampler_Earth,p*.36).rgb;
                 half micro = SAMPLE_TEXTURE2D(_Earth,sampler_Earth,float2(-p.y,p.x)*1.18).r;
                 half4 orm = SAMPLE_TEXTURE2D(_EarthMask,sampler_EarthMask,p*.36);

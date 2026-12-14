@@ -11,20 +11,51 @@ namespace AeroTrain
 {
     public sealed partial class TrainingInterface
     {
+        Texture2D mapTexture;
+
         void BuildPilotMap()
         {
-            Plate(1190, 99, 215, 184, Ink);
-            Label(region != null ? "ОТКРЫТЫЙ РЕГИОН" : "СХЕМА ПОЛИГОНА", 1203, 102, 193, 29, 15, Accent, true);
-            Plate(1203, 140, 186, 126, new Color(.12f, .19f, .19f, .85f));
-            Plate(1210, 146, 172, 113, new Color(.22f, .32f, .27f, .92f));
-            mapDrone = MapDot("Дрон", Accent, 10);
-            mapGoal = MapDot("Цель", WarningColor, 8);
-            MapDot("Старт", Color.white, 7).anchoredPosition = MapPosition(home);
+            Plate(1176, 95, 232, 261, FlightGlass);
+            Label(region != null ? "РЕГИОН    /    1 км²" : "СХЕМА ПОЛИГОНА", 1190, 102, 206, 29, 15, FlightGold, true);
+            if (mapTexture == null) mapTexture = DrawFlightMap();
+            var map = Rect(page, "Местность", 1188, 137, 208, 208).gameObject.AddComponent<RawImage>();
+            map.texture = mapTexture;
+            map.raycastTarget = false;
+            MapDot("Старт", Color.white, 9).anchoredPosition = MapPosition(home);
+            mapDrone = MapDot("Дрон", FlightGold, 11);
+            mapGoal = MapDot("Цель", Accent, 9);
+        }
+
+        Texture2D DrawFlightMap()
+        {
+            const int size = 208;
+            var texture = new Texture2D(size, size, TextureFormat.RGB24, false);
+            var colors = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                Color color = new(.13f, .21f, .21f);
+                if (region != null)
+                {
+                    var p = new Vector2(x, y) * (OpenRegionLayout.Size / (size - 1f)) + Vector2.one * OpenRegionLayout.Minimum;
+                    float elevation = OpenRegionLayout.Elevation(p.x, p.y);
+                    color = Color.Lerp(new Color(.18f, .29f, .24f), new Color(.50f, .55f, .38f), elevation / 38);
+                    if (Mathf.Abs(p.x - OpenRegionLayout.River(p.y)) < OpenRegionLayout.HalfRiver(p.y))
+                        color = new Color(.15f, .48f, .66f);
+                    if (OpenRegionLayout.RoadDistance(p) < 4.4f) color = new Color(.73f, .72f, .63f);
+                }
+                if (x % 26 == 0 || y % 26 == 0) color = Color.Lerp(color, Color.white, .09f);
+                colors[x + size * y] = color;
+            }
+            texture.SetPixels32(colors);
+            texture.Apply(false, true);
+            return texture;
         }
 
         RectTransform MapDot(string name, Color color, int size)
         {
             var dot = Rect(page, name, 0, 0, size, size);
+            dot.pivot = Vector2.one * .5f;
             var image = dot.gameObject.AddComponent<Image>();
             image.color = color;
             image.raycastTarget = false;
@@ -37,13 +68,13 @@ namespace AeroTrain
             {
                 const int min = OpenRegionLayout.Minimum;
                 const int max = min + OpenRegionLayout.Size;
-                return new Vector2(1214 + Mathf.InverseLerp(min, max, point.x) * 162,
-                    -251 + Mathf.InverseLerp(min, max, point.z) * 106);
+                return new Vector2(1188 + Mathf.InverseLerp(min, max, point.x) * 208,
+                    -345 + Mathf.InverseLerp(min, max, point.z) * 208);
             }
             bool prototype = pilot.Site is FlightSite.Urban or FlightSite.Natural;
             float x = Mathf.InverseLerp(prototype ? 76 : -70, prototype ? 181 : 70, point.x);
             float z = Mathf.InverseLerp(-15, pilot.Industrial ? 64 : 48, point.z);
-            return new Vector2(1214 + x * 162, -251 + z * 106);
+            return new Vector2(1188 + x * 208, -345 + z * 208);
         }
 
         void UpdatePilotMap()

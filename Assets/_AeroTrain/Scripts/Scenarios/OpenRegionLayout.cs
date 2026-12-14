@@ -30,10 +30,14 @@ namespace AeroTrain
             hills += Mathf.PerlinNoise(x / 51 + 14, z / 48 + 11) * 4.5f;
             float district = Mathf.Min(Mathf.Min(Weight(p, Yard, 64, 130), Weight(p, Town, 66, 135)), Weight(p, Farm, 75, 145));
             float core = Weight(p, new Vector2(0, 25), 75, 115);
-            float road = Mathf.SmoothStep(0, 1, (RoadDistance(p) - 7) / 24);
+            float road = Mathf.SmoothStep(0, 1, (RoadDistance(p) - 7) / 45);
             float land = Mathf.Lerp(-.075f, hills, Mathf.Min(Mathf.Min(district, core), road));
-            float channel = Mathf.SmoothStep(0, 1, (Mathf.Abs(x - River(z)) - HalfRiver(z) + 3.2f) / 8.6f);
-            return Mathf.Lerp(-3.3f, land, channel);
+            // Keep the waterline close to the collision volume. The floodplain and the
+            // channel have independent profiles so high hills cannot form vertical banks.
+            float bank = Mathf.Abs(x - River(z)) - HalfRiver(z);
+            float terrace = Mathf.SmoothStep(0, 1, (bank - 8) / 62);
+            float valley = Mathf.Lerp(-.075f, land, terrace);
+            return Mathf.Lerp(-3.3f, valley, Mathf.SmoothStep(0, 1, (bank + 4.5f) / 6.5f));
         }
 
         public static float RoadDistance(Vector2 position)

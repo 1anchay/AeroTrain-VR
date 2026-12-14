@@ -11,6 +11,21 @@ namespace AeroTrain.Tests
 {
     public sealed class OpenRegionTests
     {
+        [Test]
+        public void FloodplainKeepsShoreAndRiverStartClearOfSteepBanks()
+        {
+            for (int z = -440; z < 540; z += 4)
+            {
+                float river = OpenRegionLayout.River(z);
+                float width = OpenRegionLayout.HalfRiver(z);
+                Assert.That(OpenRegionLayout.Elevation(river, z), Is.LessThan(OpenRegionLayout.WaterHeight));
+                foreach (int side in new[] { -1, 1 })
+                    Assert.That(OpenRegionLayout.Elevation(river + side * (width + 4), z), Is.InRange(-.1f, .1f));
+            }
+            var start = FlightWorld.Starts(FlightSite.OpenRegion)[4].Position;
+            Assert.That(OpenRegionLayout.Elevation(start.x, start.z), Is.GreaterThan(OpenRegionLayout.WaterHeight + .5f));
+        }
+
         [UnityTest]
         public IEnumerator RegionLoadsFiveStartsWithContinuousGroundAndTwoAccessibleHangars()
         {

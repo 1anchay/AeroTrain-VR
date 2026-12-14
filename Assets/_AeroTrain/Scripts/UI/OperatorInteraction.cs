@@ -225,15 +225,14 @@ namespace AeroTrain
         {
             choosingFromSettings = fromSettings;
             NewPage();
-            Plate(0, 0, 1440, 900, Ink);
-            Label("AeroTrain VR", 142, 136, 1160, 106, 76, Color.white, true);
-            Label("Выберите режим работы", 145, 269, 1100, 65, 38, Muted);
-            Plate(144, 384, 1120, 240, Surface);
-            Action("Компьютер", 180, 437, 490, () => ChooseMode(OperatorMode.Desktop), true);
-            Action("Виртуальная реальность", 712, 437, 515, () => ChooseMode(OperatorMode.Vr));
-            Label("Управление клавиатурой и мышью", 180, 508, 490, 58, 25, Muted);
-            Label("Управление VR-гарнитурой и контроллерами", 712, 508, 515, 58, 25, Muted);
-            if (fromSettings) Action("Назад", 145, 676, 360, ShowSettings);
+            LaunchBackdrop();
+            Label("AeroTrain VR", 78, 119, 660, 120, 78, Color.white, true);
+            Label("Выберите режим полёта", 82, 259, 558, 58, 32, FlightMuted);
+            FlightButton("Компьютер", 83, 356, 438, () => ChooseMode(OperatorMode.Desktop), true, 61, 24);
+            Label("Клавиатура, мышь или геймпад", 84, 424, 539, 39, 20, Color.white);
+            FlightButton("Виртуальная реальность", 83, 498, 438, () => ChooseMode(OperatorMode.Vr), height: 61, size: 24);
+            Label("Гарнитура и контроллеры OpenXR", 84, 566, 539, 39, 20, Color.white);
+            if (fromSettings) FlightButton("Назад", 83, 694, 280, ShowSettings);
         }
 
         void ChooseMode(OperatorMode mode)
