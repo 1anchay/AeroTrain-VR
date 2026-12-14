@@ -235,13 +235,22 @@ namespace AeroTrain
             if (region != null && pilot.Weather == 0 && RenderSettings.sun != null)
             {
                 var key = RenderSettings.sun;
-                key.transform.rotation = Quaternion.Euler(31, -59, 0);
+                key.transform.rotation = Quaternion.Euler(36, -31, 0);
                 key.color = Mathf.CorrelatedColorTemperatureToRGB(5150);
-                key.intensity = 1.67f;
-                key.shadowStrength = .93f;
+                key.intensity = 1.52f;
+                key.shadowStrength = .79f;
+                RenderSettings.ambientSkyColor = new Color(.74f, .81f, .92f);
+                RenderSettings.ambientEquatorColor = new Color(.54f, .61f, .68f);
+                RenderSettings.ambientGroundColor = new Color(.34f, .38f, .3f);
                 RenderSettings.fogColor = new Color(.59f, .69f, .78f);
-                RenderSettings.fogMode = FogMode.Exponential;
-                RenderSettings.fogDensity = .00164f;
+                RenderSettings.fogMode = FogMode.ExponentialSquared;
+                RenderSettings.fogDensity = .00245f;
+            }
+            if (region != null && pilot.Weather == 7)
+            {
+                RenderSettings.fogColor = new Color(.145f, .185f, .25f);
+                RenderSettings.ambientSkyColor = new Color(.36f, .43f, .57f);
+                RenderSettings.ambientEquatorColor = new Color(.29f, .33f, .46f);
             }
             if (pilot.Weather == 5 && RenderSettings.sun != null)
                 RenderSettings.sun.transform.rotation = Quaternion.Euler(20, 100, 0);

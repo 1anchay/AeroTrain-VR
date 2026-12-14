@@ -96,11 +96,11 @@ Shader "AeroTrain/Open Region Water"
             // into the sky probe instead of stretching the last available texel.
             half3 BankReflection(float3 origin, float3 ray, half3 sky, float2 pixel)
             {
-                if (_ScreenReflection < .5 || ray.y < .01 || ray.y > .88) return sky;
+                if (_ScreenReflection < .5 || ray.y < .01 || ray.y > .84) return sky;
                 float3 start = TransformWorldToView(origin);
                 if (start.z < -120) return sky;
                 float3 direction = mul((float3x3)UNITY_MATRIX_V,ray);
-                float t = .18 + Hash(floor(pixel))*.12;
+                float t = .18 + Hash(floor(pixel))*.035;
                 float previous = t;
                 [loop] for (int marchStep = 0; marchStep < 19; marchStep++)
                 {
@@ -149,7 +149,7 @@ Shader "AeroTrain/Open Region Water"
                 float opaqueDepth = LinearEyeDepth(SampleSceneDepth(screen),_ZBufferParams);
                 half depth = saturate((opaqueDepth-waterDepth) / max(.8,2.1 / max(.13,view.y)));
                 half fresnel = .035 + .965 * pow(1-saturate(dot(view,normal)),5);
-                half3 shade = lerp(half3(.063,.19,.152),half3(.008,.081,.087),depth);
+                half3 shade = lerp(half3(.063,.19,.152),half3(.014,.10,.117),depth);
                 half3 reflected = GlossyEnvironmentReflection(reflect(-view,normal),input.world,.16+saturate(rain)*.27,1,screen);
                 reflected = BankReflection(input.world,reflect(-view,normal),reflected,input.clip.xy);
                 Light sun = GetMainLight(TransformWorldToShadowCoord(input.world));
@@ -157,7 +157,7 @@ Shader "AeroTrain/Open Region Water"
                 half foam = (1-smoothstep(.03,.20,depth)) * smoothstep(.48,.73,wave) * .19;
                 half glint = pow(saturate(dot(normal,SafeNormalize(view+sun.direction))),452);
                 shade *= lerp(.54,1,sun.shadowAttenuation)*(.87+.26*wave);
-                half3 color = lerp(shade,reflected,saturate(fresnel*.88+.19))
+                half3 color = lerp(shade,reflected,saturate(fresnel*.78+.155))
                     + sun.color * (glare*.26+glint*.64)*sun.shadowAttenuation + foam;
                 return half4(MixFog(color,input.fog), saturate(.34+depth*.51+fresnel*.45));
             }

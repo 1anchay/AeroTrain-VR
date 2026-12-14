@@ -15,7 +15,7 @@ namespace AeroTrain
 {
     public sealed partial class TrainingInterface
     {
-        static string EvidenceFolder => Path.Combine(Application.persistentDataPath, "QA", "Landscape");
+        static string EvidenceFolder => Path.Combine(Application.persistentDataPath, "QA", "Valley");
 
         readonly struct TourLeg
         {
@@ -237,11 +237,18 @@ namespace AeroTrain
             canvas.enabled = false;
             ChangePilotCamera(1);
             yield return new WaitForSecondsRealtime(1.3f);
+            static Vector3 Above(float x, float z, float height) => new(x, OpenRegionLayout.Elevation(x, z) + height, z);
             var views = ComparisonPoses(FlightSite.Training).Concat(new[]
             {
                 ("ContainerYard", new Vector3(193, 2.4f, 96), new Vector3(193, 2.3f, 114)),
                 ("HangarInterior", new Vector3(224, 3.3f, 123), new Vector3(225, 2.2f, 131)),
                 ("UrbanStreet", new Vector3(-159, 4, 88), new Vector3(-156, 3.2f, 119)),
+                ("TownPorch", new Vector3(-159.5f,1.72f,101.2f),new Vector3(-168,1.7f,99)),
+                ("EastGarden", new Vector3(-155.2f,1.64f,123),new Vector3(-145,2.15f,120)),
+                ("TownLane", new Vector3(-155.7f,2.35f,151),new Vector3(-157,2,118)),
+                ("TreeLine", Above(35, 215, 3.4f), Above(22, 225, 3.9f)),
+                ("Glade", Above(45, 222, 1.45f), Above(40, 223, .48f)),
+                ("Canopy", Above(14, 243, 17), Above(22, 218, 6)),
                 ("Woodland", new Vector3(34, 31, 220), new Vector3(48, 23.8f, 240)),
                 ("Bank", new Vector3(121, 2.4f, 174), new Vector3(137, .4f, 192)),
                 ("Valley", new Vector3(110, 31, 138), new Vector3(136, 4, 209)),
@@ -267,6 +274,9 @@ namespace AeroTrain
                 region.Tick(true, eye);
                 onboard.transform.SetPositionAndRotation(eye, Quaternion.LookRotation(aim - eye));
                 onboard.fieldOfView = 72;
+                // Warm the eye adaptation after jumping between indoor and outdoor poses.
+                if (id is "WorkshopDetail" or "HangarInterior" or "SecondHangar" or "MetalDetail" or "UrbanStreet" or "AsphaltDetail" or "Farm")
+                    yield return new WaitForSecondsRealtime(1.7f);
                 yield return null;
                 yield return new WaitForEndOfFrame();
                 ScreenCapture.CaptureScreenshot(Path.Combine(output, id + ".png"));

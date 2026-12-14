@@ -135,6 +135,12 @@ namespace AeroTrain
                 Place("WorldKit/tree", farm + new Vector2(-35 + 8 * i, 20 + i % 2 * 3), 137 * i, .95f);
             }
 
+            if (weather == 7)
+            {
+                AddLight(new Vector2(26, 12), 5.8f, 16, 22);
+                AddLight(new Vector2(31, 35), 6, 18, 24);
+                AddLight(new Vector2(9, 17), 5.5f, 13, 20);
+            }
             DressApron();
             DressRegionDetails(yard, town, farm);
             DressPolish(yard, town, farm);
@@ -188,8 +194,8 @@ namespace AeroTrain
                 acoustic.maxDistance = 10.1f;
                 acoustic.reverbPreset = AudioReverbPreset.Hangar;
             }
-            AddLight(point + new Vector2(0, -4), 4.5f, weather == 7 ? 8f : 3.2f, 14);
-            AddLight(point + new Vector2(0, 4), 4.5f, weather == 7 ? 8f : 3.2f, 12);
+            AddLight(point + new Vector2(0, -4), 4.5f, weather == 7 ? 11f : 6.8f, 14);
+            AddLight(point + new Vector2(0, 4), 4.5f, weather == 7 ? 11f : 6.8f, 12);
             if (quality is 2 or 3)
             {
                 var probe = new GameObject("Локальная проба отражений").AddComponent<ReflectionProbe>();

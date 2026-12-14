@@ -62,6 +62,26 @@ namespace AeroTrain
             }
         }
 
+        void PlantOnBank(string model, Vector2 point, int side, float yaw, float scale)
+        {
+            if (model.StartsWith("Polish/", System.StringComparison.Ordinal))
+            {
+                // Poly Haven grass_medium_01 contains a whole 5.6 m patch. Its outer
+                // tufts must stay on the dry shelf, including on bends in the river.
+                scale = Mathf.Min(scale, model is "Polish/grass_medium_01" or "Polish/shrub_02" ? .86f : 1.25f);
+                float halfWidth = model switch
+                {
+                    "Polish/grass_medium_01" => 2.81f, "Polish/shrub_02" => 3.04f,
+                    "Polish/weed_plant_02" => 1.07f, _ => .85f
+                };
+                float center = OpenRegionLayout.River(point.y);
+                float clearance = OpenRegionLayout.HalfRiver(point.y) + .28f + halfWidth * scale * 1.25f;
+                point.x = center + side * Mathf.Max(clearance, side * (point.x - center));
+                if ((point - new Vector2(121, 174)).sqrMagnitude < 12.25f) return;
+            }
+            Place(model, point, yaw, scale, DetailCell(point));
+        }
+
         void DressValley()
         {
             var random = new Rng(711);
@@ -85,7 +105,7 @@ namespace AeroTrain
                     var bankPoint = new Vector2(edge + bank * Range(random, 1.3f, 4), along + Range(random, -2, 2));
                     string model = k == 0 ? "Visual14/namaqualand_boulder_05" :
                         k == 1 ? "Polish/shrub_02" : "Polish/grass_medium_01";
-                    Place(model, bankPoint, Range(random, 0, 360), Range(random, .75f, 1.45f), DetailCell(bankPoint));
+                    PlantOnBank(model, bankPoint, bank, Range(random, 0, 360), Range(random, .75f, 1.45f));
                 }
             }
 
@@ -103,10 +123,10 @@ namespace AeroTrain
                     float offset = distance + Range(edgeRng, -5, 5);
                     float x = OpenRegionLayout.River(along) + side * (OpenRegionLayout.HalfRiver(along) + offset);
                     var p = new Vector2(x, along);
-                    if (!AllowsPlants(p, 9) || !OutsideRiverLaunch(p)) continue;
+                    if (!AllowsPlants(p, 9) || Mathf.Abs(along - OpenRegionLayout.Crossing) < 21) continue;
                     string tree = i % 4 == 0 ? "WorldKit/tree" :
                         i % 4 == 1 ? "Polish/fir_sapling" : "Polish/fir_sapling_medium";
-                    Place(tree, p, Range(edgeRng, 0, 360), Range(edgeRng, 1.12f, 2.38f));
+                    Place(tree, p, Range(edgeRng, 0, 360), Range(edgeRng, .98f, 1.92f));
                 }
             }
             if (quality is 2 or 3)
@@ -120,8 +140,8 @@ namespace AeroTrain
                     float x = OpenRegionLayout.River(along) + side * (OpenRegionLayout.HalfRiver(along) + Range(edgeRng, -.65f, 2.8f));
                     var p = new Vector2(x, along);
                     if ((p - new Vector2(121, 174)).sqrMagnitude < 16) continue;
-                    Place(i == 0 ? "Visual14/namaqualand_boulder_05" : "Polish/grass_medium_01", p,
-                        Range(edgeRng, 0, 360), i == 0 ? Range(edgeRng, .25f, 1.6f) : Range(edgeRng, 1.2f, 2.7f), DetailCell(p));
+                    PlantOnBank(i == 0 ? "Visual14/namaqualand_boulder_05" : "Polish/grass_medium_01", p, side,
+                        Range(edgeRng, 0, 360), i == 0 ? Range(edgeRng, .25f, 1.6f) : Range(edgeRng, .39f, .79f));
                 }
             }
 
@@ -140,7 +160,7 @@ namespace AeroTrain
                     if ((point - new Vector2(121, 174)).sqrMagnitude < 3.5f * 3.5f) continue;
                     string asset = k == 0 && offset > 6 && OutsideRiverLaunch(point) ? "Polish/shrub_02" :
                         k == 1 ? "Polish/weed_plant_02" : k == 2 ? "Visual14/dandelion_01" : "Polish/grass_bermuda_01";
-                    Place(asset, point, Range(random, 0, 360), Range(random, .72f, 1.32f), DetailCell(point));
+                    PlantOnBank(asset, point, side, Range(random, 0, 360), Range(random, .72f, 1.32f));
                 }
             }
 

@@ -28,12 +28,16 @@ namespace AeroTrain
             var p = new Vector2(x, z);
             float hills = Mathf.Pow(Mathf.PerlinNoise(x / 195 + 9, z / 225 + 31), 1.65f) * 55;
             hills += Mathf.PerlinNoise(x / 51 + 14, z / 48 + 11) * 4.5f;
-            float ridgeDistance = Mathf.Max(Mathf.Abs(x - 50), Mathf.Abs(z - 50));
-            if (ridgeDistance > 398)
+            // Extend the skyline with broad, staggered ridges. Reduce the height
+            // at the river mouth instead of cutting a vertical notch in the hills.
+            float ridgeDistance = Vector2.Distance(p, new Vector2(50, 50));
+            if (ridgeDistance > 385)
             {
-                float broken = Mathf.Abs(Mathf.PerlinNoise(x / 88 + 22, z / 80 + 2) - .5f);
-                hills += Mathf.SmoothStep(0, 1, (ridgeDistance - 398) / 285) *
-                    (72 + broken * 158 + 35 * Mathf.PerlinNoise(x / 31, z / 47));
+                float broad = Mathf.PerlinNoise(x / 225 + 19, z / 205 + 21);
+                float spur = Mathf.PerlinNoise(x / 95 + 8, z / 113 + 35);
+                float mouth = Mathf.SmoothStep(0, 1, (Mathf.Abs(x - River(z)) - 3) / 193);
+                hills += Mathf.SmoothStep(0, 1, (ridgeDistance - 385) / 290) *
+                    (11 + broad * 51 + spur * 23) * mouth;
             }
             float district = Mathf.Min(Mathf.Min(Weight(p, Yard, 64, 130), Weight(p, Town, 66, 135)), Weight(p, Farm, 75, 145));
             float core = Weight(p, new Vector2(0, 25), 75, 115);
