@@ -17,7 +17,7 @@ namespace AeroTrain
                 new Vector2(383, 122), new Vector2(505, 174) },
             new[] { new Vector2(-37, 26), new Vector2(-43, Crossing) },
             new[] { new Vector2(-320, -292), new Vector2(-211, -178), new Vector2(-180, -122),
-                new Vector2(-158, -58), new Vector2(-146, 40), new Vector2(-157, 165) }
+                new Vector2(-158, -58), new Vector2(-157, 40), new Vector2(-157, 165) }
         };
 
         public static float River(float z) => 105 + 24 * Mathf.Sin((z - Crossing) / 85) + 12 * Mathf.Sin((z - Crossing) / 39);
@@ -28,6 +28,13 @@ namespace AeroTrain
             var p = new Vector2(x, z);
             float hills = Mathf.Pow(Mathf.PerlinNoise(x / 195 + 9, z / 225 + 31), 1.65f) * 55;
             hills += Mathf.PerlinNoise(x / 51 + 14, z / 48 + 11) * 4.5f;
+            float ridgeDistance = Mathf.Max(Mathf.Abs(x - 50), Mathf.Abs(z - 50));
+            if (ridgeDistance > 398)
+            {
+                float broken = Mathf.Abs(Mathf.PerlinNoise(x / 88 + 22, z / 80 + 2) - .5f);
+                hills += Mathf.SmoothStep(0, 1, (ridgeDistance - 398) / 285) *
+                    (72 + broken * 158 + 35 * Mathf.PerlinNoise(x / 31, z / 47));
+            }
             float district = Mathf.Min(Mathf.Min(Weight(p, Yard, 64, 130), Weight(p, Town, 66, 135)), Weight(p, Farm, 75, 145));
             float core = Weight(p, new Vector2(0, 25), 75, 115);
             float road = Mathf.SmoothStep(0, 1, (RoadDistance(p) - 7) / 45);

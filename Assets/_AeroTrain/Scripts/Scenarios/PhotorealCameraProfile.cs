@@ -26,10 +26,17 @@ namespace AeroTrain
             volume.sharedProfile = profile;
             profile.Add<Tonemapping>().mode.Override(TonemappingMode.ACES);
             grade = profile.Add<ColorAdjustments>();
-            outdoors = weather == 7 ? .41f : .14f;
+            outdoors = weather == 7 ? .41f : weather == 0 ? -.06f : .14f;
             grade.postExposure.Override(outdoors);
-            grade.contrast.Override(-4);
-            grade.saturation.Override(-3);
+            grade.contrast.Override(2);
+            grade.saturation.Override(-8);
+            var bloom = profile.Add<Bloom>();
+            bloom.threshold.Override(1.12f);
+            bloom.intensity.Override(weather == 7 ? .22f : .095f);
+            bloom.scatter.Override(.52f);
+            var vignette = profile.Add<Vignette>();
+            vignette.intensity.Override(.12f);
+            vignette.smoothness.Override(.58f);
             profile.Add<WhiteBalance>().temperature.Override(weather is 2 or 4 ? -4 : 1);
         }
 

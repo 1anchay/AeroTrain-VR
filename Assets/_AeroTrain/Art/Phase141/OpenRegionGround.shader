@@ -9,6 +9,10 @@ Shader "AeroTrain/Open Region Ground"
         _EarthMask("Metal / AO / smoothness", 2D) = "white" {}
         _Bank("River gravel", 2D) = "white" {}
         [Normal] _BankNormal("River gravel normals", 2D) = "bump" {}
+        _Canopy("Woodland cover", 2D) = "black" {}
+        _HabitatSpan("Region width", Float) = 1000
+        _Shingle("Shingle", 2D) = "white" {}
+        [Normal] _ShingleNormal("Shingle normals", 2D) = "bump" {}
         _RegionIrradiance("Baked regional diffuse radiance", 2D) = "white" {}
         _RegionProbeWeight("Baked light weight", Range(0,1)) = 0
         _Wet("Wetness", Range(0,1)) = 0
@@ -37,7 +41,11 @@ Shader "AeroTrain/Open Region Ground"
             TEXTURE2D(_Bank); SAMPLER(sampler_Bank);
             TEXTURE2D(_BankNormal); SAMPLER(sampler_BankNormal);
             TEXTURE2D(_RegionIrradiance); SAMPLER(sampler_RegionIrradiance);
+            TEXTURE2D(_Canopy); SAMPLER(sampler_Canopy);
+            TEXTURE2D(_Shingle);
+            TEXTURE2D(_ShingleNormal);
             CBUFFER_START(UnityPerMaterial)
+            float _HabitatSpan;
             float _Wet;
             float _RegionProbeWeight;
             CBUFFER_END
@@ -88,7 +96,12 @@ Shader "AeroTrain/Open Region Ground"
                 float furrow = (p.x+p.y*.145)*4.7;
                 half rows = lerp(smoothstep(.40,.81,sin(furrow)*.5+.5),.5,saturate(fwidth(furrow)*.45));
                 half crop = smoothstep(.42,.81,i.habitat.y);
-                half bank = smoothstep(.2,.86,i.habitat.x);
+                half wood = SAMPLE_TEXTURE2D(_Canopy,sampler_Canopy,(p+450)/_HabitatSpan).r;
+                half edge = i.habitat.x + (patch-.5)*.57 + (fine-.5)*.32;
+                half bank = smoothstep(.34,.92,edge);
+                half stones = smoothstep(.32,.71,Noise(p*.36)*.56+patch*.24+fine*.20);
+                half strand = (1-smoothstep(-.84,-.08,i.world.y))*bank;
+                soil = saturate(soil + wood*(.34+.52*fine));
                 half3 grass = lerp(SAMPLE_TEXTURE2D(_Grass,sampler_Grass,p*.23+drift).rgb,
                     SAMPLE_TEXTURE2D(_Grass,sampler_Grass,float2(-p.y,p.x)*.136+1.23).rgb, macro*.48);
                 half3 earth = SAMPLE_TEXTURE2D(_Earth,sampler_Earth,p*.36).rgb;
@@ -98,16 +111,24 @@ Shader "AeroTrain/Open Region Ground"
                 half3 e = UnpackNormal(SAMPLE_TEXTURE2D(_EarthNormal,sampler_EarthNormal,p*.36));
                 half3 gravel = SAMPLE_TEXTURE2D(_Bank,sampler_Bank,p*.61).rgb;
                 half2 gravelNormal = UnpackNormal(SAMPLE_TEXTURE2D(_BankNormal,sampler_BankNormal,p*.61)).xy;
-                half2 bump = lerp(lerp(g.xy,e.xy,soil),gravelNormal,bank)*.63;
+                half3 shingle = SAMPLE_TEXTURE2D(_Shingle,sampler_Bank,p*.48).rgb;
+                half2 pebbles = UnpackNormal(SAMPLE_TEXTURE2D(_ShingleNormal,sampler_BankNormal,p*.48)).xy;
+                gravel = lerp(gravel*half3(.70,.78,.85),shingle*half3(.79,.86,.90),stones);
+                half2 bump = lerp(lerp(g.xy,e.xy,soil),lerp(gravelNormal,pebbles,stones)*1.38,bank)*.72;
                 half3 normal = normalize(up + half3(bump.x,0,bump.y));
                 half wet = _Wet * smoothstep(.25,.7,Noise(p*.4));
                 half puddle = smoothstep(.68,.81,Noise(p*.29)) * saturate((up.y-.98)*50) * _Wet;
                 half meadow = smoothstep(.18,.85,Noise(p*.038)*.63+macro*.37);
-                half3 foliage = grass * lerp(half3(.48,1.03,.65), half3(.88,1.18,.71), meadow);
+                half3 foliage = grass * lerp(half3(.32,.79,.62), half3(.75,1.00,.63), meadow);
                 half3 cover = lerp(lerp(foliage,earth*half3(.82,.88,.81),soil),gravel,bank);
                 cover = lerp(cover, lerp(earth*.82,grass*half3(.87,.86,.54),rows),crop);
                 half3 color = cover * (.76+patch*.2+macro*.29) * (.85+micro*.32) * (1-wet*.34-puddle*.15);
-                wet = saturate(wet+puddle*.69+bank*.09);
+                half slope = smoothstep(.1,.38,1-up.y);
+                color = lerp(color,shingle*half3(.49,.55,.52),slope*(1-bank));
+                color *= (1 - strand*.53)*(1 - wood*.42);
+                // Cool the far ridges and soften repetitive patterns in aerial views.
+                color *= lerp(half3(.83,.87,.93),half3(1.08,1.04,.96),Noise(p*.028));
+                wet = saturate(wet+puddle*.69+bank*.09+strand*.73);
                 #if defined(_MAIN_LIGHT_SHADOWS_SCREEN)
                 float4 shadow = i.screen;
                 #else
@@ -121,7 +142,7 @@ Shader "AeroTrain/Open Region Ground"
                 float2 grid = ((p + 450) / 25 + .5) / 41;
                 half3 baked = SAMPLE_TEXTURE2D(_RegionIrradiance,sampler_RegionIrradiance,grid).rgb;
                 half3 diffuseGI = lerp(max(.07,SampleSH(normal)), max(.014,baked), _RegionProbeWeight);
-                diffuseGI *= lerp(.72,1,bank);
+                diffuseGI *= lerp(.68,.83,bank)*(1-wood*.32);
                 half3 lit = color*(diffuseGI*lerp(1,orm.g,soil*.45)+light.color*diffuse*light.shadowAttenuation);
                 half fresnel = pow(1-saturate(dot(view,normal)),4);
                 lit += GlossyEnvironmentReflection(reflect(-view,normal),i.world,.24,1,GetNormalizedScreenSpaceUV(i.clip)) * puddle * fresnel * .26;

@@ -18,8 +18,8 @@ namespace AeroTrain
             float crossing = OpenRegionLayout.Crossing, center = OpenRegionLayout.River(crossing);
             for (float x = center - 15; x <= center + 15; x += 3)
             {
-                Place("WorldKit/rail", new Vector2(x, crossing - 4.9f), 90, .77f, y: 0);
-                Place("WorldKit/rail", new Vector2(x, crossing + 4.9f), 90, .77f, y: 0);
+                Place("WorldKit/rail", new Vector2(x, crossing - 4.2f), 0, .75f, y: 0);
+                Place("WorldKit/rail", new Vector2(x, crossing + 4.2f), 180, .75f, y: 0);
             }
             // The continuous paved deck stays collidable above the river trigger.
             var deck = new GameObject("Коллайдер пролёта моста");
@@ -107,7 +107,8 @@ namespace AeroTrain
             for (int i = 0; i < 5; i++)
                 StreetLamp(yard + new Vector2(-37 + i * 22, -19), 180);
 
-            Apron("Квартальная улица", town + new Vector2(-2, -15), 6.4f, 81, concrete);
+            Apron("Западный тротуар", town + new Vector2(-5.15f, -15), 2.05f, 81, concrete);
+            Apron("Восточный тротуар", town + new Vector2(5.15f, -15), 2.05f, 81, concrete);
             for (int i = 0; i < 4; i++)
             {
                 Vector2 street = town + new Vector2(-12, -47 + i * 18);
@@ -118,7 +119,7 @@ namespace AeroTrain
                 StreetLamp(street + new Vector2(7, 8), 90);
                 Place("painted_wooden_bench", street + new Vector2(7, 3), 90);
                 Place("Visual14/utility_box_02", street + new Vector2(8, -4), 90);
-                if (i % 2 == 0) Place("WorldKit/suv", street + new Vector2(16, 7), 177);
+                if (i % 2 == 0) Place("WorldKit/suv", street + new Vector2(14.7f, 7), 177);
             }
             Place("WorldKit/warehouse", town + new Vector2(-34, 3), 75, .7f);
             Place("WorldKit/house", town + new Vector2(30, 6), 204, 1.18f);
@@ -130,7 +131,7 @@ namespace AeroTrain
             Place("WorldKit/container", farm + new Vector2(-11, -7), 40);
             for (int i = 0; i < 5; i++)
             {
-                Place("WorldKit/rail", farm + new Vector2(-22 + 3 * i, -14), 90, .9f);
+                Place("WorldKit/rail", farm + new Vector2(-22 + 3 * i, -14), 0, .75f);
                 Place("WorldKit/tree", farm + new Vector2(-35 + 8 * i, 20 + i % 2 * 3), 137 * i, .95f);
             }
 

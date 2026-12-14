@@ -89,6 +89,42 @@ namespace AeroTrain
                 }
             }
 
+            // Alternate dense and open sections rather than planting in regular rows.
+            var edgeRng = new Rng(2048);
+            for (int clump = 0; clump < (quality is 0 or 4 ? 65 : 122); clump++)
+            {
+                float z = Range(edgeRng, -170, 350);
+                int side = clump % 2 == 0 ? -1 : 1;
+                float distance = Range(edgeRng, 9, 43);
+                int count = edgeRng.Next(4, 10);
+                for (int i = 0; i < count; i++)
+                {
+                    float along = z + Range(edgeRng, -8, 8);
+                    float offset = distance + Range(edgeRng, -5, 5);
+                    float x = OpenRegionLayout.River(along) + side * (OpenRegionLayout.HalfRiver(along) + offset);
+                    var p = new Vector2(x, along);
+                    if (!AllowsPlants(p, 9) || !OutsideRiverLaunch(p)) continue;
+                    string tree = i % 4 == 0 ? "WorldKit/tree" :
+                        i % 4 == 1 ? "Polish/fir_sapling" : "Polish/fir_sapling_medium";
+                    Place(tree, p, Range(edgeRng, 0, 360), Range(edgeRng, 1.12f, 2.38f));
+                }
+            }
+            if (quality is 2 or 3)
+            for (int n = 0; n < 93; n++)
+            {
+                float z = Range(edgeRng, 106, 278);
+                int side = n % 2 == 0 ? -1 : 1;
+                for (int i = 0; i < 4; i++)
+                {
+                    float along = z + Range(edgeRng, -2.3f, 2.3f);
+                    float x = OpenRegionLayout.River(along) + side * (OpenRegionLayout.HalfRiver(along) + Range(edgeRng, -.65f, 2.8f));
+                    var p = new Vector2(x, along);
+                    if ((p - new Vector2(121, 174)).sqrMagnitude < 16) continue;
+                    Place(i == 0 ? "Visual14/namaqualand_boulder_05" : "Polish/grass_medium_01", p,
+                        Range(edgeRng, 0, 360), i == 0 ? Range(edgeRng, .25f, 1.6f) : Range(edgeRng, 1.2f, 2.7f), DetailCell(p));
+                }
+            }
+
             // Grasses, small plants and stone clusters on the low shelves around the bend.
             if (quality > 0)
             for (int cluster = 0; cluster < 95; cluster++)
@@ -114,7 +150,7 @@ namespace AeroTrain
                 {
                     float z = 87 + i * 9.2f;
                     var point = new Vector2(-157 + side * (i % 2 == 0 ? 23 : 8.1f), z);
-                    Place(i % 2 == 0 ? "WorldKit/tree" : "tree_small_02", point, 83 * i, Range(random, .75f, 1.25f));
+                    Place(i % 2 == 0 ? "WorldKit/tree" : "Polish/fir_sapling_medium", point, 83 * i, Range(random, .75f, 1.25f));
                     for (int j = 0; j < 4; j++)
                     {
                         var shrub = point + new Vector2(side * .6f, j * .83f - 1.25f);

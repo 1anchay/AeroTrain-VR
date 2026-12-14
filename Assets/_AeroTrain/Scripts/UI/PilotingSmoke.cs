@@ -118,13 +118,17 @@ namespace AeroTrain
                 if (tour)
                 {
                     double seconds = timer.Elapsed.TotalSeconds;
-                    int next = seconds < 1.25 ? 0 : seconds < 6.5 ? 1 : 2;
+                    // From the shore a straight descent ends in water. Climb above
+                    // the tree line and hold altitude for the final photograph instead.
+                    bool overWater = pilot.Site == FlightSite.OpenRegion && pilot.Start == 4;
+                    int next = overWater ? (seconds < 2.6 ? 0 : seconds < 8 ? 1 : 3)
+                        : seconds < 1.25 ? 0 : seconds < 6.5 ? 1 : 2;
                     if (stage != next)
                     {
                         stage = next;
                         InputSystem.QueueStateEvent(pad, stage == 1
                             ? new GamepadState { rightStick = Vector2.up * .66f }
-                            : new GamepadState { leftStick = Vector2.down * .73f });
+                            : stage == 3 ? new GamepadState() : new GamepadState { leftStick = Vector2.down * .73f });
                     }
                 }
                 frameTimes.Add(Time.unscaledDeltaTime * 1000);

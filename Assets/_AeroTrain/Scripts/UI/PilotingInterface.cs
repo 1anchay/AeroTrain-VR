@@ -175,7 +175,7 @@ namespace AeroTrain
             if (selection.Industrial) selection.Site = FlightSite.Industrial;
             bool open = selection.Site == FlightSite.OpenRegion;
             Transform craft = onboard.transform.parent.parent;
-            if (open) region = new OpenRegion(transform, craft, selection.Quality, selection.Weather);
+            if (open) region = new OpenRegion(transform, craft, xr != null ? 4 : selection.Quality, selection.Weather);
             flightWorld = new FlightWorld(transform, open ? FlightSite.Training : selection.Site);
             FlightWorld.Start choice = FlightWorld.Starts(selection.Site)[Mathf.Clamp(selection.Start, 0, FlightWorld.Starts(selection.Site).Length - 1)];
             if (open || selection.Start != 0 || selection.Site is FlightSite.Urban or FlightSite.Natural)
@@ -232,6 +232,17 @@ namespace AeroTrain
             if (environment != null) gameObject.AddComponent<EnvironmentView>().Apply(environment, pilot.Quality >= 2);
             if (region != null)
                 RenderSettings.fogDensity *= pilot.Weather switch { 0 or 5 or 6 => .19f, 2 => .46f, 4 => .39f, _ => .28f };
+            if (region != null && pilot.Weather == 0 && RenderSettings.sun != null)
+            {
+                var key = RenderSettings.sun;
+                key.transform.rotation = Quaternion.Euler(31, -59, 0);
+                key.color = Mathf.CorrelatedColorTemperatureToRGB(5150);
+                key.intensity = 1.67f;
+                key.shadowStrength = .93f;
+                RenderSettings.fogColor = new Color(.59f, .69f, .78f);
+                RenderSettings.fogMode = FogMode.Exponential;
+                RenderSettings.fogDensity = .00164f;
+            }
             if (pilot.Weather == 5 && RenderSettings.sun != null)
                 RenderSettings.sun.transform.rotation = Quaternion.Euler(20, 100, 0);
             observer.allowMSAA = onboard.allowMSAA = pilot.Quality is 1 or 2 or 3 or 4;
@@ -241,6 +252,13 @@ namespace AeroTrain
                 if (urp == null) continue;
                 urp.renderShadows = pilot.Quality >= 1;
                 if (region != null) urp.requiresDepthTexture = true;
+                if (region != null && xr == null && pilot.Quality is 2 or 3)
+                {
+                    urp.requiresColorTexture = true;
+                    if (QualitySettings.renderPipeline is UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset pipeline &&
+                        pipeline.rendererDataList.Length > 1 && pipeline.rendererDataList[1]?.name == "Flight Landscape")
+                        urp.SetRenderer(1);
+                }
                 urp.renderPostProcessing = pilot.Quality is 2 or 3;
             }
             if (flightWorld != null)

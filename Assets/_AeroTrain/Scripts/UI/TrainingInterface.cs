@@ -469,6 +469,17 @@ namespace AeroTrain
         void Plate(int x, int y, int width, int height, Color color)
         {
             var image = Rect(page, "Панель", x, y, width, height).gameObject.AddComponent<Image>();
+            if (x == 0 && width == 1440 && height + y == 900 && xr == null)
+            {
+                // The menu uses a fixed safe area. Its background must also cover the
+                // space outside this area on wide and tall displays.
+                var bounds = ((RectTransform)canvas.transform).rect.size;
+                float overflow = Mathf.Max(0, bounds.y - 900) * .5f;
+                image.rectTransform.pivot = new Vector2(.5f, 1);
+                image.rectTransform.anchoredPosition = new Vector2(720, y == 0 ? overflow : -y);
+                image.rectTransform.sizeDelta = new Vector2(Mathf.Max(1440, bounds.x),
+                    height + (y == 0 ? 2 : 1) * overflow);
+            }
             image.color = color;
             image.raycastTarget = false;
         }

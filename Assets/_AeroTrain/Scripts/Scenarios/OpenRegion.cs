@@ -39,6 +39,8 @@ namespace AeroTrain
         readonly int quality, weather;
         readonly int worldSize;
         Material ground, asphalt, concrete, water, paint;
+        const int HabitatSize = 1024;
+        byte[] canopy = new byte[HabitatSize * HabitatSize];
         readonly OpenRegionWildlife wildlife;
         float refresh;
         public int ActiveSectors { get; private set; }
@@ -62,6 +64,10 @@ namespace AeroTrain
             water = MaterialCopy(Resources.Load<Material>(Art + "River"));
             var wet = weather == 4 ? .88f : weather == 2 ? .27f : .07f;
             ground.SetFloat("_Wet", wet);
+            var shingle = Resources.Load<Material>(Art + "rocky_trail");
+            ground.SetTexture("_Shingle", shingle.GetTexture("_BaseMap"));
+            ground.SetTexture("_ShingleNormal", shingle.GetTexture("_BumpMap"));
+            water.SetFloat("_ScreenReflection", quality is 2 or 3 ? 1 : 0);
             water.SetFloat("_Wet", weather == 4 ? 1 : 0);
             // Lift the dark scanned aggregate into the same exposure range as the apron.
             asphalt.SetColor("_BaseColor", new Color(1.75f, 1.83f, 1.90f));
@@ -85,6 +91,7 @@ namespace AeroTrain
             BuildWater();
             BuildSettlements();
             DressValley();
+            BakeCanopy();
             RenderOutdoorProbes();
             Physics.SyncTransforms();
             Tick(true);
@@ -170,7 +177,7 @@ namespace AeroTrain
                     vertices[v] = new Vector3(wx, y, wz);
                     normals[v] = new Vector3(heights[sample - 1] - heights[sample + 1], 2 * step,
                         heights[sample - stride] - heights[sample + stride]).normalized;
-                    float bank = 1 - Mathf.SmoothStep(0, 1, (Mathf.Abs(wx - OpenRegionLayout.River(wz)) - OpenRegionLayout.HalfRiver(wz)) / 9);
+                    float bank = 1 - Mathf.SmoothStep(0, 1, (Mathf.Abs(wx - OpenRegionLayout.River(wz)) - OpenRegionLayout.HalfRiver(wz)) / 6.5f);
                     float crop = 1 - OpenRegionLayout.Weight(new Vector2(wx, wz), new Vector2(-255, -152), 42, 69);
                     colors[v] = new Color(bank, crop, 0);
                     if (i < resolution && j < resolution)
@@ -220,7 +227,52 @@ namespace AeroTrain
             var item = Object.Instantiate(prefab, position, Quaternion.Euler(0, yaw, 0), container != null ? container : root);
             item.name = prefab.name;
             item.transform.localScale *= scale;
+            if (canopy != null)
+            {
+                float radius = id switch
+                {
+                    "WorldKit/tree" => 5.8f, "tree_small_02" => 2.2f,
+                    "Polish/fir_sapling" or "Polish/fir_sapling_medium" => 3.4f,
+                    "Visual14/namaqualand_boulder_05" or "Polish/shrub_02" => 1.65f,
+                    _ => 0
+                };
+                if (radius > 0) StampCanopy(point, radius * scale);
+            }
             return item;
+        }
+
+        // The compact footprint map drives contact darkening and leaf litter even
+        // outside the real-time shadow cascades. It never changes the collision mesh.
+        void StampCanopy(Vector2 position, float radius)
+        {
+            float toPixels = HabitatSize / (float)worldSize;
+            Vector2 center = (position - Vector2.one * OpenRegionLayout.Minimum) * toPixels - Vector2.one * .5f;
+            float r = radius * toPixels;
+            int x0 = Mathf.Max(0, Mathf.FloorToInt(center.x - r)), x1 = Mathf.Min(HabitatSize - 1, Mathf.CeilToInt(center.x + r));
+            int z0 = Mathf.Max(0, Mathf.FloorToInt(center.y - r)), z1 = Mathf.Min(HabitatSize - 1, Mathf.CeilToInt(center.y + r));
+            float scale = 1 / (r * r);
+            for (int z = z0; z <= z1; z++)
+            for (int x = x0; x <= x1; x++)
+            {
+                float dx = x - center.x, dz = z - center.y;
+                float weight = Mathf.Max(0, 1 - (dx * dx + dz * dz) * scale);
+                int index = z * HabitatSize + x;
+                canopy[index] = (byte)Mathf.Max(canopy[index], Mathf.RoundToInt(255 * weight * weight));
+            }
+        }
+
+        void BakeCanopy()
+        {
+            var texture = new Texture2D(HabitatSize, HabitatSize, TextureFormat.R8, true, true)
+            {
+                name = "Покров леса", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear
+            };
+            texture.SetPixelData(canopy, 0);
+            texture.Apply(true, true);
+            owned.Add(texture);
+            ground.SetTexture("_Canopy", texture);
+            ground.SetFloat("_HabitatSpan", worldSize);
+            canopy = null;
         }
 
         void BuildVegetation(int x, int z, bool playable)

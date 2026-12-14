@@ -15,7 +15,7 @@ namespace AeroTrain
 {
     public sealed partial class TrainingInterface
     {
-        static string EvidenceFolder => Path.Combine(Application.persistentDataPath, "QA", "FlightRefresh");
+        static string EvidenceFolder => Path.Combine(Application.persistentDataPath, "QA", "Landscape");
 
         readonly struct TourLeg
         {

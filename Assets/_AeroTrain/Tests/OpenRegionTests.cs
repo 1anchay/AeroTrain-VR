@@ -44,6 +44,15 @@ namespace AeroTrain.Tests
             var root = GameObject.Find("AeroTrain Open Region");
             Assert.That(root, Is.Not.Null);
             Assert.That(root.GetComponentsInChildren<MeshCollider>().Count(c => c.name.StartsWith("Рельеф ")), Is.EqualTo(16));
+            var terrain = root.GetComponentsInChildren<MeshRenderer>().First(r => r.name.StartsWith("Рельеф "));
+            var cover = terrain.sharedMaterial.GetTexture("_Canopy") as Texture2D;
+            Assert.That(cover, Is.Not.Null);
+            Assert.That(cover.width, Is.EqualTo(1024));
+            Assert.That(cover.isReadable, Is.False, "The CPU copy must be released after upload");
+            Assert.That(terrain.sharedMaterial.GetTexture("_Shingle"), Is.Not.Null);
+            var water = GameObject.Find("Река Заречная").GetComponent<MeshRenderer>();
+            Assert.That(water.sharedMaterial.shader.isSupported, Is.True);
+            Assert.That(water.sharedMaterial.GetFloat("_ScreenReflection"), Is.EqualTo(1));
             var ui = Object.FindAnyObjectByType<TrainingInterface>();
             var flight = Object.FindAnyObjectByType<DroneFlightController>();
             Assert.That(ui.onboard.enabled && ui.onboard.farClipPlane >= 900, Is.True);

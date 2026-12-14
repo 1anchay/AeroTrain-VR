@@ -49,6 +49,8 @@ namespace AeroTrain
             colors.pressedColor = primary ? new Color(.91f, .58f, .19f) : FlightGlass;
             colors.fadeDuration = .09f;
             button.colors = colors;
+            // Newly built rows must not flash white during the first transition.
+            button.targetGraphic.CrossFadeColor(colors.normalColor, 0, true, true);
             return button;
         }
 
