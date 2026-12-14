@@ -1,0 +1,5 @@
+{
+  "name": "AeroTrain.Runtime",
+  "rootNamespace": "AeroTrain",
+  "references": ["Unity.InputSystem", "UnityEngine.UI", "Unity.XR.Management", "Unity.XR.CoreUtils", "Unity.XR.Interaction.Toolkit", "Unity.RenderPipelines.Universal.Runtime", "Unity.RenderPipelines.Core.Runtime"]
+}

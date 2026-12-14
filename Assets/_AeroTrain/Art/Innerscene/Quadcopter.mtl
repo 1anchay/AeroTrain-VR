@@ -1,0 +1,26 @@
+newmtl blue
+Kd 0.023529 0.129412 0.278431
+
+newmtl black
+Kd 0.019608 0.023529 0.027451
+
+newmtl glass
+Kd 0.019608 0.066667 0.090196
+
+newmtl green
+Kd 0.035294 0.200000 0.070588
+
+newmtl orange
+Kd 0.858824 0.219608 0.019608
+
+newmtl steel
+Kd 0.270588 0.309804 0.349020
+
+newmtl white
+Kd 0.800000 0.819608 0.800000
+
+newmtl red
+Kd 0.450980 0.023529 0.019608
+
+newmtl chrome
+Kd 0.650980 0.698039 0.760784

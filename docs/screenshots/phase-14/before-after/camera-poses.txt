@@ -1,0 +1,10 @@
+Apron eye=25.00/3.00/7.00 aim=28.00/2.00/16.00 fov=72 resolution=1600x900 weather=0
+GroundDetail eye=24.90/1.25/8.90 aim=26.40/0.16/13.00 fov=72 resolution=1600x900 weather=0
+Gates eye=26.80/2.70/10.00 aim=28.00/3.20/22.00 fov=72 resolution=1600x900 weather=0
+Tunnel eye=28.00/3.00/23.00 aim=28.00/3.00/33.00 fov=72 resolution=1600x900 weather=0
+ContainerYard eye=23.00/2.40/6.00 aim=23.00/2.30/24.00 fov=72 resolution=1600x900 weather=0
+HangarInterior eye=34.00/3.30/38.00 aim=35.00/2.20/46.00 fov=72 resolution=1600x900 weather=0
+UrbanStreet eye=109.00/4.00/-3.00 aim=112.00/3.20/28.00 fov=72 resolution=1600x900 weather=0
+Woodland eye=119.00/7.60/3.00 aim=128.00/4.70/23.00 fov=72 resolution=1600x900 weather=0
+River eye=168.00/5.80/14.00 aim=167.00/-0.70/33.00 fov=72 resolution=1600x900 weather=0
+Sunset eye=24.00/4.50/10.00 aim=26.00/3.50/30.00 fov=72 resolution=1600x900 weather=3

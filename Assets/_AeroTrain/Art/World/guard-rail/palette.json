@@ -1,0 +1,13 @@
+{
+  "materials": [
+    {
+      "name": "guard-rail_body_pbr",
+      "r": 1,
+      "g": 1,
+      "b": 1,
+      "roughness": 0.45,
+      "metallic": 0,
+      "texture": "body.jpg"
+    }
+  ]
+}

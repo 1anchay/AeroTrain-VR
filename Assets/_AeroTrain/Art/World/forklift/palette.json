@@ -1,0 +1,53 @@
+{
+  "materials": [
+    {
+      "name": "forklift_body_pbr",
+      "r": 1,
+      "g": 1,
+      "b": 1,
+      "roughness": 0.45,
+      "metallic": 0,
+      "texture": "body.jpg"
+    },
+    {
+      "name": "forklift_frame_charcoal_x",
+      "r": 0.045186,
+      "g": 0.049707,
+      "b": 0.068478,
+      "roughness": 0.55,
+      "metallic": 0.0
+    },
+    {
+      "name": "forklift_paint_butter_x",
+      "r": 0.921582,
+      "g": 0.64448,
+      "b": 0.168269,
+      "roughness": 0.42,
+      "metallic": 0.0
+    },
+    {
+      "name": "forklift_tank_cream_x",
+      "r": 0.921582,
+      "g": 0.846873,
+      "b": 0.73791,
+      "roughness": 0.45,
+      "metallic": 0.0
+    },
+    {
+      "name": "forklift_tire_x",
+      "r": 0.03434,
+      "g": 0.036889,
+      "b": 0.048172,
+      "roughness": 0.82,
+      "metallic": 0.0
+    },
+    {
+      "name": "forklift_trim_white_x",
+      "r": 0.964686,
+      "g": 0.938686,
+      "b": 0.896269,
+      "roughness": 0.5,
+      "metallic": 0.0
+    }
+  ]
+}

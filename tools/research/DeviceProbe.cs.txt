@@ -1,0 +1,20 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+
+public sealed class DeviceProbe : MonoBehaviour
+{
+    int keys, pointers;
+    void OnEnable() => InputSystem.onEvent += Observe;
+    void OnDisable() => InputSystem.onEvent -= Observe;
+
+    void Observe(InputEventPtr input, InputDevice device)
+    {
+        if (!input.IsA<StateEvent>() && !input.IsA<DeltaStateEvent>()) return;
+        if (device is Keyboard) keys++;
+        if (device is Mouse) pointers++;
+    }
+
+    void OnGUI() => GUILayout.Label($"focus={Application.isFocused} cursor={Cursor.lockState} " +
+        $"devices={InputSystem.devices.Count} keyboard={keys} pointer={pointers}");
+}

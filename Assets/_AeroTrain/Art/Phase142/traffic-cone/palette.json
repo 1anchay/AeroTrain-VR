@@ -1,0 +1,37 @@
+{
+  "materials": [
+    {
+      "name": "cone_inside",
+      "r": 0.584078,
+      "g": 0.056128,
+      "b": 0.004391,
+      "roughness": 0.7,
+      "metallic": 0.0
+    },
+    {
+      "name": "cone_orange",
+      "r": 1.0,
+      "g": 0.102242,
+      "b": 0.006995,
+      "roughness": 0.55,
+      "metallic": 0.0
+    },
+    {
+      "name": "reflective_band",
+      "r": 1,
+      "g": 1,
+      "b": 1,
+      "roughness": 0.3,
+      "metallic": 0.0,
+      "texture": "paint-2.jpg"
+    },
+    {
+      "name": "rubber_base",
+      "r": 0.01096,
+      "g": 0.011612,
+      "b": 0.012983,
+      "roughness": 0.92,
+      "metallic": 0.0
+    }
+  ]
+}

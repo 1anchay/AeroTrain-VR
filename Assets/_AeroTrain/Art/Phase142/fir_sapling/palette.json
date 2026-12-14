@@ -1,0 +1,20 @@
+{
+  "materials": [
+    {
+      "name": "branches",
+      "texture": "branches.jpg",
+      "normal": "branches-normal.jpg",
+      "mask": "branches-mask.png",
+      "roughness": 0.8,
+      "metallic": 0
+    },
+    {
+      "name": "twigs",
+      "texture": "twigs.png",
+      "normal": "twigs-normal.jpg",
+      "mask": "twigs-mask.png",
+      "roughness": 0.8,
+      "metallic": 0
+    }
+  ]
+}

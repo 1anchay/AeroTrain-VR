@@ -1,0 +1,82 @@
+{
+  "materials": [
+    {
+      "name": "barn_body_pbr",
+      "r": 1,
+      "g": 1,
+      "b": 1,
+      "roughness": 0.48,
+      "metallic": 0,
+      "texture": "paint-0.jpg",
+      "normal": "normal-0.jpg",
+      "mask": "mask-0.png"
+    },
+    {
+      "name": "barn_roof_charcoal_x.001",
+      "r": 0.045186,
+      "g": 0.049707,
+      "b": 0.068478,
+      "roughness": 0.6,
+      "metallic": 0.0
+    },
+    {
+      "name": "barn_roof_charcoal_x.002",
+      "r": 0.045186,
+      "g": 0.049707,
+      "b": 0.068478,
+      "roughness": 0.6,
+      "metallic": 0.0
+    },
+    {
+      "name": "barn_trim_pbr",
+      "r": 1,
+      "g": 1,
+      "b": 1,
+      "roughness": 0.48,
+      "metallic": 0,
+      "texture": "paint-3.jpg",
+      "normal": "normal-3.jpg",
+      "mask": "mask-3.png"
+    },
+    {
+      "name": "barn_trim_white_x.001",
+      "r": 0.964686,
+      "g": 0.938686,
+      "b": 0.896269,
+      "roughness": 0.5,
+      "metallic": 0.0
+    },
+    {
+      "name": "barn_trim_white_x.002",
+      "r": 0.964686,
+      "g": 0.938686,
+      "b": 0.896269,
+      "roughness": 0.5,
+      "metallic": 0.0
+    },
+    {
+      "name": "barn_wall_coral_x",
+      "r": 0.854993,
+      "g": 0.198069,
+      "b": 0.14996,
+      "roughness": 0.8,
+      "metallic": 0.0
+    },
+    {
+      "name": "barn_wall_coral_x.001",
+      "r": 0.854993,
+      "g": 0.198069,
+      "b": 0.14996,
+      "roughness": 0.8,
+      "metallic": 0.0
+    },
+    {
+      "name": "barn_wall_coral_x.002",
+      "r": 0.854993,
+      "g": 0.198069,
+      "b": 0.14996,
+      "roughness": 0.8,
+      "metallic": 0.0
+    }
+  ]
+}

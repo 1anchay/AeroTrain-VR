@@ -1,0 +1,60 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1af5ed22b4a842c4aa7dbbcb09e2ec71, type: 3}
+  m_EditorClassIdentifier: AeroTrain.Runtime::AeroTrain.ScenarioDefinition
+  configurationVersion: 1.0
+  dataSource: synthetic_training
+  difficultyWeights: {reaction: 0.1666666666667, concurrentTasks: 0.1666666666667, unpredictability: 0.1666666666667, disturbances: 0.1666666666667, errorConsequences: 0.1666666666667, supportDemand: 0.1666666666667}
+  assessmentWeights:
+  - 1
+  - 1
+  - 1
+  - 1
+  - 1
+  - 1
+  battery: 1
+  interactiveFlight: 1
+  energy: {capacityWh: 2.4, emptyVolts: 12.8, fullVolts: 16.8, thermalTimeSeconds: 75, thermalGainCelsiusPerWatt: 0.085}
+  initialProfile: 2
+  maximumSimulationSeconds: 150
+  ambientCelsius: 20
+  lowChargeThreshold: 20
+  minimumObservationSeconds: 3
+  environment: "TrainingGround, ясный день, исходная позиция на площадке"
+  completion: "Выполните контрольные пункты. Завершите занятие с аппаратом на площадке."
+  assessment: "Учитываются только подтверждённые действия. Границы и безопасное завершение учитываются отдельно."
+  m_Name: EnergyMonitoring
+  scenarioId: energy-monitoring
+  level: 3
+  title: "Контроль энергетического состояния"
+  description: "Исследуйте преднамеренно низкий модельный заряд и ограничение прогноза. Можно наблюдать аппарат на площадке."
+  objective: "Объясните прогноз и подтвердите предупреждение перед завершением."
+  initialCharge: 24
+  prerequisite: "civil-inspection"
+  difficultyVector: {reaction: 0.3, concurrentTasks: 0.5, unpredictability: 0, disturbances: 0, errorConsequences: 0.18, supportDemand: 0.14}
+  briefingQuestion: "Что нужно отслеживать в этом задании?"
+  correctAnswer: "Заряд, прогноз и предупреждения"
+  incorrectAnswer: "Только высоту"
+  hint: "Прогноз рассчитан при сохранении текущей нагрузки. На средней нагрузке порог будет пересечён примерно через 6 секунд."
+  objectives:
+  - trigger: 0
+    criterion: 0
+    label: "Выбрать контролируемые параметры"
+  - trigger: 5
+    criterion: 2
+    label: "Объяснить условие прогноза"
+  - trigger: 6
+    criterion: 3
+    label: "Подтвердить низкий заряд"
+  - trigger: 7
+    criterion: 5
+    label: "Завершить после обработки предупреждения"

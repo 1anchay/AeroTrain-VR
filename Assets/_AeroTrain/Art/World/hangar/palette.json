@@ -1,0 +1,85 @@
+{
+  "materials": [
+    {
+      "name": "hangar_body_pbr",
+      "r": 1,
+      "g": 1,
+      "b": 1,
+      "roughness": 0.45,
+      "metallic": 0,
+      "texture": "body.jpg"
+    },
+    {
+      "name": "hangar_door_inner_blue_x",
+      "r": 0.158961,
+      "g": 0.366253,
+      "b": 0.745404,
+      "roughness": 0.45,
+      "metallic": 0.0
+    },
+    {
+      "name": "hangar_door_inner_glass_x",
+      "r": 0.62396,
+      "g": 0.791298,
+      "b": 0.887923,
+      "roughness": 0.15,
+      "metallic": 0.0
+    },
+    {
+      "name": "hangar_door_inner_grey_x",
+      "r": 0.47932,
+      "g": 0.527115,
+      "b": 0.584078,
+      "roughness": 0.4,
+      "metallic": 0.25
+    },
+    {
+      "name": "hangar_door_inner_white_x",
+      "r": 0.896269,
+      "g": 0.913099,
+      "b": 0.930111,
+      "roughness": 0.5,
+      "metallic": 0.0
+    },
+    {
+      "name": "hangar_door_outer_blue_x",
+      "r": 0.158961,
+      "g": 0.366253,
+      "b": 0.745404,
+      "roughness": 0.45,
+      "metallic": 0.0
+    },
+    {
+      "name": "hangar_door_outer_glass_x",
+      "r": 0.62396,
+      "g": 0.791298,
+      "b": 0.887923,
+      "roughness": 0.15,
+      "metallic": 0.0
+    },
+    {
+      "name": "hangar_door_outer_grey_x",
+      "r": 0.47932,
+      "g": 0.527115,
+      "b": 0.584078,
+      "roughness": 0.4,
+      "metallic": 0.25
+    },
+    {
+      "name": "hangar_door_outer_white_x",
+      "r": 0.896269,
+      "g": 0.913099,
+      "b": 0.930111,
+      "roughness": 0.5,
+      "metallic": 0.0
+    },
+    {
+      "name": "hangar_glow_lamp_x",
+      "r": 0.904661,
+      "g": 0.62396,
+      "b": 0.102242,
+      "roughness": 0.3,
+      "metallic": 0.0
+    }
+  ]
+}

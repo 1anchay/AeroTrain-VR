@@ -1,0 +1,10 @@
+newmtl warehouse_body_pbr
+Kd 1 1 1
+newmtl warehouse_concrete_x
+Kd 0.62396 0.590619 0.539479
+newmtl warehouse_glass_x.001
+Kd 0.093059 0.158961 0.262251
+newmtl warehouse_hall_pbr
+Kd 1 1 1
+newmtl warehouse_trim_white_x.001
+Kd 0.964686 0.938686 0.896269

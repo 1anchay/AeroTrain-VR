@@ -1,0 +1,22 @@
+{
+  "materials": [
+    {
+      "name": "street-light_body_pbr",
+      "r": 1,
+      "g": 1,
+      "b": 1,
+      "roughness": 0.45,
+      "metallic": 0,
+      "texture": "body.jpg"
+    },
+    {
+      "name": "street-light_led_panel",
+      "r": 1,
+      "g": 1,
+      "b": 1,
+      "roughness": 0.12,
+      "metallic": 0.0,
+      "texture": "detail.jpg"
+    }
+  ]
+}

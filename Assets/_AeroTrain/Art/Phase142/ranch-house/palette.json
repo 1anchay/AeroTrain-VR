@@ -1,0 +1,151 @@
+{
+  "materials": [
+    {
+      "name": "ranch-house_blossom_x",
+      "r": 0.921582,
+      "g": 0.64448,
+      "b": 0.168269,
+      "roughness": 0.6,
+      "metallic": 0.0
+    },
+    {
+      "name": "ranch-house_body_pbr",
+      "r": 1,
+      "g": 1,
+      "b": 1,
+      "roughness": 0.48,
+      "metallic": 0,
+      "texture": "paint-1.jpg",
+      "normal": "normal-1.jpg",
+      "mask": "mask-1.png"
+    },
+    {
+      "name": "ranch-house_brass_x",
+      "r": 0.863157,
+      "g": 0.545724,
+      "b": 0.102242,
+      "roughness": 0.35,
+      "metallic": 0.3
+    },
+    {
+      "name": "ranch-house_dark_x",
+      "r": 0.045186,
+      "g": 0.049707,
+      "b": 0.068478,
+      "roughness": 0.95,
+      "metallic": 0.0
+    },
+    {
+      "name": "ranch-house_deck_wood_x",
+      "r": 0.768151,
+      "g": 0.496933,
+      "b": 0.238398,
+      "roughness": 0.65,
+      "metallic": 0.0
+    },
+    {
+      "name": "ranch-house_door_coral_x",
+      "r": 0.854993,
+      "g": 0.198069,
+      "b": 0.14996,
+      "roughness": 0.5,
+      "metallic": 0.0
+    },
+    {
+      "name": "ranch-house_glint_x",
+      "r": 0.62396,
+      "g": 0.806952,
+      "b": 0.871367,
+      "roughness": 0.1,
+      "metallic": 0.0
+    },
+    {
+      "name": "ranch-house_iron_x",
+      "r": 0.045186,
+      "g": 0.049707,
+      "b": 0.068478,
+      "roughness": 0.5,
+      "metallic": 0.0
+    },
+    {
+      "name": "ranch-house_lamp_glow_x",
+      "r": 0.921582,
+      "g": 0.64448,
+      "b": 0.168269,
+      "roughness": 0.3,
+      "metallic": 0.0
+    },
+    {
+      "name": "ranch-house_leaves_x",
+      "r": 0.238398,
+      "g": 0.48515,
+      "b": 0.254152,
+      "roughness": 0.7,
+      "metallic": 0.0
+    },
+    {
+      "name": "ranch-house_mat_rim_x",
+      "r": 0.262251,
+      "g": 0.102242,
+      "b": 0.045186,
+      "roughness": 0.85,
+      "metallic": 0.0
+    },
+    {
+      "name": "ranch-house_mat_x",
+      "r": 0.391572,
+      "g": 0.162029,
+      "b": 0.072272,
+      "roughness": 0.9,
+      "metallic": 0.0
+    },
+    {
+      "name": "ranch-house_post_wood_x",
+      "r": 0.262251,
+      "g": 0.102242,
+      "b": 0.045186,
+      "roughness": 0.7,
+      "metallic": 0.0
+    },
+    {
+      "name": "ranch-house_pot_x",
+      "r": 0.584078,
+      "g": 0.162029,
+      "b": 0.111932,
+      "roughness": 0.75,
+      "metallic": 0.0
+    },
+    {
+      "name": "ranch-house_shutter_wood_x",
+      "r": 0.651406,
+      "g": 0.327778,
+      "b": 0.114435,
+      "roughness": 0.6,
+      "metallic": 0.0
+    },
+    {
+      "name": "ranch-house_stone_grey_x",
+      "r": 0.48515,
+      "g": 0.456411,
+      "b": 0.423268,
+      "roughness": 0.85,
+      "metallic": 0.0
+    },
+    {
+      "name": "ranch-house_trim_white_x",
+      "r": 0.964686,
+      "g": 0.938686,
+      "b": 0.896269,
+      "roughness": 0.5,
+      "metallic": 0.0
+    },
+    {
+      "name": "ranch-house_window_glass_x",
+      "r": 0.212231,
+      "g": 0.381326,
+      "b": 0.584078,
+      "roughness": 0.12,
+      "metallic": 0.0
+    }
+  ]
+}

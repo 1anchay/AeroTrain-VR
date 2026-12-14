@@ -1,0 +1,6 @@
+participant,condition,synthetic,eligible,qa,protocol,configuration,input_mode,baseline_observed,baseline_errors,control_observed,repeated_errors
+demo-a1,A,1,0,0,adaptive-demo-1,industrial-demo,desktop,5,3,3,2
+demo-a2,A,1,0,0,adaptive-demo-1,industrial-demo,desktop,5,2,2,1
+demo-b1,B,1,0,0,adaptive-demo-1,industrial-demo,desktop,5,3,3,1
+demo-b2,B,1,0,0,adaptive-demo-1,industrial-demo,desktop,5,2,2,0
+demo-qa,A,1,0,1,adaptive-demo-1,industrial-demo,desktop,5,3,3,2

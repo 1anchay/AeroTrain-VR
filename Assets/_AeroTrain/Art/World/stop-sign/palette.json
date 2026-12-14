@@ -1,0 +1,29 @@
+{
+  "materials": [
+    {
+      "name": "stop-sign_body_pbr",
+      "r": 1,
+      "g": 1,
+      "b": 1,
+      "roughness": 0.45,
+      "metallic": 0,
+      "texture": "body.jpg"
+    },
+    {
+      "name": "stop-sign_reflective_red",
+      "r": 0.508881,
+      "g": 0.006512,
+      "b": 0.014444,
+      "roughness": 0.34,
+      "metallic": 0.0
+    },
+    {
+      "name": "stop-sign_reflective_white",
+      "r": 0.871367,
+      "g": 0.871367,
+      "b": 0.83077,
+      "roughness": 0.32,
+      "metallic": 0.0
+    }
+  ]
+}

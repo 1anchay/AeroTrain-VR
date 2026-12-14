@@ -1,0 +1,1470 @@
+{
+  "product": "AeroTrain VR",
+  "phase": "14.2",
+  "date": "2026-12-03",
+  "status": [
+    "PARTIAL",
+    "VISUAL REVIEW REQUIRED"
+  ],
+  "unity": "6000.4.1f1",
+  "urp": "17.4.0",
+  "target": "StandaloneWindows64",
+  "build_revision": "9af255d300167130132ce1ce4a9ded732f91e901",
+  "build_path": "Builds/Phase14.2/AeroTrainVR.exe",
+  "revision_embedded_and_verified": true,
+  "baseline_revision": "1bc559c250f53fab647a67e2a42200bae6ab87c2",
+  "sha256": {
+    "AeroTrainVR.exe": "43eb56e1eaa1fbb73e3176576ddab0ee9dd661ef99ee985c0fd7ce77d6566293",
+    "AeroTrainVR_Data/resources.assets": "14f8bdcdd1f6a61d666dc951e069f49a41caef9a7ef8e225f0d6f7dd9b851a0d",
+    "AeroTrainVR_Data/Managed/AeroTrain.Runtime.dll": "17e2f56b57c60481d34518ae0f7c271d24f1443ea3376b7f3d6d60b260c886e4",
+    "UnityPlayer.dll": "6de272f5c781f1ca07c17f1af914d5bcc6cce51eb17678b784e9f6e15c017387",
+    "OpenRegion-Collision.mp4": "fcff42d6a40ea45a00616ed3fe48d8825aa758411fa8c6c3cd246b09c8b11785",
+    "OpenRegion-ContinuousFlight.mp4": "66814dc8209147f10fb14066381efd3d184b80144880a814eb019641be4e4219",
+    "OpenRegion-Course.mp4": "ecd8abb341ac68e40f857bc8ce4857a11d3828d5162a4f57ab5a4c112043c9c3",
+    "OpenRegion-Farm.mp4": "b9aaaf78ecc603de5c1a309e6e2180535addf945e9bcd4ea05c4a644f5372990",
+    "OpenRegion-Hangar-1.mp4": "b70ddc8025fdf1e81a2e8bbfa94a62acfde43811f23916c50d048acafbe8f3fe",
+    "OpenRegion-Hangar-2.mp4": "c8181f175c14f4ec7c27163ae8134bad1939b046a8c3fe1599e54bbce0fac3be",
+    "OpenRegion-Night.mp4": "a295393c9341c683c3b1a305015e1b91d7e05cbf481e2e1c76d782b5fc45dbf8",
+    "OpenRegion-Rain.mp4": "30f26f3f9137ae2fc7bb366b0b10e52d28748e106acb591af761c60f5b67804f",
+    "OpenRegion-River.mp4": "ba31ac99eb6465dfd498ceeca7aca8c086b92b71f89c92eb2c45cb9b2ea8eeaa",
+    "OpenRegion-Town.mp4": "49f17fa8aed2d203391660b4df93e429818d7951e150b27f4cfb7bb60526eb26",
+    "OpenRegion-Woodland.mp4": "2192c4ec38f0d9bb139395fa95d42a2dfa1227c11e9d6223a76eb1c826f0e81a"
+  },
+  "region": {
+    "size_m": [
+      1000,
+      1000
+    ],
+    "start_count": 5,
+    "terrain_tiles": 16,
+    "comparison_pairs": 24,
+    "screen_size": [
+      1600,
+      900
+    ],
+    "camera_fov_deg": 72,
+    "lighting": {
+      "scenarios": 3,
+      "unity_probes_per_scenario": 2085,
+      "runtime_grid": [
+        41,
+        41
+      ],
+      "runtime_spacing_m": 25
+    }
+  },
+  "PlayMode_test_revision": "64e00e8a80d54587a5c4a901dcdff1378a883a17",
+  "test_results": {
+    "EditMode": {
+      "total": 28,
+      "passed": 28,
+      "failed": 0,
+      "skipped": 0,
+      "inconclusive": 0
+    },
+    "PlayMode": {
+      "total": 29,
+      "passed": 29,
+      "failed": 0,
+      "skipped": 0,
+      "inconclusive": 0
+    },
+    "Python": {
+      "passed": 6,
+      "total": 6
+    }
+  },
+  "desktop": {
+    "site": "OpenRegion",
+    "quality": "2",
+    "start": "0",
+    "software_input": "true",
+    "passed": "True",
+    "default_fpv": "True",
+    "photo_saved": "True",
+    "landed": "False",
+    "height_m": "5.05",
+    "moved_m": "2.87",
+    "heading_deg": "6.2",
+    "rendered_fps": "25.8",
+    "p95_ms": "10.0",
+    "cpu_ms": "39.03",
+    "gpu_ms": "3.14",
+    "world_ready_ms": "3571",
+    "unity_alloc_mib": "229.4"
+  },
+  "hardware_openxr": "NOT RUN",
+  "software_openxr_fallback": {
+    "site": "OpenRegion",
+    "quality": "4",
+    "start": "0",
+    "software_input": "true",
+    "passed": "True",
+    "default_fpv": "True",
+    "photo_saved": "True",
+    "landed": "False",
+    "height_m": "5.40",
+    "moved_m": "3.11",
+    "heading_deg": "6.6",
+    "rendered_fps": "21.3",
+    "p95_ms": "20.0",
+    "cpu_ms": "47.31",
+    "gpu_ms": "4.25",
+    "world_ready_ms": "4213",
+    "unity_alloc_mib": "226.7"
+  },
+  "media": {
+    "OpenRegion-Collision.mp4": {
+      "seconds": 26.07,
+      "fps": 15.0,
+      "size": [
+        1600,
+        900
+      ]
+    },
+    "OpenRegion-ContinuousFlight.mp4": {
+      "seconds": 428.67,
+      "fps": 15.0,
+      "size": [
+        1600,
+        900
+      ]
+    },
+    "OpenRegion-Course.mp4": {
+      "seconds": 40.47,
+      "fps": 15.0,
+      "size": [
+        1600,
+        900
+      ]
+    },
+    "OpenRegion-Farm.mp4": {
+      "seconds": 28.67,
+      "fps": 15.0,
+      "size": [
+        1600,
+        900
+      ]
+    },
+    "OpenRegion-Hangar-1.mp4": {
+      "seconds": 45.4,
+      "fps": 15.0,
+      "size": [
+        1600,
+        900
+      ]
+    },
+    "OpenRegion-Hangar-2.mp4": {
+      "seconds": 31.13,
+      "fps": 15.0,
+      "size": [
+        1600,
+        900
+      ]
+    },
+    "OpenRegion-Night.mp4": {
+      "seconds": 68.33,
+      "fps": 15.0,
+      "size": [
+        1600,
+        900
+      ]
+    },
+    "OpenRegion-Rain.mp4": {
+      "seconds": 58.33,
+      "fps": 15.0,
+      "size": [
+        1600,
+        900
+      ]
+    },
+    "OpenRegion-River.mp4": {
+      "seconds": 59.67,
+      "fps": 15.0,
+      "size": [
+        1600,
+        900
+      ]
+    },
+    "OpenRegion-Town.mp4": {
+      "seconds": 57.53,
+      "fps": 15.0,
+      "size": [
+        1600,
+        900
+      ]
+    },
+    "OpenRegion-Woodland.mp4": {
+      "seconds": 52.8,
+      "fps": 15.0,
+      "size": [
+        1600,
+        900
+      ]
+    }
+  },
+  "continuous_flight": {
+    "mode": "Tour",
+    "passed": "True",
+    "captured": "True",
+    "frames": "4131",
+    "seconds": "428.77",
+    "distance_m": "1473.86",
+    "max_speed": "8.22",
+    "max_frame_step_m": "2.05",
+    "sector_changes": "186",
+    "impacts": "0",
+    "lift": "1.000",
+    "landed": "False",
+    "landing_speed": "0.00",
+    "p99_ms": "0.00",
+    "low_1pct_fps": "0.00",
+    "avg_fps": "0.00",
+    "cpu_ms": "0.00",
+    "gpu_ms": "0.00",
+    "world_ready_ms": "3380"
+  },
+  "continuous_and_weather_recording_revision": "c2738bd4e3ecc3ba4fbd53edf44c814cd587423d",
+  "flight_waypoints": [
+    {
+      "name": "takeoff",
+      "seconds": 5.36,
+      "position_m": [
+        -3.43,
+        4.2,
+        -3.36
+      ]
+    },
+    {
+      "name": "apron",
+      "seconds": 16.32,
+      "position_m": [
+        26.36,
+        2.79,
+        9.55
+      ]
+    },
+    {
+      "name": "ring",
+      "seconds": 19.41,
+      "position_m": [
+        26.52,
+        2.8,
+        14.84
+      ]
+    },
+    {
+      "name": "ring-climb",
+      "seconds": 21.18,
+      "position_m": [
+        26.58,
+        7.91,
+        16.93
+      ]
+    },
+    {
+      "name": "raised-ring",
+      "seconds": 24.64,
+      "position_m": [
+        28.08,
+        8.89,
+        22.93
+      ]
+    },
+    {
+      "name": "tunnel",
+      "seconds": 31.87,
+      "position_m": [
+        28.31,
+        8.52,
+        32.69
+      ]
+    },
+    {
+      "name": "training-exit",
+      "seconds": 40.28,
+      "position_m": [
+        42.88,
+        13.26,
+        60.54
+      ]
+    },
+    {
+      "name": "west-bank",
+      "seconds": 59.98,
+      "position_m": [
+        61.19,
+        29.24,
+        131.53
+      ]
+    },
+    {
+      "name": "forest",
+      "seconds": 80.25,
+      "position_m": [
+        52.72,
+        38.21,
+        209.61
+      ]
+    },
+    {
+      "name": "river",
+      "seconds": 102.63,
+      "position_m": [
+        116.5,
+        46.28,
+        246.62
+      ]
+    },
+    {
+      "name": "east-bank",
+      "seconds": 120.57,
+      "position_m": [
+        165.4,
+        41.72,
+        212.19
+      ]
+    },
+    {
+      "name": "approach",
+      "seconds": 138.03,
+      "position_m": [
+        207.87,
+        23.76,
+        148.96
+      ]
+    },
+    {
+      "name": "yard",
+      "seconds": 161.04,
+      "position_m": [
+        225.57,
+        10.73,
+        104.35
+      ]
+    },
+    {
+      "name": "hangar-entry",
+      "seconds": 171.66,
+      "position_m": [
+        224.1,
+        2.71,
+        117.84
+      ]
+    },
+    {
+      "name": "interior",
+      "seconds": 188.14,
+      "position_m": [
+        223.64,
+        2.71,
+        130.56
+      ]
+    },
+    {
+      "name": "hangar-exit",
+      "seconds": 195.26,
+      "position_m": [
+        224.84,
+        2.71,
+        118.0
+      ]
+    },
+    {
+      "name": "second-hall-approach",
+      "seconds": 203.54,
+      "position_m": [
+        248.32,
+        10.16,
+        113.69
+      ]
+    },
+    {
+      "name": "second-hall-entry",
+      "seconds": 212.21,
+      "position_m": [
+        253.49,
+        2.73,
+        122.58
+      ]
+    },
+    {
+      "name": "second-hall-interior",
+      "seconds": 222.75,
+      "position_m": [
+        254.38,
+        2.73,
+        135.66
+      ]
+    },
+    {
+      "name": "second-hall-exit",
+      "seconds": 230.94,
+      "position_m": [
+        253.17,
+        2.73,
+        121.98
+      ]
+    },
+    {
+      "name": "yard-exit",
+      "seconds": 248.21,
+      "position_m": [
+        225.37,
+        12.17,
+        93.45
+      ]
+    },
+    {
+      "name": "bridge",
+      "seconds": 276.94,
+      "position_m": [
+        104.45,
+        13.99,
+        91.63
+      ]
+    },
+    {
+      "name": "west-crossing",
+      "seconds": 292.82,
+      "position_m": [
+        15.05,
+        24.3,
+        90.82
+      ]
+    },
+    {
+      "name": "town-approach",
+      "seconds": 316.5,
+      "position_m": [
+        -115.63,
+        29.16,
+        120.08
+      ]
+    },
+    {
+      "name": "town",
+      "seconds": 340.57,
+      "position_m": [
+        -157.56,
+        9.21,
+        102.37
+      ]
+    },
+    {
+      "name": "street",
+      "seconds": 357.37,
+      "position_m": [
+        -157.65,
+        7.71,
+        139.61
+      ]
+    },
+    {
+      "name": "farm-road",
+      "seconds": 388.04,
+      "position_m": [
+        -153.43,
+        27.28,
+        -45.52
+      ]
+    },
+    {
+      "name": "farm-approach",
+      "seconds": 404.33,
+      "position_m": [
+        -186.25,
+        13.72,
+        -116.62
+      ]
+    },
+    {
+      "name": "farm",
+      "seconds": 424.52,
+      "position_m": [
+        -196.17,
+        7.84,
+        -154.47
+      ]
+    },
+    {
+      "name": "landing",
+      "seconds": 428.76,
+      "position_m": [
+        -195.16,
+        0.07,
+        -154.8
+      ]
+    }
+  ],
+  "collision_and_landing": {
+    "mode": "Collision",
+    "passed": "True",
+    "captured": "True",
+    "frames": "254",
+    "seconds": "26.23",
+    "distance_m": "54.78",
+    "max_speed": "7.91",
+    "max_frame_step_m": "1.45",
+    "sector_changes": "4",
+    "impacts": "1",
+    "lift": "0.756",
+    "landed": "True",
+    "landing_speed": "1.45",
+    "p99_ms": "0.00",
+    "low_1pct_fps": "0.00",
+    "avg_fps": "0.00",
+    "cpu_ms": "0.00",
+    "gpu_ms": "0.00",
+    "world_ready_ms": "12456"
+  },
+  "collision_waypoints": [
+    {
+      "name": "lift",
+      "seconds": 2.92,
+      "position_m": [
+        221.0,
+        3.02,
+        105.0
+      ]
+    },
+    {
+      "name": "collision-approach",
+      "seconds": 8.89,
+      "position_m": [
+        223.15,
+        2.99,
+        122.02
+      ]
+    },
+    {
+      "name": "collision",
+      "seconds": 12.95,
+      "position_m": [
+        223.44,
+        2.56,
+        138.26
+      ]
+    },
+    {
+      "name": "after-contact",
+      "seconds": 23.96,
+      "position_m": [
+        220.4,
+        1.36,
+        123.42
+      ]
+    },
+    {
+      "name": "damaged-landing",
+      "seconds": 26.22,
+      "position_m": [
+        220.05,
+        0.17,
+        122.97
+      ]
+    }
+  ],
+  "weather_flight": {
+    "Rain": {
+      "mode": "Weather-4",
+      "passed": "True",
+      "captured": "True",
+      "frames": "479",
+      "seconds": "58.53",
+      "distance_m": "108.90",
+      "max_speed": "5.83",
+      "max_frame_step_m": "0.81",
+      "sector_changes": "13",
+      "impacts": "0",
+      "lift": "1.000",
+      "landed": "False",
+      "landing_speed": "0.00",
+      "p99_ms": "0.00",
+      "low_1pct_fps": "0.00",
+      "avg_fps": "0.00",
+      "cpu_ms": "0.00",
+      "gpu_ms": "0.00",
+      "world_ready_ms": "5252"
+    },
+    "Night": {
+      "mode": "Weather-7",
+      "passed": "False",
+      "captured": "True",
+      "frames": "618",
+      "seconds": "68.55",
+      "distance_m": "49.12",
+      "max_speed": "5.12",
+      "max_frame_step_m": "0.62",
+      "sector_changes": "3",
+      "impacts": "0",
+      "lift": "1.000",
+      "landed": "False",
+      "landing_speed": "0.00",
+      "p99_ms": "0.00",
+      "low_1pct_fps": "0.00",
+      "avg_fps": "0.00",
+      "cpu_ms": "0.00",
+      "gpu_ms": "0.00",
+      "world_ready_ms": "4240"
+    }
+  },
+  "performance": {
+    "device": "NVIDIA GeForce RTX 3060 Ti / i5-12400F",
+    "resolution": [
+      1600,
+      900
+    ],
+    "capture_enabled": false,
+    "qa_moving_benchmark": {
+      "mode": "Profile-2-0",
+      "passed": "True",
+      "captured": "False",
+      "frames": "0",
+      "seconds": "186.59",
+      "distance_m": "581.20",
+      "max_speed": "6.76",
+      "max_frame_step_m": "0.31",
+      "sector_changes": "78",
+      "impacts": "0",
+      "lift": "1.000",
+      "landed": "False",
+      "landing_speed": "0.00",
+      "p99_ms": "10.09",
+      "low_1pct_fps": "32.04",
+      "avg_fps": "97.92",
+      "cpu_ms": "10.03",
+      "gpu_ms": "2.92",
+      "world_ready_ms": "3457"
+    },
+    "zone_reports": {
+      "Q2-W0": [
+        {
+          "name": "course",
+          "quality": "2",
+          "weather": "0",
+          "size": "1600x900",
+          "count": "847",
+          "fps": "99.65",
+          "low_1pct": "74.61",
+          "cpu_ms": "10.04",
+          "gpu_ms": "3.63",
+          "worst_ms": "20.01"
+        },
+        {
+          "name": "grove",
+          "quality": "2",
+          "weather": "0",
+          "size": "1600x900",
+          "count": "850",
+          "fps": "100.00",
+          "low_1pct": "99.05",
+          "cpu_ms": "10.00",
+          "gpu_ms": "3.13",
+          "worst_ms": "10.10"
+        },
+        {
+          "name": "yard",
+          "quality": "2",
+          "weather": "0",
+          "size": "1600x900",
+          "count": "850",
+          "fps": "100.00",
+          "low_1pct": "99.05",
+          "cpu_ms": "10.00",
+          "gpu_ms": "2.36",
+          "worst_ms": "10.10"
+        },
+        {
+          "name": "hall-1",
+          "quality": "2",
+          "weather": "0",
+          "size": "1600x900",
+          "count": "847",
+          "fps": "99.65",
+          "low_1pct": "74.62",
+          "cpu_ms": "10.04",
+          "gpu_ms": "2.72",
+          "worst_ms": "20.02"
+        },
+        {
+          "name": "hall-2",
+          "quality": "2",
+          "weather": "0",
+          "size": "1600x900",
+          "count": "851",
+          "fps": "100.00",
+          "low_1pct": "99.06",
+          "cpu_ms": "10.00",
+          "gpu_ms": "2.74",
+          "worst_ms": "10.10"
+        },
+        {
+          "name": "town",
+          "quality": "2",
+          "weather": "0",
+          "size": "1600x900",
+          "count": "850",
+          "fps": "100.00",
+          "low_1pct": "99.05",
+          "cpu_ms": "10.00",
+          "gpu_ms": "2.84",
+          "worst_ms": "10.10"
+        },
+        {
+          "name": "river",
+          "quality": "2",
+          "weather": "0",
+          "size": "1600x900",
+          "count": "769",
+          "fps": "90.36",
+          "low_1pct": "19.04",
+          "cpu_ms": "11.07",
+          "gpu_ms": "2.33",
+          "worst_ms": "80.01"
+        },
+        {
+          "name": "farm",
+          "quality": "2",
+          "weather": "0",
+          "size": "1600x900",
+          "count": "850",
+          "fps": "100.00",
+          "low_1pct": "99.06",
+          "cpu_ms": "10.00",
+          "gpu_ms": "1.57",
+          "worst_ms": "10.10"
+        }
+      ],
+      "Q2-W4": [
+        {
+          "name": "grove",
+          "quality": "2",
+          "weather": "4",
+          "size": "1600x900",
+          "count": "851",
+          "fps": "100.00",
+          "low_1pct": "99.03",
+          "cpu_ms": "10.01",
+          "gpu_ms": "3.10",
+          "worst_ms": "10.11"
+        },
+        {
+          "name": "yard",
+          "quality": "2",
+          "weather": "4",
+          "size": "1600x900",
+          "count": "850",
+          "fps": "100.00",
+          "low_1pct": "99.15",
+          "cpu_ms": "10.00",
+          "gpu_ms": "2.31",
+          "worst_ms": "10.09"
+        },
+        {
+          "name": "hall-1",
+          "quality": "2",
+          "weather": "4",
+          "size": "1600x900",
+          "count": "851",
+          "fps": "100.00",
+          "low_1pct": "99.23",
+          "cpu_ms": "10.00",
+          "gpu_ms": "2.69",
+          "worst_ms": "10.10"
+        }
+      ],
+      "Q2-W7": [
+        {
+          "name": "grove",
+          "quality": "2",
+          "weather": "7",
+          "size": "1600x900",
+          "count": "849",
+          "fps": "99.88",
+          "low_1pct": "89.32",
+          "cpu_ms": "10.01",
+          "gpu_ms": "3.46",
+          "worst_ms": "20.01"
+        },
+        {
+          "name": "yard",
+          "quality": "2",
+          "weather": "7",
+          "size": "1600x900",
+          "count": "850",
+          "fps": "100.00",
+          "low_1pct": "99.17",
+          "cpu_ms": "10.00",
+          "gpu_ms": "2.49",
+          "worst_ms": "10.10"
+        },
+        {
+          "name": "hall-1",
+          "quality": "2",
+          "weather": "7",
+          "size": "1600x900",
+          "count": "849",
+          "fps": "99.88",
+          "low_1pct": "89.35",
+          "cpu_ms": "10.01",
+          "gpu_ms": "2.82",
+          "worst_ms": "20.00"
+        }
+      ],
+      "Q0-W0": [
+        {
+          "name": "course",
+          "quality": "0",
+          "weather": "0",
+          "size": "1600x900",
+          "count": "848",
+          "fps": "99.76",
+          "low_1pct": "81.28",
+          "cpu_ms": "10.03",
+          "gpu_ms": "2.54",
+          "worst_ms": "20.01"
+        },
+        {
+          "name": "grove",
+          "quality": "0",
+          "weather": "0",
+          "size": "1600x900",
+          "count": "850",
+          "fps": "100.00",
+          "low_1pct": "99.12",
+          "cpu_ms": "10.00",
+          "gpu_ms": "2.59",
+          "worst_ms": "10.10"
+        },
+        {
+          "name": "yard",
+          "quality": "0",
+          "weather": "0",
+          "size": "1600x900",
+          "count": "851",
+          "fps": "100.00",
+          "low_1pct": "99.06",
+          "cpu_ms": "10.00",
+          "gpu_ms": "1.60",
+          "worst_ms": "10.10"
+        },
+        {
+          "name": "hall-1",
+          "quality": "0",
+          "weather": "0",
+          "size": "1600x900",
+          "count": "845",
+          "fps": "99.41",
+          "low_1pct": "64.01",
+          "cpu_ms": "10.06",
+          "gpu_ms": "2.47",
+          "worst_ms": "40.02"
+        },
+        {
+          "name": "hall-2",
+          "quality": "0",
+          "weather": "0",
+          "size": "1600x900",
+          "count": "850",
+          "fps": "100.00",
+          "low_1pct": "99.14",
+          "cpu_ms": "10.00",
+          "gpu_ms": "2.35",
+          "worst_ms": "10.10"
+        },
+        {
+          "name": "town",
+          "quality": "0",
+          "weather": "0",
+          "size": "1600x900",
+          "count": "851",
+          "fps": "100.00",
+          "low_1pct": "99.21",
+          "cpu_ms": "10.00",
+          "gpu_ms": "2.54",
+          "worst_ms": "10.10"
+        },
+        {
+          "name": "river",
+          "quality": "0",
+          "weather": "0",
+          "size": "1600x900",
+          "count": "850",
+          "fps": "100.00",
+          "low_1pct": "99.15",
+          "cpu_ms": "10.00",
+          "gpu_ms": "2.61",
+          "worst_ms": "10.10"
+        },
+        {
+          "name": "farm",
+          "quality": "0",
+          "weather": "0",
+          "size": "1600x900",
+          "count": "850",
+          "fps": "100.00",
+          "low_1pct": "99.12",
+          "cpu_ms": "10.00",
+          "gpu_ms": "1.66",
+          "worst_ms": "10.10"
+        }
+      ],
+      "Q3-W4": [
+        {
+          "name": "grove",
+          "quality": "3",
+          "weather": "4",
+          "size": "1600x900",
+          "count": "850",
+          "fps": "99.88",
+          "low_1pct": "89.38",
+          "cpu_ms": "10.01",
+          "gpu_ms": "4.26",
+          "worst_ms": "20.00"
+        }
+      ],
+      "Q4-W0": [
+        {
+          "name": "course",
+          "quality": "4",
+          "weather": "0",
+          "size": "1600x900",
+          "count": "821",
+          "fps": "96.41",
+          "low_1pct": "39.24",
+          "cpu_ms": "10.36",
+          "gpu_ms": "3.56",
+          "worst_ms": "54.55"
+        },
+        {
+          "name": "grove",
+          "quality": "4",
+          "weather": "0",
+          "size": "1600x900",
+          "count": "815",
+          "fps": "95.79",
+          "low_1pct": "52.74",
+          "cpu_ms": "10.43",
+          "gpu_ms": "3.54",
+          "worst_ms": "24.24"
+        },
+        {
+          "name": "yard",
+          "quality": "4",
+          "weather": "0",
+          "size": "1600x900",
+          "count": "843",
+          "fps": "99.20",
+          "low_1pct": "64.64",
+          "cpu_ms": "10.08",
+          "gpu_ms": "2.47",
+          "worst_ms": "18.66"
+        },
+        {
+          "name": "hall-1",
+          "quality": "4",
+          "weather": "0",
+          "size": "1600x900",
+          "count": "665",
+          "fps": "78.21",
+          "low_1pct": "22.50",
+          "cpu_ms": "12.77",
+          "gpu_ms": "3.17",
+          "worst_ms": "77.92"
+        },
+        {
+          "name": "hall-2",
+          "quality": "4",
+          "weather": "0",
+          "size": "1600x900",
+          "count": "804",
+          "fps": "94.37",
+          "low_1pct": "32.41",
+          "cpu_ms": "10.60",
+          "gpu_ms": "2.76",
+          "worst_ms": "39.51"
+        },
+        {
+          "name": "town",
+          "quality": "4",
+          "weather": "0",
+          "size": "1600x900",
+          "count": "841",
+          "fps": "98.84",
+          "low_1pct": "48.19",
+          "cpu_ms": "10.12",
+          "gpu_ms": "2.75",
+          "worst_ms": "24.29"
+        }
+      ]
+    },
+    "worst_frame_analysis": {
+      "after_change": {
+        "frames": 81,
+        "avg_fps": 100.08,
+        "low_1pct_fps": 99.08,
+        "worst_ms": 10.09
+      },
+      "after_steady": {
+        "frames": 18530,
+        "avg_fps": 98.07,
+        "low_1pct_fps": 33.72,
+        "worst_ms": 3430.13
+      },
+      "changes_in_slowest_percent": 5,
+      "slowest_percent_frames": 187,
+      "available_gc_samples": 0,
+      "slowest_frames": [
+        {
+          "sec": "0.2353",
+          "leg": "takeoff",
+          "frame_ms": "3430.1300",
+          "activated_cells": "0",
+          "gc_bytes": "-1"
+        },
+        {
+          "sec": "0.1949",
+          "leg": "takeoff",
+          "frame_ms": "320.0213",
+          "activated_cells": "0",
+          "gc_bytes": "-1"
+        },
+        {
+          "sec": "39.0248",
+          "leg": "training-exit",
+          "frame_ms": "30.0010",
+          "activated_cells": "0",
+          "gc_bytes": "-1"
+        },
+        {
+          "sec": "0.2451",
+          "leg": "takeoff",
+          "frame_ms": "29.9968",
+          "activated_cells": "0",
+          "gc_bytes": "-1"
+        },
+        {
+          "sec": "0.2932",
+          "leg": "takeoff",
+          "frame_ms": "20.0150",
+          "activated_cells": "0",
+          "gc_bytes": "-1"
+        },
+        {
+          "sec": "84.6475",
+          "leg": "river",
+          "frame_ms": "20.0115",
+          "activated_cells": "0",
+          "gc_bytes": "-1"
+        },
+        {
+          "sec": "139.6085",
+          "leg": "yard",
+          "frame_ms": "20.0108",
+          "activated_cells": "0",
+          "gc_bytes": "-1"
+        },
+        {
+          "sec": "100.4456",
+          "leg": "east-bank",
+          "frame_ms": "20.0104",
+          "activated_cells": "0",
+          "gc_bytes": "-1"
+        }
+      ]
+    },
+    "route_sections": {
+      "takeoff": {
+        "frames": 484,
+        "avg_fps": 56.15,
+        "low_1pct_fps": 1.31,
+        "worst_ms": 3430.13
+      },
+      "apron": {
+        "frames": 1108,
+        "avg_fps": 99.82,
+        "low_1pct_fps": 85.12,
+        "worst_ms": 20.01
+      },
+      "ring": {
+        "frames": 291,
+        "avg_fps": 100.0,
+        "low_1pct_fps": 99.06,
+        "worst_ms": 10.1
+      },
+      "ring-climb": {
+        "frames": 164,
+        "avg_fps": 100.0,
+        "low_1pct_fps": 99.06,
+        "worst_ms": 10.1
+      },
+      "raised-ring": {
+        "frames": 362,
+        "avg_fps": 100.0,
+        "low_1pct_fps": 99.06,
+        "worst_ms": 10.1
+      },
+      "tunnel": {
+        "frames": 719,
+        "avg_fps": 99.72,
+        "low_1pct_fps": 79.54,
+        "worst_ms": 20.01
+      },
+      "training-exit": {
+        "frames": 859,
+        "avg_fps": 99.31,
+        "low_1pct_fps": 59.84,
+        "worst_ms": 30.0
+      },
+      "west-bank": {
+        "frames": 1964,
+        "avg_fps": 99.95,
+        "low_1pct_fps": 94.42,
+        "worst_ms": 20.0
+      },
+      "forest": {
+        "frames": 2002,
+        "avg_fps": 100.0,
+        "low_1pct_fps": 99.06,
+        "worst_ms": 10.1
+      },
+      "river": {
+        "frames": 1826,
+        "avg_fps": 99.94,
+        "low_1pct_fps": 94.18,
+        "worst_ms": 20.01
+      },
+      "east-bank": {
+        "frames": 1573,
+        "avg_fps": 99.94,
+        "low_1pct_fps": 93.32,
+        "worst_ms": 20.01
+      },
+      "approach": {
+        "frames": 1588,
+        "avg_fps": 100.0,
+        "low_1pct_fps": 99.05,
+        "worst_ms": 10.11
+      },
+      "yard": {
+        "frames": 2245,
+        "avg_fps": 99.91,
+        "low_1pct_fps": 91.27,
+        "worst_ms": 20.01
+      },
+      "hangar-entry": {
+        "frames": 1108,
+        "avg_fps": 100.0,
+        "low_1pct_fps": 99.06,
+        "worst_ms": 10.1
+      },
+      "interior": {
+        "frames": 1588,
+        "avg_fps": 100.0,
+        "low_1pct_fps": 99.06,
+        "worst_ms": 10.1
+      },
+      "hangar-exit": {
+        "frames": 731,
+        "avg_fps": 99.73,
+        "low_1pct_fps": 79.54,
+        "worst_ms": 20.01
+      }
+    },
+    "memory_peak_mib": {
+      "private_mib": 1528.83,
+      "working_set_mib": 821.48,
+      "dedicated_mib": 619.62,
+      "shared_mib": 263.31
+    },
+    "after_first_second": {
+      "frames": 18535,
+      "avg_fps": 99.9,
+      "low_1pct_fps": 90.45,
+      "worst_ms": 30.0
+    },
+    "start_spikes": [
+      {
+        "sec": "0.1949",
+        "leg": "takeoff",
+        "frame_ms": "320.0213",
+        "activated_cells": "0",
+        "gc_bytes": "-1"
+      },
+      {
+        "sec": "0.2056",
+        "leg": "takeoff",
+        "frame_ms": "9.9906",
+        "activated_cells": "0",
+        "gc_bytes": "-1"
+      },
+      {
+        "sec": "0.2353",
+        "leg": "takeoff",
+        "frame_ms": "3430.1300",
+        "activated_cells": "0",
+        "gc_bytes": "-1"
+      },
+      {
+        "sec": "0.2451",
+        "leg": "takeoff",
+        "frame_ms": "29.9968",
+        "activated_cells": "0",
+        "gc_bytes": "-1"
+      },
+      {
+        "sec": "0.2749",
+        "leg": "takeoff",
+        "frame_ms": "9.9906",
+        "activated_cells": "0",
+        "gc_bytes": "-1"
+      },
+      {
+        "sec": "0.2814",
+        "leg": "takeoff",
+        "frame_ms": "9.9906",
+        "activated_cells": "0",
+        "gc_bytes": "-1"
+      },
+      {
+        "sec": "0.2932",
+        "leg": "takeoff",
+        "frame_ms": "20.0150",
+        "activated_cells": "0",
+        "gc_bytes": "-1"
+      },
+      {
+        "sec": "0.3053",
+        "leg": "takeoff",
+        "frame_ms": "19.9976",
+        "activated_cells": "0",
+        "gc_bytes": "-1"
+      },
+      {
+        "sec": "0.3112",
+        "leg": "takeoff",
+        "frame_ms": "9.9906",
+        "activated_cells": "0",
+        "gc_bytes": "-1"
+      },
+      {
+        "sec": "0.3235",
+        "leg": "takeoff",
+        "frame_ms": "9.9906",
+        "activated_cells": "0",
+        "gc_bytes": "-1"
+      },
+      {
+        "sec": "0.3294",
+        "leg": "takeoff",
+        "frame_ms": "9.9906",
+        "activated_cells": "0",
+        "gc_bytes": "-1"
+      },
+      {
+        "sec": "0.3416",
+        "leg": "takeoff",
+        "frame_ms": "9.9906",
+        "activated_cells": "0",
+        "gc_bytes": "-1"
+      },
+      {
+        "sec": "0.3535",
+        "leg": "takeoff",
+        "frame_ms": "9.9906",
+        "activated_cells": "0",
+        "gc_bytes": "-1"
+      },
+      {
+        "sec": "0.3598",
+        "leg": "takeoff",
+        "frame_ms": "9.9906",
+        "activated_cells": "0",
+        "gc_bytes": "-1"
+      },
+      {
+        "sec": "0.3717",
+        "leg": "takeoff",
+        "frame_ms": "9.9906",
+        "activated_cells": "0",
+        "gc_bytes": "-1"
+      },
+      {
+        "sec": "0.3840",
+        "leg": "takeoff",
+        "frame_ms": "9.9906",
+        "activated_cells": "0",
+        "gc_bytes": "-1"
+      },
+      {
+        "sec": "0.3899",
+        "leg": "takeoff",
+        "frame_ms": "9.9906",
+        "activated_cells": "0",
+        "gc_bytes": "-1"
+      },
+      {
+        "sec": "0.4022",
+        "leg": "takeoff",
+        "frame_ms": "9.9906",
+        "activated_cells": "0",
+        "gc_bytes": "-1"
+      },
+      {
+        "sec": "0.4142",
+        "leg": "takeoff",
+        "frame_ms": "10.0820",
+        "activated_cells": "0",
+        "gc_bytes": "-1"
+      },
+      {
+        "sec": "0.4207",
+        "leg": "takeoff",
+        "frame_ms": "9.9906",
+        "activated_cells": "0",
+        "gc_bytes": "-1"
+      },
+      {
+        "sec": "0.4326",
+        "leg": "takeoff",
+        "frame_ms": "9.9906",
+        "activated_cells": "0",
+        "gc_bytes": "-1"
+      },
+      {
+        "sec": "0.4451",
+        "leg": "takeoff",
+        "frame_ms": "10.0155",
+        "activated_cells": "0",
+        "gc_bytes": "-1"
+      },
+      {
+        "sec": "0.4506",
+        "leg": "takeoff",
+        "frame_ms": "9.9906",
+        "activated_cells": "0",
+        "gc_bytes": "-1"
+      },
+      {
+        "sec": "0.4630",
+        "leg": "takeoff",
+        "frame_ms": "9.9906",
+        "activated_cells": "0",
+        "gc_bytes": "-1"
+      },
+      {
+        "sec": "0.4748",
+        "leg": "takeoff",
+        "frame_ms": "10.0160",
+        "activated_cells": "0",
+        "gc_bytes": "-1"
+      },
+      {
+        "sec": "0.4810",
+        "leg": "takeoff",
+        "frame_ms": "9.9906",
+        "activated_cells": "0",
+        "gc_bytes": "-1"
+      },
+      {
+        "sec": "0.4929",
+        "leg": "takeoff",
+        "frame_ms": "9.9906",
+        "activated_cells": "0",
+        "gc_bytes": "-1"
+      },
+      {
+        "sec": "0.5052",
+        "leg": "takeoff",
+        "frame_ms": "10.0151",
+        "activated_cells": "0",
+        "gc_bytes": "-1"
+      },
+      {
+        "sec": "0.5112",
+        "leg": "takeoff",
+        "frame_ms": "9.9906",
+        "activated_cells": "0",
+        "gc_bytes": "-1"
+      },
+      {
+        "sec": "0.5234",
+        "leg": "takeoff",
+        "frame_ms": "9.9906",
+        "activated_cells": "0",
+        "gc_bytes": "-1"
+      },
+      {
+        "sec": "0.5354",
+        "leg": "takeoff",
+        "frame_ms": "10.0158",
+        "activated_cells": "0",
+        "gc_bytes": "-1"
+      },
+      {
+        "sec": "0.5416",
+        "leg": "takeoff",
+        "frame_ms": "9.9906",
+        "activated_cells": "0",
+        "gc_bytes": "-1"
+      },
+      {
+        "sec": "0.5536",
+        "leg": "takeoff",
+        "frame_ms": "9.9906",
+        "activated_cells": "0",
+        "gc_bytes": "-1"
+      },
+      {
+        "sec": "0.5600",
+        "leg": "takeoff",
+        "frame_ms": "9.9906",
+        "activated_cells": "0",
+        "gc_bytes": "-1"
+      },
+      {
+        "sec": "0.5717",
+        "leg": "takeoff",
+        "frame_ms": "9.9906",
+        "activated_cells": "0",
+        "gc_bytes": "-1"
+      },
+      {
+        "sec": "0.5841",
+        "leg": "takeoff",
+        "frame_ms": "10.0318",
+        "activated_cells": "0",
+        "gc_bytes": "-1"
+      },
+      {
+        "sec": "0.5899",
+        "leg": "takeoff",
+        "frame_ms": "9.9906",
+        "activated_cells": "0",
+        "gc_bytes": "-1"
+      },
+      {
+        "sec": "0.6022",
+        "leg": "takeoff",
+        "frame_ms": "9.9906",
+        "activated_cells": "0",
+        "gc_bytes": "-1"
+      },
+      {
+        "sec": "0.6142",
+        "leg": "takeoff",
+        "frame_ms": "10.0150",
+        "activated_cells": "0",
+        "gc_bytes": "-1"
+      },
+      {
+        "sec": "0.6204",
+        "leg": "takeoff",
+        "frame_ms": "9.9906",
+        "activated_cells": "0",
+        "gc_bytes": "-1"
+      }
+    ]
+  }
+}

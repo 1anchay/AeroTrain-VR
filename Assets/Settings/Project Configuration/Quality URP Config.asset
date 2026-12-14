@@ -18,6 +18,7 @@ MonoBehaviour:
   m_RendererData: {fileID: 0}
   m_RendererDataList:
   - {fileID: 11400000, guid: b4712bf26326e8a4286df35b4a6d2b19, type: 2}
+  - {fileID: 11400000, guid: c9aab6aef3fb5194eaa1b765d7eb8767, type: 2}
   m_DefaultRendererIndex: 0
   m_RequireDepthTexture: 0
   m_RequireOpaqueTexture: 0
@@ -54,7 +55,7 @@ MonoBehaviour:
   m_ReflectionProbeBlending: 0
   m_ReflectionProbeBoxProjection: 0
   m_ReflectionProbeAtlas: 1
-  m_ShadowDistance: 10
+  m_ShadowDistance: 27
   m_ShadowCascadeCount: 1
   m_Cascade2Split: 0.095
   m_Cascade3Split: {x: 0.1, y: 0.3}

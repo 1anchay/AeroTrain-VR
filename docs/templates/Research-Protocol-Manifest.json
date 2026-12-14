@@ -1,0 +1,20 @@
+{
+  "id": "adaptive-pilot",
+  "version": "1.0",
+  "created_utc": null,
+  "purpose": "",
+  "hypothesis": "",
+  "primary": "",
+  "secondary": "",
+  "inclusion": "",
+  "exclusion": "",
+  "missing": "",
+  "analysis": "",
+  "models": "",
+  "scenario": "",
+  "hardware": "",
+  "application": "0.11.0",
+  "rubric": "scenario-rubric-3",
+  "plan_sha256": null,
+  "forecast_sha256": null
+}

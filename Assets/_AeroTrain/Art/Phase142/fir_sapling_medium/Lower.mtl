@@ -1,0 +1,9 @@
+newmtl branches
+Kd .7 .7 .7
+
+newmtl twigs
+Kd .7 .7 .7
+
+newmtl dead
+Kd .7 .7 .7
+

@@ -1,0 +1,18 @@
+{
+  "id": "",
+  "format_version": "measurements-2",
+  "source": "",
+  "provenance": "",
+  "conditions": "",
+  "units": "s,V,A,degC",
+  "frequency_hz": null,
+  "missing_policy": "reject",
+  "permission": "",
+  "purpose": "verification",
+  "sha256": null,
+  "synthetic": false,
+  "equipment": "",
+  "uncertainty": "",
+  "data_class": "validation",
+  "source_sessions": []
+}

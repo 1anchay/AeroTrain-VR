@@ -1,0 +1,76 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1af5ed22b4a842c4aa7dbbcb09e2ec71, type: 3}
+  m_Name: TerritoryCheck
+  m_EditorClassIdentifier: AeroTrain.Runtime::AeroTrain.ScenarioDefinition
+  locationId: training-ground
+  scenarioId: territory-check
+  level: 4
+  title: "Проверка учебной территории"
+  description: "Выберите раскладку ограждений и последовательно проверьте обозначенные точки."
+  objective: "Проверьте два ограждения и дорожный знак."
+  completion: "Завершите задание на стартовой площадке. Пропущенные цели войдут в отчёт."
+  hint: "Курс ↶ и ↷ перемещают бортовой кадр. Выбирайте текущий объект по номеру цели."
+  configurationVersion: 1.1
+  dataSource: synthetic_training
+  environment: "TrainingGround, пасмурная погода"
+  environmentId: overcast
+  battery: 1
+  interactiveFlight: 1
+  initialProfile: 2
+  initialCharge: 76
+  ambientCelsius: 20
+  lowChargeThreshold: 20
+  maximumSimulationSeconds: 150
+  minimumObservationSeconds: 1
+  padHalfWidth: 1
+  energy: {capacityWh: 2.4, emptyVolts: 12.8, fullVolts: 16.8, thermalTimeSeconds: 75, thermalGainCelsiusPerWatt: 0.085}
+  difficultyWeights: {reaction: 0.1666666666667, concurrentTasks: 0.1666666666667, unpredictability: 0.1666666666667, disturbances: 0.1666666666667, errorConsequences: 0.1666666666667, supportDemand: 0.1666666666667}
+  difficultyVector: {reaction: 0.08, concurrentTasks: 0.4, unpredictability: 0.35, disturbances: 0.15, errorConsequences: 0.13, supportDemand: 0.48}
+  assessmentWeights:
+  - 1
+  - 1
+  - 1
+  - 1
+  - 1
+  - 1
+  alternateLayout: 1
+  controlSupport: 1
+  missionPoints:
+  - trigger: 8
+    sceneObject: "Ограждение 1"
+    observation: "Первое ограждение зарегистрировано."
+    alternateOffset: {x: -2, y: 0, z: 0.35}
+  - trigger: 9
+    sceneObject: "Ограждение 2"
+    observation: "Второе ограждение зарегистрировано."
+    alternateOffset: {x: -3, y: 0, z: -1}
+  - trigger: 10
+    sceneObject: "Знак STOP"
+    observation: "Знак STOP зарегистрирован. Все точки проверены."
+    alternateOffset: {x: 0, y: 0, z: 0}
+  objectives:
+  - trigger: 1
+    criterion: 0
+    label: "Осмотреть аппарат перед запуском"
+  - trigger: 8
+    criterion: 1
+    label: "Осмотреть первое ограждение"
+  - trigger: 9
+    criterion: 1
+    label: "Осмотреть второе ограждение"
+  - trigger: 10
+    criterion: 1
+    label: "Осмотреть дорожный знак"
+  - trigger: 7
+    criterion: 5
+    label: "Безопасно завершить на площадке"

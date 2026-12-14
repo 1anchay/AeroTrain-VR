@@ -1,0 +1,13 @@
+{
+  "logs_checked": {
+    "Phase11-1.log": true,
+    "probe-full.log": true,
+    "probe-empty.log": true,
+    "empty_without_standalone_xr": true
+  },
+  "scene_audit": [
+    "Assets/_AeroTrain/Scenes/MainMenu.unity: missing scene components=0",
+    "Assets/_AeroTrain/Scenes/TrainingGround.unity: missing scene components=0",
+    "Assets/_AeroTrain/Scenes/IndustrialLogistics.unity: missing scene components=0"
+  ]
+}

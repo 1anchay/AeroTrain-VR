@@ -1,0 +1,14 @@
+newmtl semi-truck_body_pbr
+Kd 1 1 1
+newmtl semi-truck_paint_sky_x
+Kd 0.205079 0.48515 0.806952
+newmtl semi-truck_stripe_coral_x
+Kd 0.854993 0.198069 0.14996
+newmtl semi-truck_tire_x
+Kd 0.03434 0.036889 0.048172
+newmtl semi-truck_trailer_pbr
+Kd 1 1 1
+newmtl semi-truck_trim_white_x
+Kd 0.964686 0.938686 0.896269
+newmtl semi-truck_window_glass_x
+Kd 0.093059 0.158961 0.262251
